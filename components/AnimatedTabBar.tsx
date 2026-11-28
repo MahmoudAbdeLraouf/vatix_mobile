@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons'
 import Svg, { Path } from 'react-native-svg'
 import { fonts, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
+import { BroAvatar } from '@/components/bro/BroAvatar'
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
 
@@ -64,6 +65,7 @@ export function AnimatedTabBar({
   bottomInset,
   onFabPress,
   fabLabel,
+  avatarTab,
 }: BottomTabBarProps & {
   visible: string[]
   icons: TabIcons
@@ -71,6 +73,8 @@ export function AnimatedTabBar({
   bottomInset: number
   onFabPress: () => void
   fabLabel: string
+  /** Tab that shows the Geeko character instead of its Ionicon. */
+  avatarTab?: string
 }) {
   const { width } = useWindowDimensions()
   const { colors } = useTheme()
@@ -170,7 +174,9 @@ export function AnimatedTabBar({
                 onLayout={onLayout}
               >
                 <View style={[styles.iconBox, focused && { opacity: 0 }]}>
-                  {set && <Ionicons name={set.inactive} size={23} color={colors.muted} />}
+                  {route.name === avatarTab
+                    ? <BroAvatar size={26} radius={13} />
+                    : set && <Ionicons name={set.inactive} size={23} color={colors.muted} />}
                 </View>
                 <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.label, focused && styles.labelActive]}>
                   {label}
@@ -181,12 +187,14 @@ export function AnimatedTabBar({
         </View>
       </View>
 
-      {hasBubble && activeIcons && (
+      {hasBubble && (activeIcons || focusedName === avatarTab) && (
         <Animated.View
           pointerEvents="none"
           style={[styles.bubble, { transform: [{ translateX: bubbleX }, { scale: pop }] }]}
         >
-          <Ionicons name={activeIcons.active} size={24} color={colors.dk} />
+          {focusedName === avatarTab
+            ? <BroAvatar size={36} radius={18} />
+            : activeIcons && <Ionicons name={activeIcons.active} size={24} color={colors.dk} />}
         </Animated.View>
       )}
     </View>

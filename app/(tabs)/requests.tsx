@@ -286,7 +286,7 @@ export default function RequestsTab() {
       <View style={styles.titleActions}>
         {assistantOn && (
           <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/geeko' as never)} accessibilityLabel={t.assistant.pageTitle}>
-            <Ionicons name="sparkles-outline" size={20} color={colors.white} />
+            <BroAvatar size={30} radius={15} />
           </TouchableOpacity>
         )}
         <TouchableOpacity style={styles.iconBtn} onPress={() => setLocale(ar ? 'en' : 'ar')}>

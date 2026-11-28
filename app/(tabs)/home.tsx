@@ -57,6 +57,7 @@ import { RateAppDialog } from '@/components/RateAppDialog'
 import { BroEntryCard, useBroEnabled } from '@/components/bro/BroEntryCard'
 import { useAssistantStatus } from '@/lib/assistant'
 import { BroBoardCard } from '@/components/bro/BroBoardCard'
+import { BroAvatar } from '@/components/bro/BroAvatar'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Logo } from '@/components/ui/Logo'
 import { colors, darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
@@ -911,7 +912,7 @@ export default function HomeScreen() {
                       accessibilityLabel={t.assistant.pageTitle}
                       activeOpacity={0.7}
                     >
-                      <Ionicons name="sparkles-outline" size={20} color={colors.white} />
+                      <BroAvatar size={30} radius={15} />
                     </TouchableOpacity>
                   )}
                   <TouchableOpacity
