@@ -33,7 +33,7 @@ import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColo
 import { useTheme } from '@/contexts/theme'
 
 const WANTS: BroWant[] = ['cheaper', 'better_condition', 'with_box']
-const SOURCES: BroRequestSource[] = ['product', 'product_sold', 'search', 'home', 'nav']
+const SOURCES: BroRequestSource[] = ['product', 'product_sold', 'search', 'home', 'nav', 'assistant']
 const STORAGE_PRESETS = ['64', '128', '256', '512', '1TB']
 const PHONES_NAME = /phone|mobile|هواتف|هاتف|موبايل|محمول/i
 const MODEL_MAX = 120

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -13,6 +13,7 @@ import {
   createTicket,
   getFollowup,
   getMyTickets,
+  trackAssistantEvent,
   useAssistantStatus,
   type MyTicket,
   type TicketKind,
@@ -26,6 +27,8 @@ interface GeekoHubProps {
   initialKind?: TicketKind
   productId?: number
   from?: string
+  /** Which button/link opened the hub (home_header, requests_card, …). */
+  entry?: string
 }
 
 const fill = (s: string, vars: Record<string, string | number>) =>
@@ -38,7 +41,7 @@ const ICONS: Record<TicketKind | 'search', IconName> = {
   suggestion: 'bulb-outline',
 }
 
-export function GeekoHub({ initialKind, productId, from }: GeekoHubProps) {
+export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps) {
   const { t, locale } = useLocale()
   const a = t.assistant
   const styles = useStyles()
@@ -63,6 +66,13 @@ export function GeekoHub({ initialKind, productId, from }: GeekoHubProps) {
 
   const enabledFor = (k: TicketKind) =>
     !!status && (k === 'complaint' ? status.complaints : k === 'support' ? status.support : status.suggestions)
+
+  const opened = useRef(false)
+  useEffect(() => {
+    if (opened.current || !status?.enabled) return
+    opened.current = true
+    trackAssistantEvent({ event: 'open', entry, contextPath: from })
+  }, [status, entry, from])
 
   useEffect(() => {
     if (initialKind && status && enabledFor(initialKind) && step === 'menu') choose(initialKind)
@@ -94,6 +104,7 @@ export function GeekoHub({ initialKind, productId, from }: GeekoHubProps) {
   }
 
   function choose(k: TicketKind) {
+    trackAssistantEvent({ event: 'choose', kind: k, entry, contextPath: from })
     reset(); setKind(k); setStep('category')
   }
 
@@ -114,6 +125,7 @@ export function GeekoHub({ initialKind, productId, from }: GeekoHubProps) {
         ...(question && answer.trim() ? { followupQuestion: question, followupAnswer: answer.trim() } : {}),
         ...(from ? { contextPath: from.slice(0, 255) } : {}),
         ...(productId ? { productId } : {}),
+        ...(entry ? { entry } : {}),
       })
       setTicketId(res.id); setStep('done')
     } catch (e) {
@@ -123,8 +135,17 @@ export function GeekoHub({ initialKind, productId, from }: GeekoHubProps) {
     }
   }
 
+  function openSearch() {
+    trackAssistantEvent({ event: 'choose', kind: 'search', entry, contextPath: from })
+    router.push('/bro/new?source=assistant' as never)
+  }
+
   function goLogin() {
-    router.push({ pathname: '/(auth)/login', params: { redirect: `/geeko${kind ? `?kind=${kind}` : ''}` } })
+    const qs = new URLSearchParams({
+      ...(kind ? { kind } : {}), ...(entry ? { entry } : {}),
+      ...(from ? { from } : {}), ...(productId ? { productId: String(productId) } : {}),
+    }).toString()
+    router.push({ pathname: '/(auth)/login', params: { redirect: `/geeko${qs ? `?${qs}` : ''}` } })
   }
 
   const hours = status.supportHours
@@ -155,7 +176,7 @@ export function GeekoHub({ initialKind, productId, from }: GeekoHubProps) {
             <Pressable
               key={c.k}
               disabled={!c.on}
-              onPress={() => (c.k === 'search' ? router.push('/bro/new') : choose(c.k))}
+              onPress={() => (c.k === 'search' ? openSearch() : choose(c.k))}
               style={({ pressed }) => [styles.choice, !c.on && styles.off, pressed && styles.pressed]}
             >
               <View style={styles.choiceIcon}>

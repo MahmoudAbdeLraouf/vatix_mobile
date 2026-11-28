@@ -24,11 +24,16 @@ function parseKind(v: Param): TicketKind | undefined {
   return s === 'complaint' || s === 'support' || s === 'suggestion' ? s : undefined
 }
 
+function parseEntry(v: Param): string | undefined {
+  const s = first(v)
+  return s && /^[a-z0-9_]{1,40}$/.test(s) ? s : undefined
+}
+
 /** Geeko assistant hub: /geeko?kind=complaint&productId=12&from=/products/12 */
 export default function GeekoScreen() {
   const { t } = useLocale()
   const styles = useStyles()
-  const params = useLocalSearchParams<{ kind?: string; productId?: string; from?: string }>()
+  const params = useLocalSearchParams<{ kind?: string; productId?: string; from?: string; entry?: string }>()
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
@@ -39,6 +44,7 @@ export default function GeekoScreen() {
             initialKind={parseKind(params.kind)}
             productId={parseId(params.productId)}
             from={first(params.from)}
+            entry={parseEntry(params.entry)}
           />
         </ScrollView>
       </KeyboardAvoidingView>

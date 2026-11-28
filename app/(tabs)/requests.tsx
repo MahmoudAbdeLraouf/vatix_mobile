@@ -285,7 +285,7 @@ export default function RequestsTab() {
       <Text style={styles.title} numberOfLines={1}>{b.boardTitle}</Text>
       <View style={styles.titleActions}>
         {assistantOn && (
-          <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/geeko' as never)} accessibilityLabel={t.assistant.pageTitle}>
+          <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/geeko?entry=requests_header' as never)} accessibilityLabel={t.assistant.pageTitle}>
             <BroAvatar size={30} radius={15} />
           </TouchableOpacity>
         )}
@@ -304,7 +304,7 @@ export default function RequestsTab() {
   const assistantCard = assistantOn ? (
     <Pressable
       accessibilityRole="button"
-      onPress={() => router.push('/geeko' as never)}
+      onPress={() => router.push('/geeko?entry=requests_card' as never)}
       style={({ pressed }) => [styles.banner, pressed && styles.pressed]}
     >
       <View style={styles.bannerAvatar}>

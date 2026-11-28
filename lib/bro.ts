@@ -16,7 +16,7 @@ import {
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type BroWant = 'cheaper' | 'better_condition' | 'with_box'
-export type BroRequestSource = 'product' | 'product_sold' | 'search' | 'home' | 'nav'
+export type BroRequestSource = 'product' | 'product_sold' | 'search' | 'home' | 'nav' | 'assistant'
 export type BroRequestStatus = 'searching' | 'done' | 'expired' | 'cancelled' | 'found'
 export type BroInquiryStatus =
   | 'queued'

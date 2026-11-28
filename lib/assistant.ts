@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
-import { authFetch, authPost, isLoggedIn } from './auth'
+import { authFetch, authPost, getToken, isLoggedIn } from './auth'
 import { visitorIdHeader } from './visitor-id'
 
 const BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3005'
@@ -35,6 +35,8 @@ export interface CreateTicketInput {
   followupAnswer?: string
   contextPath?: string
   productId?: number
+  /** Which button/link opened the hub (home_header, requests_card, …). */
+  entry?: string
 }
 
 export interface MyTicket {
@@ -94,6 +96,27 @@ export async function getFollowup(kind: TicketKind, category: string, text: stri
 
 export function createTicket(input: CreateTicketInput): Promise<{ id: number; kind: TicketKind; status: TicketStatus }> {
   return post('/assistant/tickets', input)
+}
+
+export type AssistantEvent =
+  | { event: 'open'; entry?: string; contextPath?: string }
+  | { event: 'choose'; kind: TicketKind | 'search'; entry?: string; contextPath?: string }
+
+/** Fire-and-forget usage event (hub opened / choice tapped); never throws. */
+export function trackAssistantEvent(e: AssistantEvent): void {
+  void (async () => {
+    const token = await getToken()
+    await fetch(`${BASE}/assistant/events`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Client-Platform': Platform.OS,
+        ...(await visitorIdHeader()),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ ...e, ...(e.contextPath ? { contextPath: e.contextPath.slice(0, 255) } : {}) }),
+    })
+  })().catch(() => {})
 }
 
 export async function getMyTickets(): Promise<MyTicket[]> {

@@ -908,7 +908,7 @@ export default function HomeScreen() {
                   {assistantOn && (
                     <TouchableOpacity
                       style={styles.iconBtn}
-                      onPress={() => router.push('/geeko' as never)}
+                      onPress={() => router.push('/geeko?entry=home_header' as never)}
                       accessibilityLabel={t.assistant.pageTitle}
                       activeOpacity={0.7}
                     >
