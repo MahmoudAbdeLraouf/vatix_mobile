@@ -885,6 +885,50 @@ export interface Translations {
     appleDoneTitle: string
     appleDoneBody: string
   }
+  assistant: {
+    navLabel: string
+    fabLabel: string
+    pageTitle: string
+    hello: string
+    off: string
+    soon: string
+    searchTitle: string
+    searchBody: string
+    supportTitle: string
+    supportBody: string
+    complaintTitle: string
+    complaintBody: string
+    suggestionTitle: string
+    suggestionBody: string
+    requestsLink: string
+    supportHours: string
+    supportClosed: string
+    loginNeeded: string
+    loginBtn: string
+    pickCategory: string
+    writeText: string
+    textPh: string
+    textMin: string
+    next: string
+    back: string
+    skip: string
+    thinking: string
+    answerPh: string
+    confirmTitle: string
+    send: string
+    sending: string
+    edit: string
+    doneTitle: string
+    doneSuggestion: string
+    doneTicket: string
+    doneAgain: string
+    errorGeneric: string
+    mineTitle: string
+    mineEmpty: string
+    kind: Record<string, string>
+    status: Record<string, string>
+    cat: Record<string, string>
+  }
   bro: {
     name: string
     badge: string
@@ -2485,6 +2529,40 @@ export const translations: Record<Locale, Translations> = {
       appleDoneTitle: 'تم تفعيل اشتراكك',
       appleDoneBody: 'تم تجديد اشتراكك بنجاح. يتم تسجيل دخولك الآن.',
     },
+    assistant: {
+      navLabel: 'جيكو', fabLabel: 'اسأل جيكو', pageTitle: 'مساعد جيكو',
+      hello: 'أهلاً! أنا جيكو 👋 أقدر أساعدك في إيه؟',
+      off: 'المساعد مش متاح دلوقتي. جرّب تاني بعدين.',
+      soon: 'قريبًا',
+      searchTitle: '🔍 بدوّر على جهاز', searchBody: 'قولّي عايز إيه وأنا أسأل البيّاعين.',
+      supportTitle: '🛟 محتاج مساعدة', supportBody: 'سؤال عن حسابك أو إعلاناتك أو خدمات Vatix المدفوعة.',
+      complaintTitle: '⚠️ عندي شكوى', complaintBody: 'نصب، إعلان مزيّف، بيّاع اتعامل وحش، أو مشكلة في الأبلكيشن.',
+      suggestionTitle: '💡 عندي اقتراح', suggestionBody: 'قولّنا إيه ناقص في Vatix وإيه نعمله أحسن.',
+      requestsLink: 'إنت بيّاع؟ شوف طلبات الشراء ←',
+      supportHours: 'فريق الدعم بيرد من {from} لـ {to} بتوقيت القاهرة',
+      supportClosed: 'إحنا قافلين دلوقتي، ابعت وهنرد عليك أول ما نفتح.',
+      loginNeeded: 'سجّل دخول الأول عشان نقدر نرد عليك', loginBtn: 'تسجيل الدخول',
+      pickCategory: 'الموضوع عن إيه؟', writeText: 'احكيلنا بالتفصيل', textPh: 'اكتب هنا...',
+      textMin: 'اكتب 5 حروف على الأقل', next: 'التالي', back: 'رجوع', skip: 'تخطّي',
+      thinking: 'جيكو بيفكّر...', answerPh: 'اكتب إجابتك...',
+      confirmTitle: 'هبعت ده لفريق Vatix، تمام؟', send: 'ابعت ✓', sending: 'بيتبعت...', edit: 'عدّل',
+      doneTitle: 'وصلنا، شكرًا! 🙏', doneSuggestion: 'هنقرا اقتراحك، ولو نفّذناه هنبلغك.',
+      doneTicket: 'رقم طلبك #{id}. هنرد عليك هنا وفي الإشعارات.', doneAgain: 'عندي حاجة تانية',
+      errorGeneric: 'حصلت مشكلة، جرّب تاني.',
+      mineTitle: 'طلباتي السابقة', mineEmpty: 'مافيش طلبات لسه.',
+      kind: { complaint: 'شكوى', suggestion: 'اقتراح', support: 'مساعدة' },
+      status: {
+        open: 'مفتوح', answered: 'اتردّ عليه', closed: 'مقفول',
+        new: 'جديد', reviewing: 'بنراجعه', shipped: 'اتنفّذ 🎉', wont_do: 'مش هيتنفّذ دلوقتي',
+      },
+      cat: {
+        missing_device: 'جهاز مش لاقيه', search_listings: 'البحث والإعلانات', trust_safety: 'الأمان والثقة',
+        seller_contact: 'التواصل مع البيّاع', seller_tools: 'أدوات البيّاعين', vatix_paid_services: 'خدمات Vatix المدفوعة',
+        app_feature: 'ميزة في الأبلكيشن', scam_or_fraud: 'نصب أو احتيال', fake_listing: 'إعلان مزيّف',
+        seller_behavior: 'تعامل البيّاع', account_problem: 'مشكلة في حسابي', vatix_payment: 'دفعت لـ Vatix',
+        app_bug: 'مشكلة في الأبلكيشن', account: 'حسابي', listings: 'إعلاناتي', store: 'متجري', other: 'حاجة تانية',
+      },
+    },
     bro: {
       // Identity
       name: 'جيكو', badge: 'مساعد فاتكس الرسمي', navLink: 'جيكو', pillLabel: 'خلي جيكو يدورلي عليه',
@@ -3970,6 +4048,40 @@ export const translations: Record<Locale, Translations> = {
       optionAppleDesc: 'Renew instantly through the App Store',
       appleDoneTitle: 'Subscription activated',
       appleDoneBody: 'Your subscription has been renewed. Signing you in now.',
+    },
+    assistant: {
+      navLabel: 'Geeko', fabLabel: 'Ask Geeko', pageTitle: 'Geeko assistant',
+      hello: 'Hi! I am Geeko 👋 How can I help?',
+      off: 'The assistant is not available right now. Try again later.',
+      soon: 'Soon',
+      searchTitle: '🔍 Find a device', searchBody: 'Tell me what you want and I will ask sellers.',
+      supportTitle: '🛟 I need help', supportBody: 'Questions about your account, listings or Vatix paid services.',
+      complaintTitle: '⚠️ I have a complaint', complaintBody: 'Scam, fake listing, a bad seller, or an app problem.',
+      suggestionTitle: '💡 I have a suggestion', suggestionBody: 'Tell us what Vatix is missing and what we can do better.',
+      requestsLink: 'Are you a seller? See buy requests →',
+      supportHours: 'Support replies {from}–{to} Cairo time',
+      supportClosed: 'We are closed now. Send it and we will reply when we open.',
+      loginNeeded: 'Log in first so we can reply to you', loginBtn: 'Log in',
+      pickCategory: 'What is it about?', writeText: 'Tell us the details', textPh: 'Write here...',
+      textMin: 'Write at least 5 characters', next: 'Next', back: 'Back', skip: 'Skip',
+      thinking: 'Geeko is thinking...', answerPh: 'Type your answer...',
+      confirmTitle: 'I will send this to the Vatix team. OK?', send: 'Send ✓', sending: 'Sending...', edit: 'Edit',
+      doneTitle: 'Got it, thanks! 🙏', doneSuggestion: 'We will read your suggestion and tell you if we build it.',
+      doneTicket: 'Your ticket is #{id}. We will reply here and in your notifications.', doneAgain: 'Something else',
+      errorGeneric: 'Something went wrong, try again.',
+      mineTitle: 'My previous tickets', mineEmpty: 'No tickets yet.',
+      kind: { complaint: 'Complaint', suggestion: 'Suggestion', support: 'Help' },
+      status: {
+        open: 'Open', answered: 'Answered', closed: 'Closed',
+        new: 'New', reviewing: 'Reviewing', shipped: 'Shipped 🎉', wont_do: 'Not planned',
+      },
+      cat: {
+        missing_device: 'A device I cannot find', search_listings: 'Search & listings', trust_safety: 'Trust & safety',
+        seller_contact: 'Contacting sellers', seller_tools: 'Seller tools', vatix_paid_services: 'Vatix paid services',
+        app_feature: 'App feature', scam_or_fraud: 'Scam or fraud', fake_listing: 'Fake listing',
+        seller_behavior: 'Seller behavior', account_problem: 'Account problem', vatix_payment: 'A payment to Vatix',
+        app_bug: 'App bug', account: 'My account', listings: 'My listings', store: 'My store', other: 'Something else',
+      },
     },
     bro: {
       // Identity

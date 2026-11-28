@@ -1,0 +1,127 @@
+// Geeko assistant hub (complaints / support / suggestions) API client.
+// Types mirror vatix_backend/src/assistant; behaviour mirrors vatix_website/lib/assistant.ts.
+
+import { useEffect, useState } from 'react'
+import { Platform } from 'react-native'
+import { authFetch, authPost, isLoggedIn } from './auth'
+import { visitorIdHeader } from './visitor-id'
+
+const BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3005'
+
+export type TicketKind = 'complaint' | 'suggestion' | 'support'
+export type TicketStatus = 'open' | 'answered' | 'closed' | 'new' | 'reviewing' | 'shipped' | 'wont_do'
+
+export interface AssistantStatus {
+  enabled: boolean
+  fab: boolean
+  search: boolean
+  support: boolean
+  suggestions: boolean
+  complaints: boolean
+  supportHours: { from: number; to: number; timezone: string; open: boolean }
+  categories: Record<TicketKind, string[]>
+}
+
+export interface FollowupResult {
+  question: string | null
+  chips: string[]
+}
+
+export interface CreateTicketInput {
+  kind: TicketKind
+  category: string
+  text: string
+  followupQuestion?: string
+  followupAnswer?: string
+  contextPath?: string
+  productId?: number
+}
+
+export interface MyTicket {
+  id: number
+  kind: TicketKind
+  category: string
+  text: string
+  status: TicketStatus
+  createdAt: string
+  lastReplyAt: string | null
+  closedAt: string | null
+}
+
+const OFF: AssistantStatus = {
+  enabled: false, fab: false, search: false, support: false, suggestions: false, complaints: false,
+  supportHours: { from: 10, to: 22, timezone: 'Africa/Cairo', open: false },
+  categories: { complaint: [], suggestion: [], support: [] },
+}
+
+export async function getAssistantStatus(): Promise<AssistantStatus> {
+  try {
+    const res = await fetch(`${BASE}/assistant/status`, { headers: { 'X-Client-Platform': Platform.OS } })
+    if (!res.ok) return OFF
+    return (await res.json()) as AssistantStatus
+  } catch {
+    return OFF
+  }
+}
+
+/** Guest POST (suggestions only): identified by the visitor id. */
+async function guestPost<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Client-Platform': Platform.OS, ...(await visitorIdHeader()) },
+    body: JSON.stringify(body),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    const msg = Array.isArray(data.message) ? data.message.join('، ') : (data.message ?? 'خطأ في الخادم')
+    throw Object.assign(new Error(msg), { status: res.status })
+  }
+  return data as T
+}
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  return (await isLoggedIn()) ? authPost<T>(path, body) : guestPost<T>(path, body)
+}
+
+/** One optional AI follow-up question; resolves to no question on any failure. */
+export async function getFollowup(kind: TicketKind, category: string, text: string): Promise<FollowupResult> {
+  try {
+    return await post<FollowupResult>('/assistant/followup', { kind, category, text })
+  } catch {
+    return { question: null, chips: [] }
+  }
+}
+
+export function createTicket(input: CreateTicketInput): Promise<{ id: number; kind: TicketKind; status: TicketStatus }> {
+  return post('/assistant/tickets', input)
+}
+
+export async function getMyTickets(): Promise<MyTicket[]> {
+  try {
+    return (await authFetch<MyTicket[]>('/assistant/tickets/mine')) ?? []
+  } catch {
+    return []
+  }
+}
+
+// Shared across the tab title, header icons, entry card and hub. Re-fetched after a minute so
+// flipping the flags in admin reaches open apps without a restart.
+const STATUS_TTL_MS = 60_000
+let statusCache: { promise: Promise<AssistantStatus>; at: number } | null = null
+
+export function loadAssistantStatus(): Promise<AssistantStatus> {
+  if (statusCache && Date.now() - statusCache.at < STATUS_TTL_MS) return statusCache.promise
+  statusCache = { promise: getAssistantStatus(), at: Date.now() }
+  return statusCache.promise
+}
+
+/** null until loaded; entry points render nothing unless `status?.enabled`. */
+export function useAssistantStatus(): AssistantStatus | null {
+  const [status, setStatus] = useState<AssistantStatus | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    loadAssistantStatus().then(s => { if (!cancelled) setStatus(s) })
+    return () => { cancelled = true }
+  }, [])
+  return status
+}
