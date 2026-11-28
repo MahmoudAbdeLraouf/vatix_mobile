@@ -13,6 +13,7 @@ import { SalesRecordCard } from '@/components/SalesRecordCard'
 import { BroAvatar } from '@/components/bro/BroAvatar'
 import { useBroEnabled } from '@/components/bro/BroEntryCard'
 import { useMyOfferCounts } from '@/components/bro/useMyOfferCounts'
+import { useAssistantStatus } from '@/lib/assistant'
 import { useAuth } from '@/contexts/auth'
 import { useLocale } from '@/contexts/locale'
 import { useTheme } from '@/contexts/theme'
@@ -83,6 +84,7 @@ export default function MoreScreen() {
   const { user, isAuthenticated, loading, logout } = useAuth()
   const ar = locale === 'ar'
   const broEnabled = useBroEnabled()
+  const assistantOn = !!useAssistantStatus()?.enabled
   const offerCounts = useMyOfferCounts(broEnabled)
   const insets = useSafeAreaInsets()
   const { rowDir, colDir, dirStyle } = useDir(ar)
@@ -549,6 +551,20 @@ export default function MoreScreen() {
           )}
           <MoreRow {...rowProps} icon="receipt-outline" label={t.invoices} onPress={() => router.push('/dashboard/invoices')} last />
         </Section>
+
+        {/* Geeko assistant — lives here, not in the tab bar. */}
+        {assistantOn && (
+          <Section title={t.assistant.pageTitle} dirStyle={dirStyle}>
+            <MoreRow
+              {...rowProps}
+              iconNode={<BroAvatar size={28} radius={14} />}
+              label={t.assistant.fabLabel}
+              sub={t.assistant.menuSub}
+              onPress={() => router.push('/geeko?entry=dashboard_menu' as never)}
+              last
+            />
+          </Section>
+        )}
 
         {/* Account */}
         <Section title={ar ? 'الحساب' : 'Account'} dirStyle={dirStyle}>

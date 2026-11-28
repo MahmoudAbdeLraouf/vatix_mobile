@@ -5,7 +5,6 @@ import { useBroEnabled } from '@/components/bro/BroEntryCard'
 import { AnimatedTabBar, TAB_ICONS } from '@/components/AnimatedTabBar'
 import { usePostFab, useTabBarRoutes, useTabTitles } from '@/components/PostFab'
 import { useTheme } from '@/contexts/theme'
-import { useAssistantStatus } from '@/lib/assistant'
 
 export default function TabsLayout() {
   const { t, locale, isRtl } = useLocale()
@@ -15,7 +14,6 @@ export default function TabsLayout() {
   const titles = useTabTitles()
   const { onFabPress, chooser } = usePostFab()
   const { colors } = useTheme()
-  const assistantOn = !!useAssistantStatus()?.enabled
 
   return (
     <>
@@ -30,7 +28,6 @@ export default function TabsLayout() {
           bottomInset={insets.bottom}
           onFabPress={onFabPress}
           fabLabel={t.postFreeAd}
-          avatarTab={assistantOn ? 'requests' : undefined}
         />
       )}
       screenOptions={{

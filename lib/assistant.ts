@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 import { authFetch, authPost, getToken, isLoggedIn } from './auth'
 import { visitorIdHeader } from './visitor-id'
+import type { Product } from './api'
 
 const BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3005'
 
@@ -37,6 +38,8 @@ export interface CreateTicketInput {
   productId?: number
   /** Which button/link opened the hub (home_header, requests_card, …). */
   entry?: string
+  /** Geeko's own answer the user saw before choosing to escalate. */
+  aiAnswer?: string
 }
 
 export interface MyTicket {
@@ -94,6 +97,49 @@ export async function getFollowup(kind: TicketKind, category: string, text: stri
   }
 }
 
+export interface AnswerResult {
+  answer: string | null
+  confident: boolean
+  supportHours: AssistantStatus['supportHours']
+}
+
+/** Geeko answers a support question from the user's own account facts; null on any failure. */
+export async function askGeeko(category: string, text: string, entry?: string, contextPath?: string): Promise<AnswerResult | null> {
+  try {
+    return await authPost<AnswerResult>('/assistant/answer', {
+      category, text,
+      ...(entry ? { entry } : {}),
+      ...(contextPath ? { contextPath: contextPath.slice(0, 255) } : {}),
+    })
+  } catch {
+    return null
+  }
+}
+
+export interface SearchResult {
+  q: string
+  minPrice: number | null
+  maxPrice: number | null
+  reply: string
+  items: Product[]
+  total: number
+}
+
+/** Free-text device search over live listings; null on failure. */
+export async function searchGeeko(text: string, entry?: string): Promise<SearchResult | null> {
+  try {
+    const res = await fetch(`${BASE}/assistant/search`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Client-Platform': Platform.OS, ...(await visitorIdHeader()) },
+      body: JSON.stringify({ text, ...(entry ? { entry } : {}) }),
+    })
+    if (!res.ok) return null
+    return (await res.json()) as SearchResult
+  } catch {
+    return null
+  }
+}
+
 export function createTicket(input: CreateTicketInput): Promise<{ id: number; kind: TicketKind; status: TicketStatus }> {
   return post('/assistant/tickets', input)
 }
@@ -101,6 +147,7 @@ export function createTicket(input: CreateTicketInput): Promise<{ id: number; ki
 export type AssistantEvent =
   | { event: 'open'; entry?: string; contextPath?: string }
   | { event: 'choose'; kind: TicketKind | 'search'; entry?: string; contextPath?: string }
+  | { event: 'answered' | 'resolved'; kind?: TicketKind | 'search'; entry?: string; contextPath?: string }
 
 /** Fire-and-forget usage event (hub opened / choice tapped); never throws. */
 export function trackAssistantEvent(e: AssistantEvent): void {

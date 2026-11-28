@@ -887,6 +887,7 @@ export interface Translations {
   }
   assistant: {
     navLabel: string
+    menuSub: string
     fabLabel: string
     pageTitle: string
     hello: string
@@ -923,6 +924,16 @@ export interface Translations {
     doneTicket: string
     doneAgain: string
     errorGeneric: string
+    searchPh: string
+    searchBtn: string
+    searching: string
+    seeAll: string
+    askSellers: string
+    noResults: string
+    aiResolved: string
+    aiEscalate: string
+    aiNote: string
+    escalateTitle: string
     mineTitle: string
     mineEmpty: string
     kind: Record<string, string>
@@ -2530,11 +2541,11 @@ export const translations: Record<Locale, Translations> = {
       appleDoneBody: 'تم تجديد اشتراكك بنجاح. يتم تسجيل دخولك الآن.',
     },
     assistant: {
-      navLabel: 'جيكو', fabLabel: 'اسأل جيكو', pageTitle: 'مساعد جيكو',
+      navLabel: 'جيكو', menuSub: 'مساعدة، شكوى، اقتراح، أو دوّر على جهاز', fabLabel: 'اسأل جيكو', pageTitle: 'مساعد جيكو',
       hello: 'أهلاً! أنا جيكو 👋 أقدر أساعدك في إيه؟',
       off: 'المساعد مش متاح دلوقتي. جرّب تاني بعدين.',
       soon: 'قريبًا',
-      searchTitle: '🔍 بدوّر على جهاز', searchBody: 'قولّي عايز إيه وأنا أسأل البيّاعين.',
+      searchTitle: '🔍 بدوّر على جهاز', searchBody: 'اكتب اسم الجهاز وأنا أدوّرلك في الإعلانات',
       supportTitle: '🛟 محتاج مساعدة', supportBody: 'سؤال عن حسابك أو إعلاناتك أو خدمات Vatix المدفوعة.',
       complaintTitle: '⚠️ عندي شكوى', complaintBody: 'نصب، إعلان مزيّف، بيّاع اتعامل وحش، أو مشكلة في الأبلكيشن.',
       suggestionTitle: '💡 عندي اقتراح', suggestionBody: 'قولّنا إيه ناقص في Vatix وإيه نعمله أحسن.',
@@ -2549,6 +2560,16 @@ export const translations: Record<Locale, Translations> = {
       doneTitle: 'وصلنا، شكرًا! 🙏', doneSuggestion: 'هنقرا اقتراحك، ولو نفّذناه هنبلغك.',
       doneTicket: 'رقم طلبك #{id}. هنرد عليك هنا وفي الإشعارات.', doneAgain: 'عندي حاجة تانية',
       errorGeneric: 'حصلت مشكلة، جرّب تاني.',
+      searchPh: 'مثلاً: آيفون 13 برو أقل من 25 ألف',
+      searchBtn: 'دوّر',
+      searching: 'بدوّر…',
+      seeAll: 'شوف كل النتايج',
+      askSellers: 'مش لاقي؟ اطلب من البياعين',
+      noResults: 'ملقتش حاجة مطابقة، جرّب كلام تاني',
+      aiResolved: 'اتحلّت 👍',
+      aiEscalate: 'لأ، ابعت للفريق',
+      aiNote: 'الرد ده من جيكو حسب بيانات حسابك.',
+      escalateTitle: 'هنبعت سؤالك لفريق الدعم:',
       mineTitle: 'طلباتي السابقة', mineEmpty: 'مافيش طلبات لسه.',
       kind: { complaint: 'شكوى', suggestion: 'اقتراح', support: 'مساعدة' },
       status: {
@@ -4050,11 +4071,11 @@ export const translations: Record<Locale, Translations> = {
       appleDoneBody: 'Your subscription has been renewed. Signing you in now.',
     },
     assistant: {
-      navLabel: 'Geeko', fabLabel: 'Ask Geeko', pageTitle: 'Geeko assistant',
+      navLabel: 'Geeko', menuSub: 'Help, complaints, ideas, or find a device', fabLabel: 'Ask Geeko', pageTitle: 'Geeko assistant',
       hello: 'Hi! I am Geeko 👋 How can I help?',
       off: 'The assistant is not available right now. Try again later.',
       soon: 'Soon',
-      searchTitle: '🔍 Find a device', searchBody: 'Tell me what you want and I will ask sellers.',
+      searchTitle: '🔍 Find a device', searchBody: "Type the device name and I'll search the listings.",
       supportTitle: '🛟 I need help', supportBody: 'Questions about your account, listings or Vatix paid services.',
       complaintTitle: '⚠️ I have a complaint', complaintBody: 'Scam, fake listing, a bad seller, or an app problem.',
       suggestionTitle: '💡 I have a suggestion', suggestionBody: 'Tell us what Vatix is missing and what we can do better.',
@@ -4069,6 +4090,16 @@ export const translations: Record<Locale, Translations> = {
       doneTitle: 'Got it, thanks! 🙏', doneSuggestion: 'We will read your suggestion and tell you if we build it.',
       doneTicket: 'Your ticket is #{id}. We will reply here and in your notifications.', doneAgain: 'Something else',
       errorGeneric: 'Something went wrong, try again.',
+      searchPh: 'e.g. iPhone 13 Pro under 25k',
+      searchBtn: 'Search',
+      searching: 'Searching…',
+      seeAll: 'See all results',
+      askSellers: "Can't find it? Ask sellers",
+      noResults: 'Nothing matched, try other words',
+      aiResolved: 'Solved 👍',
+      aiEscalate: 'No, send to the team',
+      aiNote: 'This answer is from Geeko based on your account.',
+      escalateTitle: "We'll send your question to the support team:",
       mineTitle: 'My previous tickets', mineEmpty: 'No tickets yet.',
       kind: { complaint: 'Complaint', suggestion: 'Suggestion', support: 'Help' },
       status: {

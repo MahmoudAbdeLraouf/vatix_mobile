@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useAuth } from '@/contexts/auth'
@@ -9,17 +9,21 @@ import { BroAvatar } from '@/components/bro/BroAvatar'
 import { useBroEnabled } from '@/components/bro/BroEntryCard'
 import { Button } from '@/components/ui/Button'
 import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
+import { imgUrl } from '@/lib/api'
 import {
+  askGeeko,
   createTicket,
   getFollowup,
   getMyTickets,
+  searchGeeko,
   trackAssistantEvent,
   useAssistantStatus,
   type MyTicket,
+  type SearchResult,
   type TicketKind,
 } from '@/lib/assistant'
 
-type Step = 'menu' | 'category' | 'text' | 'followup' | 'confirm' | 'done'
+type Step = 'menu' | 'category' | 'text' | 'aiAnswer' | 'followup' | 'confirm' | 'done' | 'search'
 type IconName = React.ComponentProps<typeof Ionicons>['name']
 
 interface GeekoHubProps {
@@ -63,6 +67,10 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
   const [error, setError] = useState('')
   const [ticketId, setTicketId] = useState<number | null>(null)
   const [mine, setMine] = useState<MyTicket[] | null>(null)
+  const [aiText, setAiText] = useState('')
+  const [searchQ, setSearchQ] = useState('')
+  const [searchRes, setSearchRes] = useState<SearchResult | null>(null)
+  const [searching, setSearching] = useState(false)
 
   const enabledFor = (k: TicketKind) =>
     !!status && (k === 'complaint' ? status.complaints : k === 'support' ? status.support : status.suggestions)
@@ -101,6 +109,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
   function reset() {
     setStep('menu'); setKind(null); setCategory(''); setText(''); setQuestion(null)
     setChips([]); setAnswer(''); setError(''); setTicketId(null)
+    setAiText(''); setSearchQ(''); setSearchRes(null); setSearching(false)
   }
 
   function choose(k: TicketKind) {
@@ -111,6 +120,16 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
   async function afterText() {
     if (text.trim().length < 5) { setError(a.textMin); return }
     setError(''); setBusy(true)
+    // Support: Geeko answers from the account first; the team is an optional next step.
+    if (kind === 'support') {
+      const res = await askGeeko(category, text.trim(), entry, from)
+      if (res?.answer) {
+        setAiText(res.answer)
+        trackAssistantEvent({ event: 'answered', kind: 'support', entry, contextPath: from })
+        setBusy(false); setStep('aiAnswer')
+        return
+      }
+    }
     const f = await getFollowup(kind!, category, text.trim())
     setBusy(false)
     if (f.question) { setQuestion(f.question); setChips(f.chips); setStep('followup') }
@@ -126,6 +145,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
         ...(from ? { contextPath: from.slice(0, 255) } : {}),
         ...(productId ? { productId } : {}),
         ...(entry ? { entry } : {}),
+        ...(aiText ? { aiAnswer: aiText.slice(0, 2000) } : {}),
       })
       setTicketId(res.id); setStep('done')
     } catch (e) {
@@ -137,7 +157,17 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
 
   function openSearch() {
     trackAssistantEvent({ event: 'choose', kind: 'search', entry, contextPath: from })
-    router.push('/bro/new?source=assistant' as never)
+    reset(); setStep('search')
+  }
+
+  async function runSearch() {
+    const q = searchQ.trim()
+    if (q.length < 2 || searching) return
+    setSearching(true); setError('')
+    const r = await searchGeeko(q, entry)
+    setSearching(false)
+    if (!r) setError(a.errorGeneric)
+    else setSearchRes(r)
   }
 
   function goLogin() {
@@ -154,7 +184,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
   const catLabel = (c: string) => a.cat[c] ?? c
 
   const choices: { k: TicketKind | 'search'; title: string; body: string; on: boolean }[] = [
-    { k: 'search', title: a.searchTitle, body: a.searchBody, on: status.search && broEnabled },
+    { k: 'search', title: a.searchTitle, body: a.searchBody, on: status.search },
     { k: 'support', title: a.supportTitle, body: a.supportBody, on: status.support },
     { k: 'complaint', title: a.complaintTitle, body: a.complaintBody, on: status.complaints },
     { k: 'suggestion', title: a.suggestionTitle, body: a.suggestionBody, on: status.suggestions },
@@ -188,7 +218,6 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
                   {!c.on && <Text style={styles.soon}>{a.soon}</Text>}
                 </View>
                 <Text style={[styles.choiceBody, dir]}>{c.body}</Text>
-                {c.k === 'support' && c.on && <Text style={[styles.hours, dir]}>{hoursLine}</Text>}
               </View>
             </Pressable>
           ))}
@@ -221,7 +250,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
         </>
       )}
 
-      {step !== 'menu' && kind && (
+      {step !== 'menu' && step !== 'search' && kind && (
         <View style={styles.card}>
           <Text style={[styles.kind, dir]}>{a.kind[kind]}</Text>
 
@@ -233,7 +262,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
             </>
           ) : (
             <>
-              {kind === 'support' && step !== 'done' && (
+              {kind === 'support' && step === 'confirm' && (
                 <Text style={[styles.hours, dir]}>
                   {hoursLine}{!hours.open ? ` — ${a.supportClosed}` : ''}
                 </Text>
@@ -279,6 +308,21 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
                 </>
               )}
 
+              {step === 'aiAnswer' && (
+                <>
+                  <View style={styles.bot}>
+                    <BroAvatar size={28} />
+                    <Text style={[styles.bubble, dir]}>{aiText}</Text>
+                  </View>
+                  <Text style={[styles.muted, dir]}>{a.aiNote}</Text>
+                  <Button
+                    label={a.aiResolved}
+                    onPress={() => { trackAssistantEvent({ event: 'resolved', kind: 'support', entry, contextPath: from }); reset() }}
+                  />
+                  <Button label={a.aiEscalate} variant="ghost" onPress={() => setStep('confirm')} />
+                </>
+              )}
+
               {step === 'followup' && question && (
                 <>
                   <View style={styles.bot}>
@@ -313,7 +357,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
 
               {step === 'confirm' && (
                 <>
-                  <Text style={[styles.q, dir]}>{a.confirmTitle}</Text>
+                  <Text style={[styles.q, dir]}>{aiText ? a.escalateTitle : a.confirmTitle}</Text>
                   <View style={styles.summary}>
                     <View style={styles.row}><Text style={styles.tag}>{catLabel(category)}</Text></View>
                     <Text style={[styles.body, dir]}>{text.trim()}</Text>
@@ -341,6 +385,65 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
               {error ? <Text style={[styles.error, dir]}>{error}</Text> : null}
             </>
           )}
+        </View>
+      )}
+
+      {step === 'search' && (
+        <View style={styles.card}>
+          <Text style={[styles.kind, dir]}>{a.searchTitle}</Text>
+          <TextInput
+            style={[styles.input, dir]}
+            maxLength={200}
+            placeholder={a.searchPh}
+            placeholderTextColor={colors.subtle}
+            value={searchQ}
+            onChangeText={setSearchQ}
+            onSubmitEditing={runSearch}
+            returnKeyType="search"
+            autoFocus
+          />
+          <Button label={searching ? a.searching : a.searchBtn} loading={searching} onPress={runSearch} />
+
+          {searchRes && (
+            <>
+              <View style={styles.bot}>
+                <BroAvatar size={28} />
+                <Text style={[styles.bubble, dir]}>{searchRes.reply}</Text>
+              </View>
+              {searchRes.items.length === 0 && <Text style={[styles.muted, dir]}>{a.noResults}</Text>}
+              {searchRes.items.map(p => {
+                const src = imgUrl(p.images?.[0]?.url, { w: 160 })
+                return (
+                  <Pressable
+                    key={p.id}
+                    onPress={() => router.push(`/products/${p.id}`)}
+                    style={({ pressed }) => [styles.result, pressed && styles.pressed]}
+                  >
+                    {src ? <Image source={{ uri: src }} style={styles.thumb} /> : <View style={styles.thumb} />}
+                    <View style={styles.resultText}>
+                      <Text style={[styles.body, dir]} numberOfLines={2}>{p.title}</Text>
+                      <Text style={[styles.price, dir]}>
+                        {`${Number(p.price).toLocaleString()} ${locale === 'ar' ? 'جنيه' : 'EGP'}`}
+                      </Text>
+                    </View>
+                  </Pressable>
+                )
+              })}
+              {searchRes.items.length > 0 && (
+                <Button
+                  label={a.seeAll}
+                  variant="ghost"
+                  onPress={() => router.push({ pathname: '/(tabs)/products', params: { search: searchRes.q } })}
+                />
+              )}
+              {broEnabled && (
+                <Button label={a.askSellers} variant="ghost" onPress={() => router.push('/bro/new?source=assistant' as never)} />
+              )}
+            </>
+          )}
+
+          <Button label={a.back} variant="ghost" onPress={reset} />
+          {error ? <Text style={[styles.error, dir]}>{error}</Text> : null}
         </View>
       )}
     </View>
@@ -485,6 +588,17 @@ const makeStyles = (colors: ThemeColors, dark: boolean) =>
       borderRadius: radius.lg,
       backgroundColor: colors.bg,
     },
+    result: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingTop: spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    resultText: { flex: 1, gap: 2 },
+    thumb: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.pressed },
+    price: { fontFamily: fonts.bold, fontSize: 13, color: colors.heading },
   })
 
 const themedStyles = { light: makeStyles(lightColors, false), dark: makeStyles(darkColors, true) }

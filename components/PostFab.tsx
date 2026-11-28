@@ -7,7 +7,6 @@ import { useLocale } from '@/contexts/locale'
 import { useLoginGate } from '@/contexts/loginGate'
 import { useBroEnabled } from '@/components/bro/BroEntryCard'
 import { BroAvatar } from '@/components/bro/BroAvatar'
-import { useAssistantStatus } from '@/lib/assistant'
 import { fonts, radius, spacing, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
 
@@ -22,11 +21,10 @@ export function useTabBarRoutes() {
 // Bar labels, keyed by tab route name.
 export function useTabTitles(): Record<string, string> {
   const { t } = useLocale()
-  const assistantOn = !!useAssistantStatus()?.enabled
   return {
     home: t.home,
     products: t.products,
-    requests: assistantOn ? t.assistant.navLabel : t.bro.requestsNav,
+    requests: t.bro.requestsNav,
     add: '',
     stores: t.stores,
     dashboard: t.moreTab,
