@@ -195,3 +195,42 @@ export function useAssistantStatus(): AssistantStatus | null {
   }, [])
   return status
 }
+
+// ─── Ask-sellers chat (Geeko builds a Bro request turn by turn) ─────────────
+
+export type RequestDraftField = 'modelText' | 'categoryId' | 'locationId' | 'budget'
+
+export interface RequestDraft {
+  modelText?: string
+  categoryId?: number
+  brandId?: number
+  locationId?: number
+  storage?: string
+  budgetMin?: number
+  budgetMax?: number
+}
+
+export interface RequestDraftInput {
+  draft?: RequestDraft
+  text?: string
+  field?: RequestDraftField
+  /** Chip value: a category/location id, or "skip". */
+  value?: string
+  asked?: RequestDraftField[]
+  locale?: 'ar' | 'en'
+}
+
+export interface RequestDraftResult {
+  draft: RequestDraft
+  labels: { category: string | null; brand: string | null; location: string | null }
+  field: RequestDraftField | null
+  question: string | null
+  chips: { label: string; value: string }[]
+  asked: RequestDraftField[]
+  ready: boolean
+}
+
+/** One turn of the chat request: merges the answer, returns the next missing question. */
+export function requestDraft(input: RequestDraftInput): Promise<RequestDraftResult> {
+  return authPost<RequestDraftResult>('/assistant/request/draft', input)
+}

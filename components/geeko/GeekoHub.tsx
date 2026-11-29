@@ -15,13 +15,17 @@ import {
   createTicket,
   getFollowup,
   getMyTickets,
+  requestDraft,
   searchGeeko,
   trackAssistantEvent,
   useAssistantStatus,
   type MyTicket,
+  type RequestDraftInput,
+  type RequestDraftResult,
   type SearchResult,
   type TicketKind,
 } from '@/lib/assistant'
+import { createBroRequest } from '@/lib/bro'
 
 type Step = 'menu' | 'category' | 'text' | 'aiAnswer' | 'followup' | 'confirm' | 'done' | 'search'
 type IconName = React.ComponentProps<typeof Ionicons>['name']
@@ -71,6 +75,11 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
   const [searchQ, setSearchQ] = useState('')
   const [searchRes, setSearchRes] = useState<SearchResult | null>(null)
   const [searching, setSearching] = useState(false)
+  // Ask-sellers chat: null = not started; reqDone = created request.
+  const [req, setReq] = useState<RequestDraftResult | null>(null)
+  const [reqOpen, setReqOpen] = useState(false)
+  const [reqAnswer, setReqAnswer] = useState('')
+  const [reqDone, setReqDone] = useState<{ id: number; count: number } | null>(null)
 
   const enabledFor = (k: TicketKind) =>
     !!status && (k === 'complaint' ? status.complaints : k === 'support' ? status.support : status.suggestions)
@@ -110,6 +119,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
     setStep('menu'); setKind(null); setCategory(''); setText(''); setQuestion(null)
     setChips([]); setAnswer(''); setError(''); setTicketId(null)
     setAiText(''); setSearchQ(''); setSearchRes(null); setSearching(false)
+    setReq(null); setReqOpen(false); setReqAnswer(''); setReqDone(null)
   }
 
   function choose(k: TicketKind) {
@@ -169,6 +179,66 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
     if (!r) setError(a.errorGeneric)
     else setSearchRes(r)
   }
+
+  async function draftTurn(input: Omit<RequestDraftInput, 'locale'>) {
+    setError(''); setBusy(true)
+    try {
+      const r = await requestDraft({ ...input, locale })
+      setReq(r); setReqAnswer('')
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : a.errorGeneric)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /** "Ask sellers": Geeko reuses the search text + price range, then asks only for what's missing. */
+  function startRequest() {
+    setReqOpen(true); setReq(null); setReqDone(null); setError('')
+    if (!loggedIn) return
+    const r = searchRes
+    draftTurn({
+      text: (r?.q || searchQ).trim().slice(0, 300),
+      draft: {
+        ...(r?.minPrice != null ? { budgetMin: r.minPrice } : {}),
+        ...(r?.maxPrice != null ? { budgetMax: r.maxPrice } : {}),
+      },
+    })
+  }
+
+  function answerReq(value?: string) {
+    if (!req?.field || busy) return
+    const t = reqAnswer.trim()
+    if (!value && !t) return
+    draftTurn({ draft: req.draft, field: req.field, asked: req.asked, ...(value ? { value } : { text: t.slice(0, 300) }) })
+  }
+
+  async function sendRequest() {
+    const d = req?.draft
+    if (!d?.modelText || !d.categoryId || !d.locationId) return
+    setError(''); setBusy(true)
+    try {
+      const res = await createBroRequest({
+        modelText: d.modelText, categoryId: d.categoryId, locationId: d.locationId,
+        ...(d.brandId ? { brandId: d.brandId } : {}),
+        ...(d.storage ? { storage: d.storage } : {}),
+        ...(d.budgetMin != null ? { budgetMin: d.budgetMin } : {}),
+        ...(d.budgetMax != null ? { budgetMax: d.budgetMax } : {}),
+        source: 'assistant',
+      })
+      setReqDone({ id: res.request.id, count: res.candidateCount })
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : a.errorGeneric)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const money = (n: number) => `${n.toLocaleString()} ${locale === 'ar' ? 'جنيه' : 'EGP'}`
+  const budgetLine = (d: RequestDraftResult['draft']) =>
+    d.budgetMin != null && d.budgetMax != null ? `${money(d.budgetMin)} – ${money(d.budgetMax)}`
+      : d.budgetMax != null ? `≤ ${money(d.budgetMax)}`
+      : d.budgetMin != null ? `≥ ${money(d.budgetMin)}` : a.reqAny
 
   function goLogin() {
     const qs = new URLSearchParams({
@@ -388,7 +458,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
         </View>
       )}
 
-      {step === 'search' && (
+      {step === 'search' && !reqOpen && (
         <View style={styles.card}>
           <Text style={[styles.kind, dir]}>{a.searchTitle}</Text>
           <TextInput
@@ -437,12 +507,89 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
                 />
               )}
               {broEnabled && (
-                <Button label={a.askSellers} variant="ghost" onPress={() => router.push('/bro/new?source=assistant' as never)} />
+                <Button label={a.askSellers} variant="ghost" onPress={startRequest} />
               )}
             </>
           )}
 
           <Button label={a.back} variant="ghost" onPress={reset} />
+          {error ? <Text style={[styles.error, dir]}>{error}</Text> : null}
+        </View>
+      )}
+
+      {step === 'search' && reqOpen && (
+        <View style={styles.card}>
+          <Text style={[styles.kind, dir]}>{a.reqTitle}</Text>
+          {!loggedIn ? (
+            <>
+              <Text style={[styles.body, dir]}>{a.reqLogin}</Text>
+              <Button label={a.loginBtn} onPress={goLogin} />
+              <Button label={a.back} variant="ghost" onPress={() => setReqOpen(false)} />
+            </>
+          ) : reqDone ? (
+            <>
+              <Text style={[styles.h2, dir]}>{a.reqDoneTitle}</Text>
+              <Text style={[styles.body, dir]}>{fill(a.reqDone, { n: reqDone.count })}</Text>
+              <Button label={a.reqView} onPress={() => router.push(`/bro/requests/${reqDone.id}` as never)} />
+              <Button label={a.doneAgain} variant="ghost" onPress={reset} />
+            </>
+          ) : !req ? (
+            busy ? <Text style={[styles.muted, dir]}>{a.reqStart}</Text> : (
+              <Button label={a.back} variant="ghost" onPress={() => { setReqOpen(false); setError('') }} />
+            )
+          ) : req.ready ? (
+            <>
+              <Text style={[styles.q, dir]}>{a.reqConfirmTitle}</Text>
+              <View style={styles.summary}>
+                <Text style={[styles.body, dir]}>
+                  <Text style={styles.bold}>{a.reqDevice}: </Text>
+                  {req.draft.modelText}
+                  {req.labels.brand && !req.draft.modelText?.toLowerCase().includes(req.labels.brand.toLowerCase()) ? ` (${req.labels.brand})` : ''}
+                </Text>
+                <Text style={[styles.body, dir]}><Text style={styles.bold}>{a.reqCategory}: </Text>{req.labels.category ?? a.reqAny}</Text>
+                {req.draft.storage ? (
+                  <Text style={[styles.body, dir]}><Text style={styles.bold}>{a.reqStorage}: </Text>{req.draft.storage}</Text>
+                ) : null}
+                <Text style={[styles.body, dir]}><Text style={styles.bold}>{a.reqArea}: </Text>{req.labels.location ?? a.reqAny}</Text>
+                <Text style={[styles.body, dir]}><Text style={styles.bold}>{a.reqBudget}: </Text>{budgetLine(req.draft)}</Text>
+              </View>
+              <Button label={busy ? a.sending : a.reqSend} loading={busy} onPress={sendRequest} />
+              <Button label={a.back} variant="ghost" disabled={busy} onPress={() => { setReqOpen(false); setError('') }} />
+            </>
+          ) : (
+            <>
+              <View style={styles.bot}>
+                <BroAvatar size={28} />
+                <Text style={[styles.bubble, dir]}>{req.question}</Text>
+              </View>
+              {req.chips.length > 0 && (
+                <View style={styles.chips}>
+                  {req.chips.map(c => (
+                    <Pressable
+                      key={c.value}
+                      disabled={busy}
+                      onPress={() => answerReq(c.value)}
+                      style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+                    >
+                      <Text style={styles.chipText}>{c.label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+              <TextInput
+                style={[styles.input, dir]}
+                maxLength={300}
+                placeholder={a.reqAnswerPh}
+                placeholderTextColor={colors.subtle}
+                value={reqAnswer}
+                onChangeText={setReqAnswer}
+                onSubmitEditing={() => answerReq()}
+                returnKeyType="send"
+              />
+              <Button label={busy ? a.thinking : a.next} loading={busy} disabled={!reqAnswer.trim()} onPress={() => answerReq()} />
+              <Button label={a.back} variant="ghost" disabled={busy} onPress={() => { setReqOpen(false); setError('') }} />
+            </>
+          )}
           {error ? <Text style={[styles.error, dir]}>{error}</Text> : null}
         </View>
       )}

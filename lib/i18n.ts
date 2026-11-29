@@ -930,6 +930,21 @@ export interface Translations {
     seeAll: string
     askSellers: string
     noResults: string
+    reqTitle: string
+    reqAnswerPh: string
+    reqConfirmTitle: string
+    reqDevice: string
+    reqCategory: string
+    reqArea: string
+    reqBudget: string
+    reqStorage: string
+    reqAny: string
+    reqSend: string
+    reqDoneTitle: string
+    reqDone: string
+    reqView: string
+    reqLogin: string
+    reqStart: string
     aiResolved: string
     aiEscalate: string
     aiNote: string
@@ -2566,6 +2581,10 @@ export const translations: Record<Locale, Translations> = {
       seeAll: 'شوف كل النتايج',
       askSellers: 'مش لاقي؟ اطلب من البياعين',
       noResults: 'ملقتش حاجة مطابقة، جرّب كلام تاني',
+      reqTitle: 'هبعت طلبك للبياعين', reqAnswerPh: 'اكتب ردك…', reqConfirmTitle: 'ده طلبك، أبعته للبياعين؟',
+      reqDevice: 'الجهاز', reqCategory: 'القسم', reqArea: 'المنطقة', reqBudget: 'الميزانية', reqStorage: 'المساحة', reqAny: 'مش محدد',
+      reqSend: 'ابعت للبياعين', reqDoneTitle: 'طلبك اتبعت ✅', reqDone: 'بعتنا طلبك لـ {n} بياع. هتلاقي الردود في صفحة طلباتك وفي الإشعارات.',
+      reqView: 'شوف الطلب', reqLogin: 'سجّل دخول الأول عشان أبعت طلبك للبياعين.', reqStart: 'لسه بفكّر…',
       aiResolved: 'اتحلّت 👍',
       aiEscalate: 'لأ، ابعت للفريق',
       aiNote: 'الرد ده من جيكو حسب بيانات حسابك.',
@@ -4096,6 +4115,10 @@ export const translations: Record<Locale, Translations> = {
       seeAll: 'See all results',
       askSellers: "Can't find it? Ask sellers",
       noResults: 'Nothing matched, try other words',
+      reqTitle: "I'll send your request to sellers", reqAnswerPh: 'Type your answer…', reqConfirmTitle: 'Here is your request. Send it to sellers?',
+      reqDevice: 'Device', reqCategory: 'Category', reqArea: 'Area', reqBudget: 'Budget', reqStorage: 'Storage', reqAny: 'Not set',
+      reqSend: 'Send to sellers', reqDoneTitle: 'Request sent ✅', reqDone: 'We sent your request to {n} sellers. Replies will show on your requests page and in notifications.',
+      reqView: 'View request', reqLogin: 'Log in first so I can send your request to sellers.', reqStart: 'Thinking…',
       aiResolved: 'Solved 👍',
       aiEscalate: 'No, send to the team',
       aiNote: 'This answer is from Geeko based on your account.',
