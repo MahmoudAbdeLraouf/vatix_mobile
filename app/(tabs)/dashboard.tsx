@@ -564,25 +564,16 @@ export default function MoreScreen() {
         {/* Geeko assistant — lives here, not in the tab bar. */}
         {assistantOn && (
           <Section title={t.assistant.pageTitle} dirStyle={dirStyle}>
+            {/* One entry, like the website: the hub lists every action and ends with the user's messages. */}
             <MoreRow
               {...rowProps}
               iconNode={<BroAvatar size={28} radius={14} />}
               label={t.assistant.fabLabel}
               sub={t.assistant.menuSub}
+              badge={isAuthenticated && supportUnread > 0 ? String(supportUnread) : undefined}
               onPress={() => router.push('/geeko?entry=dashboard_menu' as never)}
-              last={!isAuthenticated}
+              last
             />
-            {isAuthenticated && (
-              <MoreRow
-                {...rowProps}
-                icon="help-buoy-outline"
-                label={t.assistant.helpRow}
-                sub={t.assistant.helpRowSub}
-                badge={supportUnread > 0 ? String(supportUnread) : undefined}
-                onPress={() => router.push('/geeko/messages' as never)}
-                last
-              />
-            )}
           </Section>
         )}
 
