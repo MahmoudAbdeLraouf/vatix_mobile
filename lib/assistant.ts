@@ -68,6 +68,23 @@ export interface MyTicket {
   createdAt: string
   lastReplyAt: string | null
   closedAt: string | null
+  /** Team replied since the user last opened it. */
+  hasNewReply: boolean
+}
+
+export interface TicketMessage {
+  id: number
+  author: 'team' | 'user'
+  text: string
+  createdAt: string
+}
+
+export interface MyTicketDetail extends Omit<MyTicket, 'hasNewReply'> {
+  sellerLink: string | null
+  productId: number | null
+  /** Older replies that only went to the Geeko chat, before replies were stored here. */
+  repliedInChat: boolean
+  messages: TicketMessage[]
 }
 
 const OFF: AssistantStatus = {
@@ -196,6 +213,42 @@ export async function getMyTickets(): Promise<MyTicket[]> {
     return (await authFetch<MyTicket[]>('/assistant/tickets/mine')) ?? []
   } catch {
     return []
+  }
+}
+
+/** `null` means the list failed to load (not "no tickets"). */
+export async function loadMyTickets(): Promise<MyTicket[] | null> {
+  try {
+    return (await authFetch<MyTicket[]>('/assistant/tickets/mine')) ?? null
+  } catch {
+    return null
+  }
+}
+
+/** Opening a ticket marks its team reply as seen. `null` on failure or not found. */
+export async function getMyTicket(id: number): Promise<MyTicketDetail | null> {
+  try {
+    return await authFetch<MyTicketDetail>(`/assistant/tickets/mine/${id}`)
+  } catch {
+    return null
+  }
+}
+
+export function replyMyTicket(id: number, message: string): Promise<MyTicketDetail> {
+  return authPost<MyTicketDetail>(`/assistant/tickets/mine/${id}/reply`, { message })
+}
+
+export function closeMyTicket(id: number): Promise<MyTicketDetail> {
+  return authPost<MyTicketDetail>(`/assistant/tickets/mine/${id}/close`, {})
+}
+
+/** Tickets with a team reply the user hasn't opened; 0 for guests or on failure. */
+export async function getSupportUnreadCount(): Promise<number> {
+  try {
+    if (!(await isLoggedIn())) return 0
+    return (await authFetch<{ count: number }>('/assistant/tickets/mine/unread-count'))?.count ?? 0
+  } catch {
+    return 0
   }
 }
 

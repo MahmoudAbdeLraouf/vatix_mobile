@@ -13,7 +13,7 @@ import { SalesRecordCard } from '@/components/SalesRecordCard'
 import { BroAvatar } from '@/components/bro/BroAvatar'
 import { useBroEnabled } from '@/components/bro/BroEntryCard'
 import { useMyOfferCounts } from '@/components/bro/useMyOfferCounts'
-import { useAssistantStatus } from '@/lib/assistant'
+import { getSupportUnreadCount, useAssistantStatus } from '@/lib/assistant'
 import { useAuth } from '@/contexts/auth'
 import { useLocale } from '@/contexts/locale'
 import { useTheme } from '@/contexts/theme'
@@ -220,6 +220,15 @@ export default function MoreScreen() {
       if (!isAuthenticated || isStoreUser) return
       getMyStoreApplication().then(setStoreApplication).catch(() => {})
     }, [isAuthenticated, isStoreUser]),
+  )
+
+  // Unread support replies — refreshed on focus so opening a ticket clears the badge.
+  const [supportUnread, setSupportUnread] = useState(0)
+  useFocusEffect(
+    useCallback(() => {
+      if (!isAuthenticated || !assistantOn) return
+      getSupportUnreadCount().then(setSupportUnread)
+    }, [isAuthenticated, assistantOn]),
   )
 
   if (loading) return null
@@ -561,8 +570,19 @@ export default function MoreScreen() {
               label={t.assistant.fabLabel}
               sub={t.assistant.menuSub}
               onPress={() => router.push('/geeko?entry=dashboard_menu' as never)}
-              last
+              last={!isAuthenticated}
             />
+            {isAuthenticated && (
+              <MoreRow
+                {...rowProps}
+                icon="help-buoy-outline"
+                label={t.assistant.helpRow}
+                sub={t.assistant.helpRowSub}
+                badge={supportUnread > 0 ? String(supportUnread) : undefined}
+                onPress={() => router.push('/geeko/messages' as never)}
+                last
+              />
+            )}
           </Section>
         )}
 

@@ -110,6 +110,7 @@ type NotificationDataRoute = {
   conversationId?: number | string
   broRequestId?: number | string
   inquiryId?: number | string
+  supportTicketId?: number | string
 }
 
 /** The website's /bro/requests/:id/offers lives at /bro/request-offers/:id on mobile. */
@@ -126,6 +127,7 @@ function routeFromData(data: NotificationDataRoute | undefined): string | null {
     return mobileBroRoute(data.route)
   }
   if (data.broRequestId != null) return `/bro/requests/${data.broRequestId}`
+  if (data.supportTicketId != null) return `/geeko/messages/${data.supportTicketId}`
   if (data.productId != null) return `/products/${data.productId}`
   if (data.storeId != null) return `/store/${data.storeId}`
   if (data.conversationId != null) return `/dashboard/messages/${data.conversationId}`

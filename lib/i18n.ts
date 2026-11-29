@@ -965,6 +965,33 @@ export interface Translations {
     escalateTitle: string
     mineTitle: string
     mineEmpty: string
+    msgLink: string
+    msgTitle: string
+    msgCount: string
+    msgNewCount: string
+    msgEmpty: string
+    msgEmptyBody: string
+    msgAsk: string
+    msgLoadFailed: string
+    msgRetry: string
+    msgNewReply: string
+    msgNotFound: string
+    msgAll: string
+    stepSent: string
+    stepReplied: string
+    stepClosed: string
+    msgTeam: string
+    msgYou: string
+    msgClose: string
+    msgNeedMore: string
+    msgReplyPh: string
+    msgSend: string
+    msgWaiting: string
+    msgInChat: string
+    msgClosed: string
+    msgSuggestion: string
+    helpRow: string
+    helpRowSub: string
     kind: Record<string, string>
     status: Record<string, string>
     cat: Record<string, string>
@@ -2618,6 +2645,14 @@ export const translations: Record<Locale, Translations> = {
       aiBot: 'جيكو',
       escalateTitle: 'هنبعت سؤالك لفريق الدعم:',
       mineTitle: 'طلباتي السابقة', mineEmpty: 'مافيش طلبات لسه.',
+      msgLink: 'رسايلي مع الدعم', msgTitle: 'رسايلي مع الدعم', msgCount: '{n} رسايل', msgNewCount: '{n} فيها رد جديد',
+      msgEmpty: 'مفيش رسايل لسه', msgEmptyBody: 'أي سؤال أو شكوى أو اقتراح تبعته لجيكو هيظهر هنا مع رد الفريق.', msgAsk: 'اسأل جيكو',
+      msgLoadFailed: 'مقدرناش نحمّل رسايلك، جرّب تاني', msgRetry: 'جرّب تاني', msgNewReply: 'رد جديد', msgNotFound: 'الرسالة دي مش موجودة',
+      msgAll: 'كل رسايلي', stepSent: 'اتبعت', stepReplied: 'اترد عليك', stepClosed: 'اتقفل',
+      msgTeam: 'فريق Vatix', msgYou: 'إنت', msgClose: 'تمام، اقفل الطلب', msgNeedMore: 'لسه محتاج حاجة',
+      msgReplyPh: 'ردّ على الفريق…', msgSend: 'ابعت', msgWaiting: 'لسه مستني رد الفريق. هنبعتلك إشعار أول ما يردوا.',
+      msgInChat: 'الفريق ردّ عليك في شات جيكو قبل كده.', msgClosed: 'الطلب اتقفل. لو لسه محتاج حاجة اكتبلنا وهنفتحه تاني.',
+      msgSuggestion: 'شكرًا على اقتراحك! هنبلغك لو اتغيرت حالته.', helpRow: 'المساعدة والدعم', helpRowSub: 'رسايلك وردود الفريق',
       kind: { complaint: 'شكوى', suggestion: 'اقتراح', support: 'مساعدة' },
       status: {
         open: 'مفتوح', answered: 'اتردّ عليه', closed: 'مقفول',
@@ -4166,6 +4201,14 @@ export const translations: Record<Locale, Translations> = {
       aiBot: 'Geeko',
       escalateTitle: "We'll send your question to the support team:",
       mineTitle: 'My previous tickets', mineEmpty: 'No tickets yet.',
+      msgLink: 'My support messages', msgTitle: 'My support messages', msgCount: '{n} messages', msgNewCount: '{n} with a new reply',
+      msgEmpty: 'No messages yet', msgEmptyBody: 'Any question, complaint or suggestion you send to Geeko shows up here with the team reply.', msgAsk: 'Ask Geeko',
+      msgLoadFailed: "We couldn't load your messages, try again", msgRetry: 'Try again', msgNewReply: 'New reply', msgNotFound: 'This message was not found',
+      msgAll: 'All my messages', stepSent: 'Sent', stepReplied: 'Replied', stepClosed: 'Closed',
+      msgTeam: 'Vatix team', msgYou: 'You', msgClose: 'All good, close it', msgNeedMore: 'I still need help',
+      msgReplyPh: 'Reply to the team…', msgSend: 'Send', msgWaiting: "Waiting for the team's reply. We'll notify you as soon as they answer.",
+      msgInChat: 'The team replied to you earlier in the Geeko chat.', msgClosed: "This ticket is closed. If you still need help, write to us and we'll reopen it.",
+      msgSuggestion: "Thanks for your suggestion! We'll tell you if its status changes.", helpRow: 'Help & support', helpRowSub: 'Your messages and team replies',
       kind: { complaint: 'Complaint', suggestion: 'Suggestion', support: 'Help' },
       status: {
         open: 'Open', answered: 'Answered', closed: 'Closed',

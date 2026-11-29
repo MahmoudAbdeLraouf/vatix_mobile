@@ -14,13 +14,12 @@ import {
   askGeeko,
   createTicket,
   getFollowup,
-  getMyTickets,
+  getSupportUnreadCount,
   requestDraft,
   sellerLookup,
   trackAssistantEvent,
   useAssistantStatus,
   type ChatTurn,
-  type MyTicket,
   type RequestDraftInput,
   type RequestDraftResult,
   type SellerLookup,
@@ -99,7 +98,7 @@ export function GeekoHub({ initialKind, productId, from, entry, onChatGrow }: Ge
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [ticketId, setTicketId] = useState<number | null>(null)
-  const [mine, setMine] = useState<MyTicket[] | null>(null)
+  const [newReplies, setNewReplies] = useState(0)
   // Support chat with Geeko: every turn after the first question; empty = Geeko hasn't answered.
   const [chat, setChat] = useState<ChatTurn[]>([])
   const [reply, setReply] = useState('')
@@ -131,7 +130,7 @@ export function GeekoHub({ initialKind, productId, from, entry, onChatGrow }: Ge
   }, [initialKind, status])
 
   useEffect(() => {
-    if (ready && loggedIn && step === 'menu') getMyTickets().then(setMine)
+    if (ready && loggedIn && step === 'menu') getSupportUnreadCount().then(setNewReplies)
   }, [ready, loggedIn, step])
 
   if (!status) {
@@ -347,24 +346,20 @@ export function GeekoHub({ initialKind, productId, from, entry, onChatGrow }: Ge
             </Pressable>
           )}
 
-          {loggedIn && mine && (
-            <View style={styles.card}>
-              <Text style={[styles.h2, dir]}>{a.mineTitle}</Text>
-              {mine.length === 0 && <Text style={[styles.muted, dir]}>{a.mineEmpty}</Text>}
-              {mine.map(m => (
-                <View key={m.id} style={styles.mine}>
-                  <View style={styles.mineText}>
-                    <Text style={[styles.body, dir]}>
-                      <Text style={styles.bold}>#{m.id} · {a.kind[m.kind]}</Text> — {catLabel(m.category)}
-                    </Text>
-                    <Text style={[styles.muted, dir]} numberOfLines={1}>{m.text}</Text>
-                  </View>
-                  <Text style={[styles.statusPill, STATUS_TONE[m.status] === 'done' && styles.statusDone]}>
-                    {a.status[m.status] ?? m.status}
-                  </Text>
-                </View>
-              ))}
-            </View>
+          {loggedIn && (
+            <Pressable
+              onPress={() => router.push('/geeko/messages' as never)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.card, styles.mine, pressed && { opacity: 0.85 }]}
+            >
+              <Ionicons name="chatbubbles-outline" size={22} color={colors.heading} />
+              <View style={styles.mineText}>
+                <Text style={[styles.h2, dir]}>{a.msgLink}</Text>
+                <Text style={[styles.muted, dir]}>{newReplies > 0 ? fill(a.msgNewCount, { n: newReplies }) : a.helpRowSub}</Text>
+              </View>
+              {newReplies > 0 && <Text style={styles.badge}>{newReplies}</Text>}
+              <Ionicons name={locale === 'ar' ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.muted} />
+            </Pressable>
           )}
         </>
       )}
@@ -676,7 +671,6 @@ export function GeekoHub({ initialKind, productId, from, entry, onChatGrow }: Ge
   )
 }
 
-const STATUS_TONE: Partial<Record<MyTicket['status'], 'done'>> = { answered: 'done', closed: 'done', shipped: 'done' }
 
 const makeStyles = (colors: ThemeColors, dark: boolean) =>
   StyleSheet.create({
@@ -731,26 +725,13 @@ const makeStyles = (colors: ThemeColors, dark: boolean) =>
     bold: { fontFamily: fonts.bold },
     muted: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 21, color: colors.muted },
     error: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.error },
-    mine: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      paddingTop: spacing.sm,
-      borderTopWidth: 1,
-      borderTopColor: colors.border,
-    },
+    mine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     mineText: { flex: 1, gap: 2 },
-    statusPill: {
-      fontFamily: fonts.bold,
-      fontSize: 11,
-      color: colors.yellowText,
-      backgroundColor: colors.yellowBg,
-      borderRadius: radius.full,
-      paddingHorizontal: 10,
-      paddingVertical: 2,
-      overflow: 'hidden',
+    badge: {
+      minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, overflow: 'hidden',
+      backgroundColor: colors.red, color: '#fff', textAlign: 'center', lineHeight: 22,
+      fontFamily: fonts.bold, fontSize: 12,
     },
-    statusDone: { color: colors.green, backgroundColor: colors.greenBg },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     chip: {
       borderWidth: 1,
