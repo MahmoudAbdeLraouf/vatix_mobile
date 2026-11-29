@@ -12,7 +12,6 @@ import {
   type BroBoardCounts, type BroBoardItem, type BroUsage, type CreateBroOfferResult, type MatchPrefs,
 } from '@/lib/bro'
 import { useBroEnabled } from '@/components/bro/BroEntryCard'
-import { useAssistantStatus } from '@/lib/assistant'
 import { useMyOfferCounts } from '@/components/bro/useMyOfferCounts'
 import { BroAvatar } from '@/components/bro/BroAvatar'
 import { BroBoardCard, type BroOfferPick } from '@/components/bro/BroBoardCard'
@@ -61,7 +60,6 @@ export default function RequestsTab() {
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginGate()
   const broEnabled = useBroEnabled()
-  const assistantOn = !!useAssistantStatus()?.enabled
   const offerCounts = useMyOfferCounts(broEnabled)
   const userType = user?.type === 'client' || user?.type === 'store' ? user.type : null
 
@@ -297,33 +295,12 @@ export default function RequestsTab() {
     </View>
   )
 
-  // Geeko assistant hub entry (support / complaint / suggestion).
-  const assistantCard = assistantOn ? (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => router.push('/geeko?entry=requests_card' as never)}
-      style={({ pressed }) => [styles.banner, pressed && styles.pressed]}
-    >
-      <View style={styles.bannerAvatar}>
-        <BroAvatar size={40} />
-      </View>
-      <View style={styles.bannerBody}>
-        <Text style={[styles.bannerTitle, dirStyle]} numberOfLines={1}>{t.assistant.pageTitle}</Text>
-        <Text style={[styles.bannerSub, dirStyle]} numberOfLines={1}>{t.assistant.hello}</Text>
-      </View>
-      <View style={styles.bannerGo}>
-        <Ionicons name={isRtl ? 'arrow-back' : 'arrow-forward'} size={18} color={colors.y} />
-      </View>
-    </Pressable>
-  ) : null
-
   if (!broEnabled || boardGone) {
     return (
       <SafeAreaView style={[styles.safe, { direction: isRtl ? 'rtl' : 'ltr' }]} edges={['top']}>
         <View style={styles.header}>{topBar}</View>
         <View style={styles.content}>
           <ScrollView contentContainerStyle={styles.list}>
-            {assistantCard}
             <View style={styles.card}>
               <Text style={[styles.cardTitle, dirStyle]}>{b.unavailableTitle}</Text>
               <Text style={[styles.cardBody, dirStyle]}>{b.unavailableBody}</Text>
@@ -337,7 +314,6 @@ export default function RequestsTab() {
 
   const listHeader = (
     <View style={styles.listHeader}>
-      {assistantCard}
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push({ pathname: '/bro/new', params: { source: 'nav' } } as never)}
