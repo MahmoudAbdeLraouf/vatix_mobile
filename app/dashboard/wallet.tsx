@@ -96,6 +96,9 @@ export default function WalletScreen() {
     promotion_3ads: ar ? 'ترويج ٣ إعلانات' : 'Promo — 3 Ads',
     promotion_5ads: ar ? 'ترويج ٥ إعلانات' : 'Promo — 5 Ads',
     promotion_bundle: ar ? 'باقة ترويج' : 'Promo Bundle',
+    client_slot_bundle: ar ? 'إعلانات إضافية' : 'Extra listings',
+    client_offer_pack: ar ? 'عروض إضافية' : 'Extra offers',
+    subscription_trial: ar ? 'تجربة مجانية' : 'Free trial',
     wallet_topup: ar ? 'شحن محفظة' : 'Wallet Top-up',
   }
 

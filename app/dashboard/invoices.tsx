@@ -66,6 +66,9 @@ export default function InvoicesScreen() {
     promotion_3ads: ar ? 'ترويج ٣ إعلانات' : 'Promo 3 Ads',
     promotion_5ads: ar ? 'ترويج ٥ إعلانات' : 'Promo 5 Ads',
     promotion_bundle: ar ? 'باقة ترويج' : 'Promo Bundle',
+    client_slot_bundle: ar ? 'إعلانات إضافية' : 'Extra listings',
+    client_offer_pack: ar ? 'عروض إضافية' : 'Extra offers',
+    subscription_trial: ar ? 'تجربة مجانية' : 'Free trial',
   }
 
   const STATUS_LABELS: Record<string, { label: string; color: string; bg: string }> = {

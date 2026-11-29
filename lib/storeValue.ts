@@ -177,7 +177,7 @@ export function storeValueParamsFrom(
     giftValue: GIFT_VALUE,
     price: storePriceFromPlans(plans),
     list: LIST_PRICE,
-    trialDays: TRIAL_DAYS,
+    trialDays: settings?.trialDays ?? TRIAL_DAYS,
     offersOn,
     loading,
   }

@@ -971,6 +971,8 @@ export interface Analytics {
 }
 
 export interface SiteSettings {
+  // Trial length from backend TRIAL_DAYS env (public /site-settings only).
+  trialDays?: number
   chatQuickReplies?: QuickReply[]
   instapayEnabled: boolean
   instapayAccount: string | null

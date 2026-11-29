@@ -7,6 +7,8 @@ import { useLocale } from '@/contexts/locale'
 import { fonts, spacing, radius, shadow, lightColors, darkColors, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
 import { Button } from '@/components/ui/Button'
+import { useStoreValueParams } from '@/lib/storeValue'
+import { PAID_UI_ENABLED } from '@/lib/platform'
 
 interface QA {
   q: string
@@ -15,22 +17,22 @@ interface QA {
 
 const FAQS_AR: QA[] = [
   { q: 'كيف أضيف إعلاناً؟', a: 'اضغط على "إضافة إعلان" من القائمة العلوية، ثم اتبع خطوات النموذج السهل.' },
-  { q: 'هل النشر مجاني؟', a: 'نعم، النشر الأساسي مجاني تماماً. يمكنك ترويج إعلانك للوصول لأكبر عدد.' },
+  { q: 'هل النشر مجاني؟', a: 'نعم، النشر مجاني. الحساب العادي له {cap} إعلانات مجانية مدى الحياة (الإعلان المحذوف أو المباع بيتحسب)، وبعدها تقدر تشتري إعلانات إضافية أو تحوّل حسابك لمتجر بإعلانات غير محدودة. وتقدر تروّج إعلانك للوصول لأكبر عدد.' },
   { q: 'كيف أتواصل مع البائع؟', a: 'من خلال زر الاتصال أو المراسلة في صفحة الإعلان.' },
-  { q: 'كيف أحوّل حسابي إلى متجر؟', a: 'من تبويب لوحة التحكم اضغط «افتح متجرك على ڤاتيكس»، أو من خلال صفحة الأسعار. أول ١٤ يوم مجاناً.' },
+  { q: 'كيف أحوّل حسابي إلى متجر؟', a: 'من تبويب لوحة التحكم اضغط «افتح متجرك على ڤاتيكس»، أو من خلال صفحة الأسعار. {trial}' },
   { q: 'ما هو ترويج المتجر؟', a: 'كل المتاجر تحصل على نفس الميزات. ترويج المتجر خدمة مدفوعة لفترة محدودة تمنح متجرك شارة «مميز» وترتيباً أعلى في قوائم المتاجر. يظهر السعر والمدة في صفحة الأسعار.' },
-  { q: 'كيف أشحن المحفظة؟', a: 'من لوحة التحكم > المحفظة > شحن الرصيد، ندعم بطاقات Visa وMastercard وInstaPay.' },
-  { q: 'كيف أبلّغ عن إعلان مخالف؟', a: 'في صفحة الإعلان توجد خيار "الإبلاغ"، سنراجع الأمر خلال ٢٤ ساعة.' },
+  { q: 'كيف أشحن المحفظة؟', a: 'من لوحة التحكم > المحفظة > شحن الرصيد، حوّل المبلغ عن طريق InstaPay أو المحفظة الإلكترونية (فودافون كاش وغيرها) وارفع صورة التحويل، وبيتضاف الرصيد بعد مراجعة الفريق.' },
+  { q: 'كيف أبلّغ عن إعلان مخالف؟', a: 'اكتب شكوى لـ Geeko (المساعد في التطبيق)، أو من صفحة «تواصل معنا» اختر موضوع «شكوى إعلان» وابعت رابط الإعلان، وفريقنا هيراجعه.' },
 ]
 
 const FAQS_EN: QA[] = [
   { q: 'How do I post an ad?', a: 'Tap "Add Ad" from the top menu, then follow the simple form steps.' },
-  { q: 'Is posting free?', a: 'Yes, basic posting is completely free. You can promote your ad to reach more people.' },
+  { q: 'Is posting free?', a: 'Yes, posting is free. A regular account gets {cap} free listings for its lifetime (deleted or sold listings still count). After that you can buy extra listings or convert to a store with unlimited listings. You can also promote your ad to reach more people.' },
   { q: 'How do I contact the seller?', a: 'Use the call or message button on the product page.' },
-  { q: 'How do I convert my account to a store?', a: 'In the Dashboard tab tap "Open Your Store on Vatix", or via the Pricing page. Your first 14 days are free.' },
+  { q: 'How do I convert my account to a store?', a: 'In the Dashboard tab tap "Open Your Store on Vatix", or via the Pricing page. {trial}' },
   { q: 'What is store promotion?', a: 'All stores get the same features. Store promotion is a paid, time-limited service that gives your store a "Featured" badge and higher placement in store listings. See the pricing page for the current price and duration.' },
-  { q: 'How do I top up my wallet?', a: 'From Dashboard > Wallet > Top Up. We support Visa, Mastercard, and InstaPay.' },
-  { q: 'How do I report a violating ad?', a: 'On the product page you\'ll find a "Report" option. We review within 24 hours.' },
+  { q: 'How do I top up my wallet?', a: 'From Dashboard > Wallet > Top Up. Transfer via InstaPay or a mobile wallet (Vodafone Cash, etc.) and upload the transfer screenshot. The balance is added after our team reviews it.' },
+  { q: 'How do I report a violating ad?', a: 'Send a complaint to Geeko (the in-app assistant), or on the Contact page pick the "Listing complaint" subject and include the listing link. Our team will review it.' },
 ]
 
 function FAQItem({ q, a }: QA) {
@@ -55,7 +57,16 @@ function FAQItem({ q, a }: QA) {
 export default function FAQScreen() {
   const { locale } = useLocale()
   const ar = locale === 'ar'
-  const faqs = ar ? FAQS_AR : FAQS_EN
+  const p = useStoreValueParams()
+  // Cap and trial come from live settings; wallet top-up is Android-only, so iOS skips that entry.
+  const faqs = (ar ? FAQS_AR : FAQS_EN)
+    .filter((f) => PAID_UI_ENABLED || !f.a.includes('InstaPay'))
+    .map((f) => ({
+      ...f,
+      a: f.a
+        .replace('{cap}', String(p.cap))
+        .replace('{trial}', p.trialDays > 0 ? (ar ? `أول ${p.trialDays} يوم مجاناً.` : `Your first ${p.trialDays} days are free.`) : ''),
+    }))
   const { colors } = useTheme()
   const s = useStyles()
 
