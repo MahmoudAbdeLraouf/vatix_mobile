@@ -25,6 +25,7 @@ import { FilterCombobox } from '@/components/FilterCombobox'
 import { Button } from '@/components/ui/Button'
 import { fonts, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
+import { GeekoHeaderButton } from '@/components/geeko/GeekoHeaderButton'
 
 type Sort = 'newest' | 'budget'
 type BoardTab = 'noOffers' | 'mine' | 'all'
@@ -284,11 +285,6 @@ export default function RequestsTab() {
     <View style={styles.titleRow}>
       <Text style={styles.title} numberOfLines={1}>{b.boardTitle}</Text>
       <View style={styles.titleActions}>
-        {assistantOn && (
-          <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/geeko?entry=requests_header' as never)} accessibilityLabel={t.assistant.pageTitle}>
-            <BroAvatar size={30} radius={15} />
-          </TouchableOpacity>
-        )}
         <TouchableOpacity style={styles.iconBtn} onPress={() => setLocale(ar ? 'en' : 'ar')}>
           <Ionicons name="globe-outline" size={20} color={colors.white} />
         </TouchableOpacity>
@@ -296,6 +292,7 @@ export default function RequestsTab() {
         <TouchableOpacity style={styles.iconBtn} onPress={() => router.push('/dashboard/notifications')}>
           <Ionicons name="notifications-outline" size={20} color={colors.white} />
         </TouchableOpacity>
+        <GeekoHeaderButton entry="requests_header" style={styles.iconBtn} />
       </View>
     </View>
   )

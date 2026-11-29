@@ -55,9 +55,8 @@ import { MessagesBell } from '@/components/MessagesBell'
 import { GuestNudgeBanner } from '@/components/GuestNudgeBanner'
 import { RateAppDialog } from '@/components/RateAppDialog'
 import { BroEntryCard, useBroEnabled } from '@/components/bro/BroEntryCard'
-import { useAssistantStatus } from '@/lib/assistant'
 import { BroBoardCard } from '@/components/bro/BroBoardCard'
-import { BroAvatar } from '@/components/bro/BroAvatar'
+import { GeekoHeaderButton } from '@/components/geeko/GeekoHeaderButton'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Logo } from '@/components/ui/Logo'
 import { colors, darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
@@ -566,7 +565,6 @@ export default function HomeScreen() {
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginGate()
   const broEnabled = useBroEnabled()
-  const assistantOn = !!useAssistantStatus()?.enabled
   const { mode, colors } = useTheme()
   const styles = themedStyles[mode]
 
@@ -905,16 +903,6 @@ export default function HomeScreen() {
               <View style={styles.titleRow}>
                 <Logo size="sm" light />
                 <View style={styles.headerActions}>
-                  {assistantOn && (
-                    <TouchableOpacity
-                      style={styles.iconBtn}
-                      onPress={() => router.push('/geeko?entry=home_header' as never)}
-                      accessibilityLabel={t.assistant.pageTitle}
-                      activeOpacity={0.7}
-                    >
-                      <BroAvatar size={30} radius={15} />
-                    </TouchableOpacity>
-                  )}
                   <TouchableOpacity
                     style={styles.iconBtn}
                     onPress={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
@@ -930,6 +918,7 @@ export default function HomeScreen() {
                     <Ionicons name="notifications-outline" size={22} color={colors.white} />
                   </TouchableOpacity>
                   <MessagesBell color={colors.white} style={styles.iconBtn} />
+                  <GeekoHeaderButton entry="home_header" style={styles.iconBtn} />
                 </View>
               </View>
               <View style={styles.heroSearchRow}>

@@ -45,6 +45,7 @@ import { SkeletonProductRow } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { BroEntryCard } from '@/components/bro/BroEntryCard'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { GeekoHeaderButton } from '@/components/geeko/GeekoHeaderButton'
 
 type SortValue = 'newest' | 'oldest' | 'price_asc' | 'price_desc'
 
@@ -562,6 +563,7 @@ export default function ProductsScreen() {
             >
               <Ionicons name="notifications-outline" size={20} color={colors.white} />
             </TouchableOpacity>
+            <GeekoHeaderButton entry="products_header" style={styles.iconBtn} iconSize={26} />
           </View>
         </View>
 

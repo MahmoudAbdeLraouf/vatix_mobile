@@ -20,6 +20,7 @@ import { useTheme } from '@/contexts/theme'
 import { SkeletonGrid } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { GeekoHeaderButton } from '@/components/geeko/GeekoHeaderButton'
 
 export default function StoresScreen() {
   const { t, locale, isRtl, setLocale } = useLocale()
@@ -100,6 +101,7 @@ export default function StoresScreen() {
             >
               <Ionicons name="notifications-outline" size={20} color={colors.white} />
             </TouchableOpacity>
+            <GeekoHeaderButton entry="stores_header" style={styles.notifBtn} />
           </View>
         </View>
         <View style={styles.searchBar}>

@@ -41,6 +41,7 @@ import { track, trackProductView, trackProductWhatsappClick } from '@/lib/analyt
 import { bumpEngagement } from '@/lib/rate-app-engagement'
 import { FavoriteButton } from '@/components/FavoriteButton'
 import { MessagesBell } from '@/components/MessagesBell'
+import { GeekoHeaderButton } from '@/components/geeko/GeekoHeaderButton'
 import { BroEntryCard } from '@/components/bro/BroEntryCard'
 import { RevealPhone } from '@/components/RevealPhone'
 import { buildWaLink } from '@/lib/whatsapp'
@@ -496,6 +497,12 @@ export default function ProductDetailScreen() {
                   <Ionicons name="create-outline" size={20} color={colors.white} />
                 </Pressable>
               )}
+              <GeekoHeaderButton
+                entry="product_header"
+                productId={product.id}
+                from={`/products/${product.id}`}
+                style={styles.iconBtn}
+              />
             </View>
           </View>
 

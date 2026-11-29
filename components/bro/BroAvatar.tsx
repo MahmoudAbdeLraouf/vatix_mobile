@@ -18,17 +18,34 @@ export function BroAvatar({ size = 40, radius }: { size?: number; radius?: numbe
     >
       <Svg width={size} height={size} viewBox="0 0 64 64">
         <Rect width={64} height={64} rx={rx} fill={NAVY} />
-        <Path d="M32 20v-6" stroke={colors.y} strokeWidth={3} strokeLinecap="round" />
-        <Circle cx={32} cy={12} r={3.2} fill={colors.white} />
-        <Rect x={9.5} y={29} width={4.5} height={10} rx={2.25} fill={colors.y} />
-        <Rect x={50} y={29} width={4.5} height={10} rx={2.25} fill={colors.y} />
-        <Rect x={14} y={20} width={36} height={28} rx={11} fill={colors.y} />
-        <Rect x={20} y={27} width={24} height={11} rx={5.5} fill={NAVY} />
-        <Circle cx={26.5} cy={32.5} r={2.4} fill={colors.y} />
-        <Circle cx={37.5} cy={32.5} r={2.4} fill={colors.y} />
-        <Path d="M27 42.5c3 1.8 7 1.8 10 0" fill="none" stroke={NAVY} strokeWidth={2.6} strokeLinecap="round" />
+        <RobotParts />
       </Svg>
     </View>
+  )
+}
+
+// Just the robot, cropped to its bounds, for icon slots on dark headers where the navy tile would shrink it.
+export function BroMark({ size = 24 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="8 6 48 48" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <RobotParts />
+    </Svg>
+  )
+}
+
+function RobotParts() {
+  return (
+      <>
+      <Path d="M32 20v-6" stroke={colors.y} strokeWidth={3} strokeLinecap="round" />
+      <Circle cx={32} cy={12} r={3.2} fill={colors.white} />
+      <Rect x={9.5} y={29} width={4.5} height={10} rx={2.25} fill={colors.y} />
+      <Rect x={50} y={29} width={4.5} height={10} rx={2.25} fill={colors.y} />
+      <Rect x={14} y={20} width={36} height={28} rx={11} fill={colors.y} />
+      <Rect x={20} y={27} width={24} height={11} rx={5.5} fill={NAVY} />
+      <Circle cx={26.5} cy={32.5} r={2.4} fill={colors.y} />
+      <Circle cx={37.5} cy={32.5} r={2.4} fill={colors.y} />
+      <Path d="M27 42.5c3 1.8 7 1.8 10 0" fill="none" stroke={NAVY} strokeWidth={2.6} strokeLinecap="round" />
+    </>
   )
 }
 
