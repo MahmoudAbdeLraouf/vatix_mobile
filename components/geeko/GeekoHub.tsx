@@ -17,6 +17,7 @@ import {
   requestDraft,
   trackAssistantEvent,
   useAssistantStatus,
+  type ChatTurn,
   type MyTicket,
   type RequestDraftInput,
   type RequestDraftResult,
@@ -68,7 +69,9 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
   const [error, setError] = useState('')
   const [ticketId, setTicketId] = useState<number | null>(null)
   const [mine, setMine] = useState<MyTicket[] | null>(null)
-  const [aiText, setAiText] = useState('')
+  // Support chat with Geeko: every turn after the first question; empty = Geeko hasn't answered.
+  const [chat, setChat] = useState<ChatTurn[]>([])
+  const [reply, setReply] = useState('')
   // Ask-sellers chat: null = not started; reqDone = created request.
   const [req, setReq] = useState<RequestDraftResult | null>(null)
   const [reqAnswer, setReqAnswer] = useState('')
@@ -111,7 +114,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
   function reset() {
     setStep('menu'); setKind(null); setCategory(''); setText(''); setQuestion(null)
     setChips([]); setAnswer(''); setError(''); setTicketId(null)
-    setAiText('')
+    setChat([]); setReply('')
     setReq(null); setReqAnswer(''); setReqDone(null)
   }
 
@@ -127,7 +130,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
     if (kind === 'support') {
       const res = await askGeeko(category, text.trim(), entry, from)
       if (res?.answer) {
-        setAiText(res.answer)
+        setChat([{ role: 'user', text: text.trim() }, { role: 'assistant', text: res.answer }])
         trackAssistantEvent({ event: 'answered', kind: 'support', entry, contextPath: from })
         setBusy(false); setStep('aiAnswer')
         return
@@ -139,6 +142,19 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
     else { setQuestion(null); setStep('confirm') }
   }
 
+  async function sendReply() {
+    const msg = reply.trim()
+    if (!msg || busy) return
+    setError(''); setBusy(true)
+    const res = await askGeeko(category, msg, entry, from, chat)
+    setBusy(false)
+    if (!res?.answer) { setError(a.aiFail); return }
+    setChat(c => [...c, { role: 'user', text: msg }, { role: 'assistant', text: res.answer! }]); setReply('')
+  }
+
+  /** The chat so far, for the team when the user escalates. */
+  const transcript = chat.map(t => `${t.role === 'user' ? a.aiYou : a.aiBot}: ${t.text}`).join('\n\n').slice(-3000)
+
   async function submit() {
     setBusy(true); setError('')
     try {
@@ -148,7 +164,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
         ...(from ? { contextPath: from.slice(0, 255) } : {}),
         ...(productId ? { productId } : {}),
         ...(entry ? { entry } : {}),
-        ...(aiText ? { aiAnswer: aiText.slice(0, 2000) } : {}),
+        ...(chat.length ? { aiAnswer: transcript } : {}),
       })
       setTicketId(res.id); setStep('done')
     } catch (e) {
@@ -246,21 +262,17 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
 
       {step === 'menu' && (
         <>
-          {choices.map(c => (
+          {choices.filter(c => c.on).map(c => (
             <Pressable
               key={c.k}
-              disabled={!c.on}
               onPress={() => (c.k === 'search' ? openSearch() : choose(c.k))}
-              style={({ pressed }) => [styles.choice, !c.on && styles.off, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.choice, pressed && styles.pressed]}
             >
               <View style={styles.choiceIcon}>
                 <Ionicons name={ICONS[c.k]} size={22} color={colors.heading} />
               </View>
               <View style={styles.choiceText}>
-                <View style={styles.row}>
-                  <Text style={[styles.choiceTitle, dir]}>{c.title}</Text>
-                  {!c.on && <Text style={styles.soon}>{a.soon}</Text>}
-                </View>
+                <Text style={[styles.choiceTitle, dir]}>{c.title}</Text>
                 <Text style={[styles.choiceBody, dir]}>{c.body}</Text>
               </View>
             </Pressable>
@@ -354,11 +366,32 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
 
               {step === 'aiAnswer' && (
                 <>
-                  <View style={styles.bot}>
-                    <BroAvatar size={28} />
-                    <Text style={[styles.bubble, dir]}>{aiText}</Text>
-                  </View>
+                  {chat.map((t, i) => t.role === 'assistant' ? (
+                    <View key={i} style={styles.bot}>
+                      <BroAvatar size={28} />
+                      <Text style={[styles.bubble, dir]}>{t.text}</Text>
+                    </View>
+                  ) : (
+                    <Text key={i} style={[styles.bubble, styles.me, dir]}>{t.text}</Text>
+                  ))}
+                  {busy && (
+                    <View style={styles.bot}>
+                      <BroAvatar size={28} />
+                      <Text style={[styles.bubble, styles.muted, dir]}>{a.thinking}</Text>
+                    </View>
+                  )}
                   <Text style={[styles.muted, dir]}>{a.aiNote}</Text>
+                  <TextInput
+                    style={[styles.input, dir]}
+                    multiline
+                    maxLength={2000}
+                    placeholder={a.aiReplyPh}
+                    placeholderTextColor={colors.subtle}
+                    value={reply}
+                    onChangeText={setReply}
+                    editable={!busy}
+                  />
+                  <Button label={a.aiReply} variant="outline" loading={busy} disabled={!reply.trim()} onPress={sendReply} />
                   <Button
                     label={a.aiResolved}
                     onPress={() => { trackAssistantEvent({ event: 'resolved', kind: 'support', entry, contextPath: from }); reset() }}
@@ -401,7 +434,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
 
               {step === 'confirm' && (
                 <>
-                  <Text style={[styles.q, dir]}>{aiText ? a.escalateTitle : a.confirmTitle}</Text>
+                  <Text style={[styles.q, dir]}>{chat.length ? a.escalateTitle : a.confirmTitle}</Text>
                   <View style={styles.summary}>
                     <View style={styles.row}><Text style={styles.tag}>{catLabel(category)}</Text></View>
                     <Text style={[styles.body, dir]}>{text.trim()}</Text>
@@ -545,7 +578,6 @@ const makeStyles = (colors: ThemeColors, dark: boolean) =>
       padding: spacing.md,
       ...(dark ? { borderWidth: 1, borderColor: colors.border } : shadow.ss),
     },
-    off: { opacity: 0.55 },
     pressed: { opacity: 0.7 },
     choiceIcon: {
       width: 40,
@@ -559,16 +591,6 @@ const makeStyles = (colors: ThemeColors, dark: boolean) =>
     choiceTitle: { flexShrink: 1, fontFamily: fonts.extraBold, fontSize: 15, lineHeight: 24, color: colors.heading },
     choiceBody: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 21, color: colors.muted },
     row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
-    soon: {
-      fontFamily: fonts.bold,
-      fontSize: 11,
-      color: colors.muted,
-      backgroundColor: colors.pressed,
-      borderRadius: radius.full,
-      paddingHorizontal: 8,
-      paddingVertical: 1,
-      overflow: 'hidden',
-    },
     hours: { fontFamily: fonts.semiBold, fontSize: 12, lineHeight: 20, color: colors.yellowText },
     link: { fontFamily: fonts.bold, fontSize: 14, color: colors.heading, textDecorationLine: 'underline' },
     h2: { fontFamily: fonts.extraBold, fontSize: 16, color: colors.heading },
@@ -644,6 +666,7 @@ const makeStyles = (colors: ThemeColors, dark: boolean) =>
       padding: spacing.sm + 2,
       overflow: 'hidden',
     },
+    me: { flex: 0, alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: colors.yellowBg },
     summary: {
       gap: spacing.sm,
       padding: spacing.md,

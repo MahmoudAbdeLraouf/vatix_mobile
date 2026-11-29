@@ -103,11 +103,19 @@ export interface AnswerResult {
   supportHours: AssistantStatus['supportHours']
 }
 
-/** Geeko answers a support question from the user's own account facts; null on any failure. */
-export async function askGeeko(category: string, text: string, entry?: string, contextPath?: string): Promise<AnswerResult | null> {
+export interface ChatTurn {
+  role: 'user' | 'assistant'
+  text: string
+}
+
+/** Geeko answers a support question from the user's own account facts; null on any failure. `history` = earlier turns. */
+export async function askGeeko(
+  category: string, text: string, entry?: string, contextPath?: string, history: ChatTurn[] = [],
+): Promise<AnswerResult | null> {
   try {
     return await authPost<AnswerResult>('/assistant/answer', {
       category, text,
+      ...(history.length ? { history: history.slice(-20) } : {}),
       ...(entry ? { entry } : {}),
       ...(contextPath ? { contextPath: contextPath.slice(0, 255) } : {}),
     })

@@ -948,6 +948,11 @@ export interface Translations {
     aiResolved: string
     aiEscalate: string
     aiNote: string
+    aiReplyPh: string
+    aiReply: string
+    aiFail: string
+    aiYou: string
+    aiBot: string
     escalateTitle: string
     mineTitle: string
     mineEmpty: string
@@ -2588,6 +2593,11 @@ export const translations: Record<Locale, Translations> = {
       aiResolved: 'اتحلّت 👍',
       aiEscalate: 'لأ، ابعت للفريق',
       aiNote: 'الرد ده من جيكو حسب بيانات حسابك.',
+      aiReplyPh: 'اكتب ردك أو اسأل سؤال تاني…',
+      aiReply: 'ابعت',
+      aiFail: 'جيكو مش قادر يرد دلوقتي — جرّب تاني أو ابعت للفريق.',
+      aiYou: 'إنت',
+      aiBot: 'جيكو',
       escalateTitle: 'هنبعت سؤالك لفريق الدعم:',
       mineTitle: 'طلباتي السابقة', mineEmpty: 'مافيش طلبات لسه.',
       kind: { complaint: 'شكوى', suggestion: 'اقتراح', support: 'مساعدة' },
@@ -4122,6 +4132,11 @@ export const translations: Record<Locale, Translations> = {
       aiResolved: 'Solved 👍',
       aiEscalate: 'No, send to the team',
       aiNote: 'This answer is from Geeko based on your account.',
+      aiReplyPh: 'Reply or ask something else…',
+      aiReply: 'Send',
+      aiFail: 'Geeko can’t reply right now — try again or send it to the team.',
+      aiYou: 'You',
+      aiBot: 'Geeko',
       escalateTitle: "We'll send your question to the support team:",
       mineTitle: 'My previous tickets', mineEmpty: 'No tickets yet.',
       kind: { complaint: 'Complaint', suggestion: 'Suggestion', support: 'Help' },
