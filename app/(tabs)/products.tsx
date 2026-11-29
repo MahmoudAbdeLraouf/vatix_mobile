@@ -563,7 +563,7 @@ export default function ProductsScreen() {
             >
               <Ionicons name="notifications-outline" size={20} color={colors.white} />
             </TouchableOpacity>
-            <GeekoHeaderButton entry="products_header" style={styles.iconBtn} iconSize={26} />
+            <GeekoHeaderButton entry="products_header" style={styles.iconBtn} />
           </View>
         </View>
 
@@ -719,14 +719,14 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
     gap: spacing.sm,
   },
   title: {
-    fontFamily: fonts.black,
-    fontSize: 26,
+    fontFamily: fonts.bold,
+    fontSize: 20,
     color: colors.white,
   },
   iconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: 'rgba(255,255,255,0.12)',
     alignItems: 'center',
     justifyContent: 'center',

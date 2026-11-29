@@ -901,7 +901,7 @@ export default function HomeScreen() {
           <>
             <View style={styles.hero}>
               <View style={styles.titleRow}>
-                <Logo size="sm" light />
+                <Logo size="header" light />
                 <View style={styles.headerActions}>
                   <TouchableOpacity
                     style={styles.iconBtn}
@@ -915,9 +915,9 @@ export default function HomeScreen() {
                     onPress={() => router.push('/dashboard/notifications')}
                     activeOpacity={0.7}
                   >
-                    <Ionicons name="notifications-outline" size={22} color={colors.white} />
+                    <Ionicons name="notifications-outline" size={20} color={colors.white} />
                   </TouchableOpacity>
-                  <MessagesBell color={colors.white} style={styles.iconBtn} />
+                  <MessagesBell color={colors.white} size={20} style={styles.iconBtn} />
                   <GeekoHeaderButton entry="home_header" style={styles.iconBtn} />
                 </View>
               </View>
@@ -1043,6 +1043,7 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
   },
   headerActions: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
   },
   iconBtn: {

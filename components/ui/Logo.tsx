@@ -2,12 +2,13 @@ import React from 'react'
 import { Image, StyleSheet, View } from 'react-native'
 
 interface LogoProps {
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'header' | 'md' | 'lg'
   light?: boolean
 }
 
 const heights = {
   sm: 26,
+  header: 34,
   md: 40,
   lg: 44,
 }

@@ -169,6 +169,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   headerActions: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
   },
   title: {
