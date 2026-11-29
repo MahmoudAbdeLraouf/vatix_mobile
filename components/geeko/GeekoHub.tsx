@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useAuth } from '@/contexts/auth'
@@ -9,20 +9,17 @@ import { BroAvatar } from '@/components/bro/BroAvatar'
 import { useBroEnabled } from '@/components/bro/BroEntryCard'
 import { Button } from '@/components/ui/Button'
 import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
-import { imgUrl } from '@/lib/api'
 import {
   askGeeko,
   createTicket,
   getFollowup,
   getMyTickets,
   requestDraft,
-  searchGeeko,
   trackAssistantEvent,
   useAssistantStatus,
   type MyTicket,
   type RequestDraftInput,
   type RequestDraftResult,
-  type SearchResult,
   type TicketKind,
 } from '@/lib/assistant'
 import { createBroRequest } from '@/lib/bro'
@@ -72,12 +69,8 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
   const [ticketId, setTicketId] = useState<number | null>(null)
   const [mine, setMine] = useState<MyTicket[] | null>(null)
   const [aiText, setAiText] = useState('')
-  const [searchQ, setSearchQ] = useState('')
-  const [searchRes, setSearchRes] = useState<SearchResult | null>(null)
-  const [searching, setSearching] = useState(false)
   // Ask-sellers chat: null = not started; reqDone = created request.
   const [req, setReq] = useState<RequestDraftResult | null>(null)
-  const [reqOpen, setReqOpen] = useState(false)
   const [reqAnswer, setReqAnswer] = useState('')
   const [reqDone, setReqDone] = useState<{ id: number; count: number } | null>(null)
 
@@ -118,8 +111,8 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
   function reset() {
     setStep('menu'); setKind(null); setCategory(''); setText(''); setQuestion(null)
     setChips([]); setAnswer(''); setError(''); setTicketId(null)
-    setAiText(''); setSearchQ(''); setSearchRes(null); setSearching(false)
-    setReq(null); setReqOpen(false); setReqAnswer(''); setReqDone(null)
+    setAiText('')
+    setReq(null); setReqAnswer(''); setReqDone(null)
   }
 
   function choose(k: TicketKind) {
@@ -167,17 +160,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
 
   function openSearch() {
     trackAssistantEvent({ event: 'choose', kind: 'search', entry, contextPath: from })
-    reset(); setStep('search')
-  }
-
-  async function runSearch() {
-    const q = searchQ.trim()
-    if (q.length < 2 || searching) return
-    setSearching(true); setError('')
-    const r = await searchGeeko(q, entry)
-    setSearching(false)
-    if (!r) setError(a.errorGeneric)
-    else setSearchRes(r)
+    reset(); setStep('search'); startRequest()
   }
 
   async function draftTurn(input: Omit<RequestDraftInput, 'locale'>) {
@@ -192,18 +175,9 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
     }
   }
 
-  /** "Ask sellers": Geeko reuses the search text + price range, then asks only for what's missing. */
+  /** "I'm looking for a device": straight into the ask-sellers chat — Geeko asks only for what's missing. */
   function startRequest() {
-    setReqOpen(true); setReq(null); setReqDone(null); setError('')
-    if (!loggedIn) return
-    const r = searchRes
-    draftTurn({
-      text: (r?.q || searchQ).trim().slice(0, 300),
-      draft: {
-        ...(r?.minPrice != null ? { budgetMin: r.minPrice } : {}),
-        ...(r?.maxPrice != null ? { budgetMax: r.maxPrice } : {}),
-      },
-    })
+    if (loggedIn) draftTurn({ draft: {} })
   }
 
   function answerReq(value?: string) {
@@ -254,7 +228,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
   const catLabel = (c: string) => a.cat[c] ?? c
 
   const choices: { k: TicketKind | 'search'; title: string; body: string; on: boolean }[] = [
-    { k: 'search', title: a.searchTitle, body: a.searchBody, on: status.search },
+    { k: 'search', title: a.searchTitle, body: a.searchBody, on: status.search && broEnabled },
     { k: 'support', title: a.supportTitle, body: a.supportBody, on: status.support },
     { k: 'complaint', title: a.complaintTitle, body: a.complaintBody, on: status.complaints },
     { k: 'suggestion', title: a.suggestionTitle, body: a.suggestionBody, on: status.suggestions },
@@ -458,73 +432,14 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
         </View>
       )}
 
-      {step === 'search' && !reqOpen && (
-        <View style={styles.card}>
-          <Text style={[styles.kind, dir]}>{a.searchTitle}</Text>
-          <TextInput
-            style={[styles.input, dir]}
-            maxLength={200}
-            placeholder={a.searchPh}
-            placeholderTextColor={colors.subtle}
-            value={searchQ}
-            onChangeText={setSearchQ}
-            onSubmitEditing={runSearch}
-            returnKeyType="search"
-            autoFocus
-          />
-          <Button label={searching ? a.searching : a.searchBtn} loading={searching} onPress={runSearch} />
-
-          {searchRes && (
-            <>
-              <View style={styles.bot}>
-                <BroAvatar size={28} />
-                <Text style={[styles.bubble, dir]}>{searchRes.reply}</Text>
-              </View>
-              {searchRes.items.length === 0 && <Text style={[styles.muted, dir]}>{a.noResults}</Text>}
-              {searchRes.items.map(p => {
-                const src = imgUrl(p.images?.[0]?.url, { w: 160 })
-                return (
-                  <Pressable
-                    key={p.id}
-                    onPress={() => router.push(`/products/${p.id}`)}
-                    style={({ pressed }) => [styles.result, pressed && styles.pressed]}
-                  >
-                    {src ? <Image source={{ uri: src }} style={styles.thumb} /> : <View style={styles.thumb} />}
-                    <View style={styles.resultText}>
-                      <Text style={[styles.body, dir]} numberOfLines={2}>{p.title}</Text>
-                      <Text style={[styles.price, dir]}>
-                        {`${Number(p.price).toLocaleString()} ${locale === 'ar' ? 'جنيه' : 'EGP'}`}
-                      </Text>
-                    </View>
-                  </Pressable>
-                )
-              })}
-              {searchRes.items.length > 0 && (
-                <Button
-                  label={a.seeAll}
-                  variant="ghost"
-                  onPress={() => router.push({ pathname: '/(tabs)/products', params: { search: searchRes.q } })}
-                />
-              )}
-              {broEnabled && (
-                <Button label={a.askSellers} variant="ghost" onPress={startRequest} />
-              )}
-            </>
-          )}
-
-          <Button label={a.back} variant="ghost" onPress={reset} />
-          {error ? <Text style={[styles.error, dir]}>{error}</Text> : null}
-        </View>
-      )}
-
-      {step === 'search' && reqOpen && (
+      {step === 'search' && (
         <View style={styles.card}>
           <Text style={[styles.kind, dir]}>{a.reqTitle}</Text>
           {!loggedIn ? (
             <>
               <Text style={[styles.body, dir]}>{a.reqLogin}</Text>
               <Button label={a.loginBtn} onPress={goLogin} />
-              <Button label={a.back} variant="ghost" onPress={() => setReqOpen(false)} />
+              <Button label={a.back} variant="ghost" onPress={reset} />
             </>
           ) : reqDone ? (
             <>
@@ -535,7 +450,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
             </>
           ) : !req ? (
             busy ? <Text style={[styles.muted, dir]}>{a.reqStart}</Text> : (
-              <Button label={a.back} variant="ghost" onPress={() => { setReqOpen(false); setError('') }} />
+              <Button label={a.back} variant="ghost" onPress={reset} />
             )
           ) : req.ready ? (
             <>
@@ -554,7 +469,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
                 <Text style={[styles.body, dir]}><Text style={styles.bold}>{a.reqBudget}: </Text>{budgetLine(req.draft)}</Text>
               </View>
               <Button label={busy ? a.sending : a.reqSend} loading={busy} onPress={sendRequest} />
-              <Button label={a.back} variant="ghost" disabled={busy} onPress={() => { setReqOpen(false); setError('') }} />
+              <Button label={a.back} variant="ghost" disabled={busy} onPress={reset} />
             </>
           ) : (
             <>
@@ -587,7 +502,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
                 returnKeyType="send"
               />
               <Button label={busy ? a.thinking : a.next} loading={busy} disabled={!reqAnswer.trim()} onPress={() => answerReq()} />
-              <Button label={a.back} variant="ghost" disabled={busy} onPress={() => { setReqOpen(false); setError('') }} />
+              <Button label={a.back} variant="ghost" disabled={busy} onPress={reset} />
             </>
           )}
           {error ? <Text style={[styles.error, dir]}>{error}</Text> : null}
