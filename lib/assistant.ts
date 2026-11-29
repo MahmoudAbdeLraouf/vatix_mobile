@@ -40,6 +40,23 @@ export interface CreateTicketInput {
   entry?: string
   /** Geeko's own answer the user saw before choosing to escalate. */
   aiAnswer?: string
+  /** Product or store link naming the seller (seller complaints opened outside a product page). */
+  sellerLink?: string
+}
+
+/** Complaint categories that must name a seller (product page or pasted link). */
+export const SELLER_COMPLAINT_CATEGORIES = ['scam_or_fraud', 'fake_listing', 'seller_behavior']
+
+export interface SellerLookup {
+  sellerId: number
+  sellerName: string
+  productId: number | null
+  productTitle: string | null
+}
+
+/** Resolve a pasted product/store link to its seller; throws with the server message when not found. */
+export function sellerLookup(link: string): Promise<SellerLookup> {
+  return authPost<SellerLookup>('/assistant/seller-lookup', { link: link.trim() })
 }
 
 export interface MyTicket {

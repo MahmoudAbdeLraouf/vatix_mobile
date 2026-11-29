@@ -945,6 +945,15 @@ export interface Translations {
     reqView: string
     reqLogin: string
     reqStart: string
+    sellerAsk: string
+    sellerLinkPh: string
+    sellerHint: string
+    sellerLinkMin: string
+    sellerConfirm: string
+    sellerName: string
+    sellerProduct: string
+    sellerYes: string
+    sellerChange: string
     aiResolved: string
     aiEscalate: string
     aiNote: string
@@ -2590,6 +2599,15 @@ export const translations: Record<Locale, Translations> = {
       reqDevice: 'الجهاز', reqCategory: 'القسم', reqArea: 'المنطقة', reqBudget: 'الميزانية', reqStorage: 'المساحة', reqAny: 'مش محدد',
       reqSend: 'ابعت للبياعين', reqDoneTitle: 'طلبك اتبعت ✅', reqDone: 'بعتنا طلبك لـ {n} بياع. هتلاقي الردود في صفحة طلباتك وفي الإشعارات.',
       reqView: 'شوف الطلب', reqLogin: 'سجّل دخول الأول عشان أبعت طلبك للبياعين.', reqStart: 'لسه بفكّر…',
+      sellerAsk: 'ابعتلي لينك الإعلان أو صفحة المتجر عشان نعرف مين البيّاع.',
+      sellerLinkPh: 'https://vatix.store/products/…',
+      sellerHint: 'افتح الإعلان أو المتجر واعمل نسخ للينك من زرار المشاركة.',
+      sellerLinkMin: 'حط لينك الإعلان أو المتجر',
+      sellerConfirm: 'ده البيّاع اللي تقصده؟',
+      sellerName: 'البيّاع',
+      sellerProduct: 'الإعلان',
+      sellerYes: 'أيوه، كمّل',
+      sellerChange: 'غيّر اللينك',
       aiResolved: 'اتحلّت 👍',
       aiEscalate: 'لأ، ابعت للفريق',
       aiNote: 'الرد ده من جيكو حسب بيانات حسابك.',
@@ -4129,6 +4147,15 @@ export const translations: Record<Locale, Translations> = {
       reqDevice: 'Device', reqCategory: 'Category', reqArea: 'Area', reqBudget: 'Budget', reqStorage: 'Storage', reqAny: 'Not set',
       reqSend: 'Send to sellers', reqDoneTitle: 'Request sent ✅', reqDone: 'We sent your request to {n} sellers. Replies will show on your requests page and in notifications.',
       reqView: 'View request', reqLogin: 'Log in first so I can send your request to sellers.', reqStart: 'Thinking…',
+      sellerAsk: 'Send me the listing or store link so we know who the seller is.',
+      sellerLinkPh: 'https://vatix.store/products/…',
+      sellerHint: 'Open the listing or store and copy its link from the share button.',
+      sellerLinkMin: 'Paste the listing or store link',
+      sellerConfirm: 'Is this the seller you mean?',
+      sellerName: 'Seller',
+      sellerProduct: 'Listing',
+      sellerYes: 'Yes, continue',
+      sellerChange: 'Change link',
       aiResolved: 'Solved 👍',
       aiEscalate: 'No, send to the team',
       aiNote: 'This answer is from Geeko based on your account.',

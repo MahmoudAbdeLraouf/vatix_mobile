@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useAuth } from '@/contexts/auth'
@@ -10,22 +10,25 @@ import { useBroEnabled } from '@/components/bro/BroEntryCard'
 import { Button } from '@/components/ui/Button'
 import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
 import {
+  SELLER_COMPLAINT_CATEGORIES,
   askGeeko,
   createTicket,
   getFollowup,
   getMyTickets,
   requestDraft,
+  sellerLookup,
   trackAssistantEvent,
   useAssistantStatus,
   type ChatTurn,
   type MyTicket,
   type RequestDraftInput,
   type RequestDraftResult,
+  type SellerLookup,
   type TicketKind,
 } from '@/lib/assistant'
 import { createBroRequest } from '@/lib/bro'
 
-type Step = 'menu' | 'category' | 'text' | 'aiAnswer' | 'followup' | 'confirm' | 'done' | 'search'
+type Step = 'menu' | 'category' | 'seller' | 'text' | 'aiAnswer' | 'followup' | 'confirm' | 'done' | 'search'
 type IconName = React.ComponentProps<typeof Ionicons>['name']
 
 interface GeekoHubProps {
@@ -35,6 +38,34 @@ interface GeekoHubProps {
   from?: string
   /** Which button/link opened the hub (home_header, requests_card, …). */
   entry?: string
+  /** The support chat grew — the screen scrolls to the newest message. */
+  onChatGrow?: () => void
+}
+
+/** Three bouncing dots while Geeko is answering. */
+function TypingDots({ color, label }: { color: string; label: string }) {
+  const dots = useRef([0, 1, 2].map(() => new Animated.Value(0.3))).current
+  useEffect(() => {
+    const loops = dots.map((v, i) => Animated.loop(Animated.sequence([
+      Animated.delay(i * 150),
+      Animated.timing(v, { toValue: 1, duration: 300, useNativeDriver: true }),
+      Animated.timing(v, { toValue: 0.3, duration: 300, useNativeDriver: true }),
+      Animated.delay((2 - i) * 150 + 200),
+    ])))
+    loops.forEach(l => l.start())
+    return () => loops.forEach(l => l.stop())
+  }, [dots])
+  return (
+    <View accessibilityLabel={label} accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 4, paddingVertical: 6 }}>
+      {dots.map((v, i) => (
+        <Animated.View
+          key={i}
+          style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color, opacity: v,
+            transform: [{ translateY: v.interpolate({ inputRange: [0.3, 1], outputRange: [0, -3] }) }] }}
+        />
+      ))}
+    </View>
+  )
 }
 
 const fill = (s: string, vars: Record<string, string | number>) =>
@@ -47,7 +78,7 @@ const ICONS: Record<TicketKind | 'search', IconName> = {
   suggestion: 'bulb-outline',
 }
 
-export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps) {
+export function GeekoHub({ initialKind, productId, from, entry, onChatGrow }: GeekoHubProps) {
   const { t, locale } = useLocale()
   const a = t.assistant
   const styles = useStyles()
@@ -76,9 +107,16 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
   const [req, setReq] = useState<RequestDraftResult | null>(null)
   const [reqAnswer, setReqAnswer] = useState('')
   const [reqDone, setReqDone] = useState<{ id: number; count: number } | null>(null)
+  // Seller complaints opened outside a product page: the pasted link and the seller it resolved to.
+  const [sellerLink, setSellerLink] = useState('')
+  const [seller, setSeller] = useState<SellerLookup | null>(null)
 
   const enabledFor = (k: TicketKind) =>
     !!status && (k === 'complaint' ? status.complaints : k === 'support' ? status.support : status.suggestions)
+
+  useEffect(() => {
+    if (step === 'aiAnswer') onChatGrow?.()
+  }, [chat, busy, step, onChatGrow])
 
   const opened = useRef(false)
   useEffect(() => {
@@ -116,6 +154,23 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
     setChips([]); setAnswer(''); setError(''); setTicketId(null)
     setChat([]); setReply('')
     setReq(null); setReqAnswer(''); setReqDone(null)
+    setSellerLink(''); setSeller(null)
+  }
+
+  /** Seller complaints need to know who the seller is — from the product page, else a pasted link. */
+  const needsSeller = (c: string) => kind === 'complaint' && !productId && SELLER_COMPLAINT_CATEGORIES.includes(c)
+
+  async function findSeller() {
+    const link = sellerLink.trim()
+    if (link.length < 3) { setError(a.sellerLinkMin); return }
+    setError(''); setBusy(true); setSeller(null)
+    try {
+      setSeller(await sellerLookup(link))
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : a.errorGeneric)
+    } finally {
+      setBusy(false)
+    }
   }
 
   function choose(k: TicketKind) {
@@ -127,14 +182,18 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
     if (text.trim().length < 5) { setError(a.textMin); return }
     setError(''); setBusy(true)
     // Support: Geeko answers from the account first; the team is an optional next step.
+    // The chat opens right away with the user's message and Geeko typing.
     if (kind === 'support') {
+      const first: ChatTurn = { role: 'user', text: text.trim() }
+      setChat([first]); setStep('aiAnswer')
       const res = await askGeeko(category, text.trim(), entry, from)
       if (res?.answer) {
-        setChat([{ role: 'user', text: text.trim() }, { role: 'assistant', text: res.answer }])
+        setChat([first, { role: 'assistant', text: res.answer }])
         trackAssistantEvent({ event: 'answered', kind: 'support', entry, contextPath: from })
-        setBusy(false); setStep('aiAnswer')
+        setBusy(false)
         return
       }
+      setChat([])
     }
     const f = await getFollowup(kind!, category, text.trim())
     setBusy(false)
@@ -145,11 +204,14 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
   async function sendReply() {
     const msg = reply.trim()
     if (!msg || busy) return
-    setError(''); setBusy(true)
-    const res = await askGeeko(category, msg, entry, from, chat)
+    const history = chat
+    const mine: ChatTurn = { role: 'user', text: msg }
+    setError(''); setBusy(true); setReply('')
+    setChat([...history, mine])
+    const res = await askGeeko(category, msg, entry, from, history)
     setBusy(false)
-    if (!res?.answer) { setError(a.aiFail); return }
-    setChat(c => [...c, { role: 'user', text: msg }, { role: 'assistant', text: res.answer! }]); setReply('')
+    if (!res?.answer) { setChat(history); setReply(msg); setError(a.aiFail); return }
+    setChat([...history, mine, { role: 'assistant', text: res.answer }])
   }
 
   /** The chat so far, for the team when the user escalates. */
@@ -163,6 +225,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
         ...(question && answer.trim() ? { followupQuestion: question, followupAnswer: answer.trim() } : {}),
         ...(from ? { contextPath: from.slice(0, 255) } : {}),
         ...(productId ? { productId } : {}),
+        ...(!productId && seller && needsSeller(category) ? { sellerLink: sellerLink.trim().slice(0, 300) } : {}),
         ...(entry ? { entry } : {}),
         ...(chat.length ? { aiAnswer: transcript } : {}),
       })
@@ -331,7 +394,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
                     {status.categories[kind].map(c => (
                       <Pressable
                         key={c}
-                        onPress={() => { setCategory(c); setStep('text') }}
+                        onPress={() => { setCategory(c); setError(''); setStep(needsSeller(c) ? 'seller' : 'text') }}
                         style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
                       >
                         <Text style={styles.chipText}>{catLabel(c)}</Text>
@@ -339,6 +402,47 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
                     ))}
                   </View>
                   <Button label={a.back} variant="ghost" onPress={reset} />
+                </>
+              )}
+
+              {step === 'seller' && (
+                <>
+                  <View style={styles.bot}>
+                    <BroAvatar size={28} />
+                    <Text style={[styles.bubble, dir]}>{a.sellerAsk}</Text>
+                  </View>
+                  {seller ? (
+                    <>
+                      <Text style={[styles.q, dir]}>{a.sellerConfirm}</Text>
+                      <View style={styles.summary}>
+                        <Text style={[styles.body, dir]}><Text style={styles.bold}>{a.sellerName}:</Text> {seller.sellerName}</Text>
+                        {seller.productTitle ? (
+                          <Text style={[styles.body, dir]}><Text style={styles.bold}>{a.sellerProduct}:</Text> {seller.productTitle}</Text>
+                        ) : null}
+                      </View>
+                      <Button label={a.sellerYes} onPress={() => setStep('text')} />
+                      <Button label={a.sellerChange} variant="ghost" onPress={() => { setSeller(null); setSellerLink('') }} />
+                    </>
+                  ) : (
+                    <>
+                      <TextInput
+                        style={[styles.input, { textAlign: 'left', writingDirection: 'ltr' }]}
+                        maxLength={300}
+                        placeholder={a.sellerLinkPh}
+                        placeholderTextColor={colors.subtle}
+                        value={sellerLink}
+                        onChangeText={setSellerLink}
+                        onSubmitEditing={findSeller}
+                        keyboardType="url"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        autoFocus
+                      />
+                      <Text style={[styles.note, dir]}>{a.sellerHint}</Text>
+                      <Button label={busy ? a.thinking : a.next} loading={busy} disabled={!sellerLink.trim()} onPress={findSeller} />
+                      <Button label={a.back} variant="ghost" disabled={busy} onPress={() => { setError(''); setStep('category') }} />
+                    </>
+                  )}
                 </>
               )}
 
@@ -360,43 +464,65 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
                     textAlignVertical="top"
                   />
                   <Button label={busy ? a.thinking : a.next} loading={busy} onPress={afterText} />
-                  <Button label={a.back} variant="ghost" onPress={() => setStep('category')} />
+                  <Button label={a.back} variant="ghost" onPress={() => setStep(needsSeller(category) ? 'seller' : 'category')} />
                 </>
               )}
 
               {step === 'aiAnswer' && (
                 <>
-                  {chat.map((t, i) => t.role === 'assistant' ? (
-                    <View key={i} style={styles.bot}>
-                      <BroAvatar size={28} />
-                      <Text style={[styles.bubble, dir]}>{t.text}</Text>
-                    </View>
-                  ) : (
-                    <Text key={i} style={[styles.bubble, styles.me, dir]}>{t.text}</Text>
-                  ))}
-                  {busy && (
-                    <View style={styles.bot}>
-                      <BroAvatar size={28} />
-                      <Text style={[styles.bubble, styles.muted, dir]}>{a.thinking}</Text>
-                    </View>
-                  )}
-                  <Text style={[styles.muted, dir]}>{a.aiNote}</Text>
-                  <TextInput
-                    style={[styles.input, dir]}
-                    multiline
-                    maxLength={2000}
-                    placeholder={a.aiReplyPh}
-                    placeholderTextColor={colors.subtle}
-                    value={reply}
-                    onChangeText={setReply}
-                    editable={!busy}
-                  />
-                  <Button label={a.aiReply} variant="outline" loading={busy} disabled={!reply.trim()} onPress={sendReply} />
-                  <Button
-                    label={a.aiResolved}
-                    onPress={() => { trackAssistantEvent({ event: 'resolved', kind: 'support', entry, contextPath: from }); reset() }}
-                  />
-                  <Button label={a.aiEscalate} variant="ghost" onPress={() => setStep('confirm')} />
+                  <View style={styles.thread}>
+                    {chat.map((t, i) => t.role === 'assistant' ? (
+                      <View key={i} style={styles.bot}>
+                        <BroAvatar size={28} />
+                        <Text selectable style={[styles.bubble, styles.ai, dir]}>{t.text}</Text>
+                      </View>
+                    ) : (
+                      <Text key={i} selectable style={[styles.bubble, styles.me, dir]}>{t.text}</Text>
+                    ))}
+                    {busy && (
+                      <View style={styles.bot}>
+                        <BroAvatar size={28} />
+                        <View style={[styles.bubble, styles.ai]}>
+                          <TypingDots color={colors.muted} label={a.thinking} />
+                        </View>
+                      </View>
+                    )}
+                  </View>
+                  <Text style={[styles.note, dir]}>{a.aiNote}</Text>
+                  <View style={styles.composer}>
+                    <TextInput
+                      style={[styles.composerInput, dir]}
+                      multiline
+                      maxLength={2000}
+                      placeholder={a.aiReplyPh}
+                      placeholderTextColor={colors.subtle}
+                      value={reply}
+                      onChangeText={setReply}
+                    />
+                    <Pressable
+                      onPress={sendReply}
+                      disabled={busy || !reply.trim()}
+                      accessibilityRole="button"
+                      accessibilityLabel={a.aiReply}
+                      hitSlop={6}
+                      style={({ pressed }) => [styles.send, (busy || !reply.trim()) && styles.sendOff, pressed && { opacity: 0.8 }]}
+                    >
+                      <Ionicons name="send" size={17} color={colors.dk} style={{ transform: [{ scaleX: locale === 'ar' ? -1 : 1 }] }} />
+                    </Pressable>
+                  </View>
+                  {!!error && <Text style={[styles.error, dir]}>{error}</Text>}
+                  <View style={styles.chatFoot}>
+                    <Pressable
+                      disabled={busy}
+                      onPress={() => { trackAssistantEvent({ event: 'resolved', kind: 'support', entry, contextPath: from }); reset() }}
+                      style={[styles.pill, styles.pillOk, busy && styles.sendOff]}
+                    >
+                      <Text style={[styles.pillText, { color: colors.green }]}>{a.aiResolved}</Text>
+                    </Pressable>
+                    <Pressable disabled={busy} onPress={() => setStep('confirm')} style={[styles.pill, busy && styles.sendOff]}>
+                      <Text style={styles.pillText}>{a.aiEscalate}</Text>
+                    </Pressable>
+                  </View>
                 </>
               )}
 
@@ -438,6 +564,11 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
                   <View style={styles.summary}>
                     <View style={styles.row}><Text style={styles.tag}>{catLabel(category)}</Text></View>
                     <Text style={[styles.body, dir]}>{text.trim()}</Text>
+                    {seller && needsSeller(category) ? (
+                      <Text style={[styles.muted, dir]}>
+                        {a.sellerName}: <Text style={styles.bold}>{seller.sellerName}</Text>{seller.productTitle ? ` — ${seller.productTitle}` : ''}
+                      </Text>
+                    ) : null}
                     {question && answer.trim() ? (
                       <Text style={[styles.muted, dir]}>
                         {question} — <Text style={styles.bold}>{answer.trim()}</Text>
@@ -459,7 +590,7 @@ export function GeekoHub({ initialKind, productId, from, entry }: GeekoHubProps)
                 </>
               )}
 
-              {error ? <Text style={[styles.error, dir]}>{error}</Text> : null}
+              {error && step !== 'aiAnswer' ? <Text style={[styles.error, dir]}>{error}</Text> : null}
             </>
           )}
         </View>
@@ -666,7 +797,37 @@ const makeStyles = (colors: ThemeColors, dark: boolean) =>
       padding: spacing.sm + 2,
       overflow: 'hidden',
     },
-    me: { flex: 0, alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: colors.yellowBg },
+    me: {
+      flex: 0, alignSelf: 'flex-end', maxWidth: '80%', backgroundColor: colors.y, color: colors.dk,
+      borderTopEndRadius: 4,
+    },
+    ai: {
+      flex: 0, flexShrink: 1, backgroundColor: colors.card, borderTopStartRadius: 4,
+      borderWidth: 1, borderColor: colors.border,
+    },
+    thread: { gap: spacing.sm + 2, padding: spacing.sm + 2, borderRadius: radius.lg, backgroundColor: colors.bg },
+    note: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, textAlign: 'center' },
+    composer: {
+      flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm,
+      borderWidth: 1.5, borderColor: colors.border, borderRadius: 22,
+      paddingVertical: 5, paddingStart: spacing.md, paddingEnd: 5, backgroundColor: colors.inputBg,
+    },
+    composerInput: {
+      flex: 1, maxHeight: 120, paddingVertical: 8,
+      fontFamily: fonts.regular, fontSize: 14, color: colors.text,
+    },
+    send: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.y, alignItems: 'center', justifyContent: 'center' },
+    sendOff: { opacity: 0.4 },
+    chatFoot: {
+      flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm,
+      paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border,
+    },
+    pill: {
+      borderWidth: 1.5, borderColor: colors.border, borderRadius: 999,
+      paddingVertical: 7, paddingHorizontal: spacing.md, backgroundColor: colors.card,
+    },
+    pillOk: { borderColor: colors.green, backgroundColor: colors.greenBg },
+    pillText: { fontFamily: fonts.bold, fontSize: 13, color: colors.text },
     summary: {
       gap: spacing.sm,
       padding: spacing.md,

@@ -1,3 +1,4 @@
+import { useCallback, useRef } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native'
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -34,17 +35,21 @@ export default function GeekoScreen() {
   const { t } = useLocale()
   const styles = useStyles()
   const params = useLocalSearchParams<{ kind?: string; productId?: string; from?: string; entry?: string }>()
+  const scroll = useRef<ScrollView>(null)
+  // Wait a frame so the new bubble is laid out before scrolling to it.
+  const toEnd = useCallback(() => { requestAnimationFrame(() => scroll.current?.scrollToEnd({ animated: true })) }, [])
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <Stack.Screen options={broHeader(t.assistant.pageTitle)} />
       <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <GeekoHub
             initialKind={parseKind(params.kind)}
             productId={parseId(params.productId)}
             from={first(params.from)}
             entry={parseEntry(params.entry)}
+            onChatGrow={toEnd}
           />
         </ScrollView>
       </KeyboardAvoidingView>
