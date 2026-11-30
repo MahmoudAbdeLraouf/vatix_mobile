@@ -40,7 +40,10 @@ export function PriceHintCard({ modelId, modelName, price, onUsePrice }: {
   if (!modelId || !hint?.used) return null
   const { used, newPrice, verdict } = hint
   const overPct = me != null ? Math.round((me / used.avg - 1) * 100) : 0
-  const dir = { textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr' } as const
+  // 'auto', not 'right': outside rowAr rows the root is direction:rtl, where RN flips an explicit 'right' to the left edge.
+  const dir = { textAlign: 'auto', writingDirection: ar ? 'rtl' : 'ltr' } as const
+  // Inside rowAr rows (direction:ltr) an explicit 'right' means right.
+  const cell = { textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr' } as const
   const row = ar ? s.rowAr : null
 
   return (
@@ -48,8 +51,8 @@ export function PriceHintCard({ modelId, modelName, price, onUsePrice }: {
       <View style={[s.hd, row]}>
         <View style={s.ic}><Text style={s.icText}>V</Text></View>
         <View style={s.flex}>
-          <Text style={[s.title, dir]}>{ar ? `سعر ${modelName}` : `${modelName} price`}</Text>
-          <Text style={[s.sub, dir]}>{ar ? 'سعر المستعمل في السوق دلوقتي' : 'Used market price right now'}</Text>
+          <Text style={[s.title, cell]}>{ar ? `سعر ${modelName}` : `${modelName} price`}</Text>
+          <Text style={[s.sub, cell]}>{ar ? 'سعر المستعمل في السوق دلوقتي' : 'Used market price right now'}</Text>
         </View>
       </View>
 
@@ -58,7 +61,7 @@ export function PriceHintCard({ modelId, modelName, price, onUsePrice }: {
       {verdict === 'ok' && (
         <View style={[s.verdict, s.vOk, row]}>
           <Text style={[s.vIc, s.vOkText]}>✓</Text>
-          <Text style={[s.vText, s.vOkText, dir]}>
+          <Text style={[s.vText, s.vOkText, cell]}>
             {ar ? 'سعرك مناسب للسوق — هيتباع بسرعة غالبًا' : 'Your price fits the market — likely to sell fast'}
           </Text>
         </View>
@@ -66,7 +69,7 @@ export function PriceHintCard({ modelId, modelName, price, onUsePrice }: {
       {verdict === 'high' && (
         <View style={[s.verdict, s.vHigh, row]}>
           <Text style={[s.vIc, s.vHighText]}>↑</Text>
-          <Text style={[s.vText, s.vHighText, dir]}>
+          <Text style={[s.vText, s.vHighText, cell]}>
             {ar ? `سعرك أعلى من السوق بـ ${overPct}% — ممكن ياخد وقت` : `Your price is ${overPct}% above market — may take a while`}
           </Text>
         </View>
@@ -74,7 +77,7 @@ export function PriceHintCard({ modelId, modelName, price, onUsePrice }: {
       {verdict === 'low' && (
         <View style={[s.verdict, s.vLow, row]}>
           <Text style={[s.vIc, s.vLowText]}>↓</Text>
-          <Text style={[s.vText, s.vLowText, dir]}>
+          <Text style={[s.vText, s.vLowText, cell]}>
             {ar ? `سعرك أقل من السوق — متأكد؟ ممكن تزوّد لحد ${fmtPrice(used.high)}` : `Below market — sure? You could ask up to ${fmtPrice(used.high)}`}
           </Text>
         </View>

@@ -17,7 +17,8 @@ export function GeekoPriceCard({ price, search }: { price: ModelPrice; search: s
   const s = useStyles()
   const used = price.used
   if (!used) return null
-  const dir = { textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr' } as const
+  // 'auto', not 'right': outside rowAr rows the root is direction:rtl, where RN flips an explicit 'right' to the left edge.
+  const dir = { textAlign: 'auto', writingDirection: ar ? 'rtl' : 'ltr' } as const
   const row = ar ? s.rowAr : null
 
   return (

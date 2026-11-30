@@ -51,7 +51,10 @@ export function PriceFeedback({ modelId, storage, shownLow, shownHigh, shownNew,
   const lowN = parsePrice(low)
   const highN = mode === 'range' ? parsePrice(high) : null
   const cur = ar ? 'ج' : 'EGP'
-  const dir = { textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr' } as const
+  // 'auto', not 'right': outside rowAr rows the root is direction:rtl, where RN flips an explicit 'right' to the left edge.
+  const dir = { textAlign: 'auto', writingDirection: ar ? 'rtl' : 'ltr' } as const
+  // Inside rowAr rows (direction:ltr) an explicit 'right' means right.
+  const cell = { textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr' } as const
   const row = ar ? s.rowAr : null
 
   async function submit() {
@@ -94,8 +97,8 @@ export function PriceFeedback({ modelId, storage, shownLow, shownHigh, shownNew,
         <View style={[s.doneRow, row]}>
           <Text style={s.doneIc}>✓</Text>
           <View style={s.flex}>
-            <Text style={[s.b, dir]}>{ar ? 'شكراً، وصلنا رأيك' : 'Thanks, we got it'}</Text>
-            <Text style={[s.small, dir]}>
+            <Text style={[s.b, cell]}>{ar ? 'شكراً، وصلنا رأيك' : 'Thanks, we got it'}</Text>
+            <Text style={[s.small, cell]}>
               {ar ? 'فريقنا هيراجعه ويستخدمه علشان يحسّن دقة الأسعار.' : 'Our team will review it to make the prices more accurate.'}
             </Text>
           </View>
@@ -109,8 +112,8 @@ export function PriceFeedback({ modelId, storage, shownLow, shownHigh, shownNew,
       <View style={s.box}>
         <View style={[s.askRow, row]}>
           <View style={s.flex}>
-            <Text style={[s.b, dir]}>{ar ? 'السعر ده مش مظبوط؟' : 'Price looks off?'}</Text>
-            <Text style={[s.small, dir]}>
+            <Text style={[s.b, cell]}>{ar ? 'السعر ده مش مظبوط؟' : 'Price looks off?'}</Text>
+            <Text style={[s.small, cell]}>
               {ar ? 'قولنا السعر اللي تعرفه وساعدنا نحسّن الدقة.' : 'Tell us the price you know and help us get it right.'}
             </Text>
           </View>
@@ -150,17 +153,17 @@ export function PriceFeedback({ modelId, storage, shownLow, shownHigh, shownNew,
 
       <View style={[s.prices, row]}>
         <View style={s.flex}>
-          <Text style={[s.label, dir]}>{mode === 'range' ? (ar ? 'من' : 'From') : (ar ? 'السعر' : 'Price')}</Text>
+          <Text style={[s.label, cell]}>{mode === 'range' ? (ar ? 'من' : 'From') : (ar ? 'السعر' : 'Price')}</Text>
           <TextInput style={s.input} keyboardType="numeric" placeholder="15,000" placeholderTextColor={s.ph.color}
             value={low} onChangeText={setLow} />
-          {lowN != null && <Text style={[s.echo, dir]}>{fmtPrice(lowN)} {cur}</Text>}
+          {lowN != null && <Text style={[s.echo, cell]}>{fmtPrice(lowN)} {cur}</Text>}
         </View>
         {mode === 'range' && (
           <View style={s.flex}>
-            <Text style={[s.label, dir]}>{ar ? 'إلى' : 'To'}</Text>
+            <Text style={[s.label, cell]}>{ar ? 'إلى' : 'To'}</Text>
             <TextInput style={s.input} keyboardType="numeric" placeholder="40,000" placeholderTextColor={s.ph.color}
               value={high} onChangeText={setHigh} />
-            {highN != null && <Text style={[s.echo, dir]}>{fmtPrice(highN)} {cur}</Text>}
+            {highN != null && <Text style={[s.echo, cell]}>{fmtPrice(highN)} {cur}</Text>}
           </View>
         )}
       </View>

@@ -36,7 +36,10 @@ export function SuggestPrice() {
     return () => clearTimeout(t)
   }, [q, model])
 
-  const dir = { textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr' } as const
+  // 'auto', not 'right': outside rowAr rows the root is direction:rtl, where RN flips an explicit 'right' to the left edge.
+  const dir = { textAlign: 'auto', writingDirection: ar ? 'rtl' : 'ltr' } as const
+  // Inside rowAr rows (direction:ltr) an explicit 'right' means right.
+  const cell = { textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr' } as const
   const row = ar ? s.rowAr : null
 
   function reset() {
@@ -48,8 +51,8 @@ export function SuggestPrice() {
       <View style={s.box}>
         <View style={[s.askRow, row]}>
           <View style={s.flex}>
-            <Text style={[s.b, dir]}>{ar ? 'تعرف سعر جهاز؟ ساعدنا' : 'Know a device price? Help us'}</Text>
-            <Text style={[s.small, dir]}>
+            <Text style={[s.b, cell]}>{ar ? 'تعرف سعر جهاز؟ ساعدنا' : 'Know a device price? Help us'}</Text>
+            <Text style={[s.small, cell]}>
               {ar ? 'اختار الموديل واكتب السعر اللي تعرفه، ولو معاك لينك مرجع ضيفه.' : 'Pick the model, enter the price you know, and add a source link if you have one.'}
             </Text>
           </View>
@@ -71,7 +74,7 @@ export function SuggestPrice() {
       {model ? (
         <View style={[s.picked, row]}>
           <Text style={s.pickedK}>{ar ? 'الموديل' : 'Model'}</Text>
-          <Text style={[s.pickedV, dir]} numberOfLines={1}>{model.name}</Text>
+          <Text style={[s.pickedV, cell]} numberOfLines={1}>{model.name}</Text>
           <Pressable onPress={() => { setModel(null); setQ('') }} hitSlop={8}>
             <Text style={s.change}>{ar ? 'تغيير' : 'Change'}</Text>
           </Pressable>

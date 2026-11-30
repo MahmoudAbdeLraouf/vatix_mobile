@@ -51,7 +51,10 @@ export default function PriceGuideScreen() {
 
   useEffect(() => { load(1) }, [load])
 
-  const dir = { textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr' } as const
+  // 'auto' for blocks under the rtl screen root (RN flips an explicit 'right' there to the left edge);
+  // `cell` for text inside rowAr rows, which are direction:ltr so 'right' really is right.
+  const dir = { textAlign: 'auto', writingDirection: ar ? 'rtl' : 'ltr' } as const
+  const cell = { textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr' } as const
   const row = ar ? s.rowAr : null
 
   const chip = (id: number | undefined, label: string) => {
@@ -81,7 +84,7 @@ export default function PriceGuideScreen() {
       )}
       {!loading && items.length > 0 && (
         <View style={[s.thead, row]}>
-          <Text style={[s.th, s.flex, dir]}>{ar ? 'الموديل' : 'Model'}</Text>
+          <Text style={[s.th, s.flex, cell]}>{ar ? 'الموديل' : 'Model'}</Text>
           <Text style={[s.th, s.colNew]}>{ar ? 'جديد' : 'New'}</Text>
           <Text style={[s.th, s.colUsed]}>{ar ? 'مستعمل' : 'Used'}</Text>
         </View>
@@ -140,8 +143,8 @@ export default function PriceGuideScreen() {
                 onPress={() => router.push(modelPriceHref(m) as never)}
               >
                 <View style={s.flex}>
-                  <Text style={[s.name, dir]} numberOfLines={2}>{m.name}</Text>
-                  {m.brand ? <Text style={[s.brand, dir]}>{m.brand}</Text> : null}
+                  <Text style={[s.name, cell]} numberOfLines={2}>{m.name}</Text>
+                  {m.brand ? <Text style={[s.brand, cell]}>{m.brand}</Text> : null}
                   {pct != null && <View style={[s.pill, row]}><SavePill pct={pct} ar={ar} /></View>}
                 </View>
                 <Text style={[s.colNew, m.newPrice != null ? s.nw : s.na]}>

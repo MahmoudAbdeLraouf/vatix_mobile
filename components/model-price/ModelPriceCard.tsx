@@ -40,13 +40,16 @@ export function ModelPriceCard({ modelId, price, storage }: {
   const href = variant
     ? { pathname: '/prices/[model]', params: { model: String(m.modelId), s: variant.storage } }
     : modelPriceHref(m)
-  const dir = { textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr' } as const
+  // 'auto', not 'right': outside rowAr rows the root is direction:rtl, where RN flips an explicit 'right' to the left edge.
+  const dir = { textAlign: 'auto', writingDirection: ar ? 'rtl' : 'ltr' } as const
+  // Inside rowAr rows (direction:ltr) an explicit 'right' means right.
+  const cell = { textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr' } as const
   const row = ar ? s.rowAr : null
 
   return (
     <View style={s.card}>
       <View style={[s.hd, row]}>
-        <Text style={[s.title, dir]}>{ar ? `سعر ${name} المستعمل في السوق` : `Used ${name} market price`}</Text>
+        <Text style={[s.title, cell]}>{ar ? `سعر ${name} المستعمل في السوق` : `Used ${name} market price`}</Text>
         {pct != null && <SavePill pct={pct} ar={ar} long />}
       </View>
       <Text style={[s.guide, dir]}>{ar ? 'سعر استرشادي' : 'Guide price'}</Text>

@@ -36,7 +36,8 @@ export default function ModelPriceScreen() {
     return () => { cancelled = true }
   }, [modelId, locale])
 
-  const dir = { textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr' } as const
+  // 'auto', not 'right': the screen root is direction:rtl, where RN flips an explicit 'right' to the left edge.
+  const dir = { textAlign: 'auto', writingDirection: ar ? 'rtl' : 'ltr' } as const
   const row = ar ? s.rowAr : null
   const loading = Number.isFinite(modelId) && state?.id !== modelId
   const m = state?.id === modelId ? state.data : null

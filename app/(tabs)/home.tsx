@@ -1244,7 +1244,7 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
   },
   pgCardBrand: { fontFamily: fonts.semiBold, fontSize: 11, color: '#AEB6C4' },
   pgCardName: { fontFamily: fonts.black, fontSize: 13.5, color: lightColors.card },
-  pgCardRange: { fontFamily: fonts.black, fontSize: 15, color: colors.y, writingDirection: 'ltr', marginTop: 4 },
+  pgCardRange: { fontFamily: fonts.black, fontSize: 15, color: colors.y, marginTop: 4 },
   pgCardSub: { fontFamily: fonts.semiBold, fontSize: 11, color: '#AEB6C4' },
   pgCta: {
     flexDirection: 'row',
