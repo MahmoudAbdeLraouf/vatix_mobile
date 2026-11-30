@@ -220,7 +220,6 @@ export default function ProductsScreen() {
   const hasActiveFilters = activeFilterCount > 0
   const filtersLabel = locale === 'ar' ? 'الفلاتر' : 'Filters'
   const resetLabel = locale === 'ar' ? 'مسح الكل' : 'Clear all'
-  const resultsForLabel = locale === 'ar' ? 'نتائج' : 'Results for'
 
   function resetFilters() {
     setBrandId(undefined)
@@ -232,8 +231,6 @@ export default function ProductsScreen() {
 
   const activeBrand = brands.find(b => b.id === brandId)
   const activeLocation = locations.find(l => l.id === locationId)
-
-  const heroTitle = search.trim() ? `🔍 ${resultsForLabel} "${search.trim()}"` : null
 
   const renderProduct = useCallback(
     ({ item }: { item: Product }) => <ProductCard product={item} variant="row" />,
@@ -355,11 +352,6 @@ export default function ProductsScreen() {
 
       {/* ─── Hero block ────────────────────────────────────────────── */}
       <View style={styles.hero}>
-        {heroTitle ? (
-          <Text style={[styles.heroTitle, { textAlign: 'auto' }]} numberOfLines={2}>
-            {heroTitle}
-          </Text>
-        ) : null}
         <View style={styles.heroMetaRow}>
           <TouchableOpacity
             style={styles.postAdBtn}
@@ -515,7 +507,6 @@ export default function ProductsScreen() {
     </View>
     )
   }, [
-    heroTitle,
     t,
     activeFilterCount,
     activeBrand,
@@ -768,13 +759,6 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
   hero: {
     gap: spacing.sm,
     paddingBottom: spacing.xs,
-  },
-  heroTitle: {
-    fontFamily: fonts.black,
-    fontSize: 24,
-    lineHeight: 30,
-    color: colors.heading,
-    letterSpacing: -0.3,
   },
   heroMetaRow: {
     flexDirection: 'row',
