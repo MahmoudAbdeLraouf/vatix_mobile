@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AppState, I18nManager } from 'react-native'
-import { router, Stack } from 'expo-router'
+import { router, Stack, usePathname } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import * as SplashScreen from 'expo-splash-screen'
 import * as Linking from 'expo-linking'
@@ -22,7 +22,7 @@ import { AuthProvider } from '@/contexts/auth'
 import { LocaleProvider, useLocale } from '@/contexts/locale'
 import { LoginGateProvider } from '@/contexts/loginGate'
 import { ThemeProvider, useTheme } from '@/contexts/theme'
-import { trackHomepageView, trackPulse } from '@/lib/analytics'
+import { pageKeyForPath, trackHomepageView, trackPageView, trackPulse } from '@/lib/analytics'
 import { attachNotificationTapHandler } from '@/lib/notifications'
 import { getSiteSettings, type SiteSettings } from '@/lib/api'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
@@ -98,6 +98,13 @@ function RootLayout() {
   useEffect(() => {
     trackHomepageView()
   }, [])
+
+  // Per-page daily visitors (product, requests, price guide, pricing).
+  const pathname = usePathname()
+  useEffect(() => {
+    const page = pageKeyForPath(pathname)
+    if (page) trackPageView(page)
+  }, [pathname])
 
   // Daily-active pulse: fire on mount and every time the app returns to the
   // foreground. Mirrors the website's visibilitychange handler so a device

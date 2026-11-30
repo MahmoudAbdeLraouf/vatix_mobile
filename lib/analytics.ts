@@ -117,3 +117,29 @@ export type AnalyticsEvent =
 // JS-only updates via `eas update` without a new native binary. Reintroduce a
 // backend or GA4 transport before relying on these events again.
 export async function track(_event: AnalyticsEvent) {}
+
+export type TrackedPage = 'product' | 'requests' | 'price_guide' | 'price_guide_model' | 'pricing'
+
+const PRODUCT_NON_DETAIL = new Set(['add', 'new', 'edit', 'import'])
+
+/** Maps an expo-router pathname to a tracked page. Keep in sync with the website's PageViewTracker. */
+export function pageKeyForPath(pathname: string): TrackedPage | null {
+  const parts = pathname.split('/').filter(Boolean)
+  if (parts[0] === 'products' && parts.length === 2 && !PRODUCT_NON_DETAIL.has(parts[1])) return 'product'
+  if (parts.length === 1 && parts[0] === 'requests') return 'requests'
+  if (parts[0] === 'prices') {
+    if (parts.length === 1) return 'price_guide'
+    if (parts.length === 2) return 'price_guide_model'
+  }
+  if (parts.length === 1 && parts[0] === 'pricing') return 'pricing'
+  return null
+}
+
+/** Daily unique-visitor count per page (admin → Analytics → Pages). */
+export function trackPageView(page: TrackedPage) {
+  fireAndForget(`${API}/analytics/page-view`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ page }),
+  })
+}
