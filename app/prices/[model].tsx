@@ -88,7 +88,7 @@ export default function ModelPriceScreen() {
   return (
     <SafeAreaView edges={['bottom']} style={s.screen}>
       {header}
-      <ScrollView contentContainerStyle={s.content}>
+      <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
         <View style={s.hero}>
           <Text style={[s.heroTitle, dir]}>{ar ? `سعر ${m.name}` : `${m.name} price`}</Text>
           <Text style={[s.heroSub, dir]}>{ar ? 'في مصر النهارده' : 'in Egypt today'}</Text>

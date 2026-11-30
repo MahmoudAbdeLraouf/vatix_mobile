@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View,
+  ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native'
 import { Stack, router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -12,6 +12,7 @@ import { useTheme } from '@/contexts/theme'
 import { Button } from '@/components/ui/Button'
 import { SavePill } from '@/components/model-price/PriceRangeBar'
 import { SuggestPrice } from '@/components/model-price/SuggestPrice'
+import { ModelSearch } from '@/components/model-price/ModelSearch'
 import { fmtKRange, fmtPrice, savePct } from '@/components/model-price/format'
 import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
 
@@ -75,6 +76,7 @@ export default function PriceGuideScreen() {
         <Text style={[s.heroSub, dir]}>
           {ar ? 'جديد ومستعمل · المرجع الأول لأسعار الإلكترونيات في مصر' : 'New & used · Egypt’s electronics price reference'}
         </Text>
+        <ModelSearch />
       </View>
       {categories.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chips, row]}>
@@ -127,37 +129,38 @@ export default function PriceGuideScreen() {
           headerTintColor: colors.heading,
         }}
       />
-      <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-        <FlatList
-          data={loading || error ? [] : items}
-          keyExtractor={m => String(m.modelId)}
-          contentContainerStyle={s.content}
-          keyboardShouldPersistTaps="handled"
-          ListHeaderComponent={header}
-          ListFooterComponent={footer}
-          renderItem={({ item: m, index }) => {
-            const pct = savePct(m.used, m.newPrice)
-            return (
-              <Pressable
-                style={({ pressed }) => [s.row, row, index === 0 && s.rowFirst, index === items.length - 1 && s.rowLast, pressed && s.pressed]}
-                onPress={() => router.push(modelPriceHref(m) as never)}
-              >
-                <View style={s.flex}>
-                  <Text style={[s.name, cell]} numberOfLines={2}>{m.name}</Text>
-                  {m.brand ? <Text style={[s.brand, cell]}>{m.brand}</Text> : null}
-                  {pct != null && <View style={[s.pill, row]}><SavePill pct={pct} ar={ar} /></View>}
-                </View>
-                <Text style={[s.colNew, m.newPrice != null ? s.nw : s.na]}>
-                  {m.newPrice != null ? fmtPrice(m.newPrice) : '—'}
-                </Text>
-                <Text style={[s.colUsed, m.used ? s.us : s.na]}>
-                  {m.used ? fmtKRange(m.used) : '—'}
-                </Text>
-              </Pressable>
-            )
-          }}
-        />
-      </KeyboardAvoidingView>
+      {/* Native inset adjustment keeps the focused input (search, suggest-price form) above the keyboard. */}
+      <FlatList
+        data={loading || error ? [] : items}
+        keyExtractor={m => String(m.modelId)}
+        contentContainerStyle={s.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
+        ListHeaderComponent={header}
+        ListFooterComponent={footer}
+        renderItem={({ item: m, index }) => {
+          const pct = savePct(m.used, m.newPrice)
+          return (
+            <Pressable
+              style={({ pressed }) => [s.row, row, index === 0 && s.rowFirst, index === items.length - 1 && s.rowLast, pressed && s.pressed]}
+              onPress={() => router.push(modelPriceHref(m) as never)}
+            >
+              <View style={s.flex}>
+                <Text style={[s.name, cell]} numberOfLines={2}>{m.name}</Text>
+                {m.brand ? <Text style={[s.brand, cell]}>{m.brand}</Text> : null}
+                {pct != null && <View style={[s.pill, row]}><SavePill pct={pct} ar={ar} /></View>}
+              </View>
+              <Text style={[s.colNew, m.newPrice != null ? s.nw : s.na]}>
+                {m.newPrice != null ? fmtPrice(m.newPrice) : '—'}
+              </Text>
+              <Text style={[s.colUsed, m.used ? s.us : s.na]}>
+                {m.used ? fmtKRange(m.used) : '—'}
+              </Text>
+            </Pressable>
+          )
+        }}
+      />
     </SafeAreaView>
   )
 }

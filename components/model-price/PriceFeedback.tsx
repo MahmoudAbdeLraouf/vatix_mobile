@@ -59,8 +59,14 @@ export function PriceFeedback({ modelId, storage, shownLow, shownHigh, shownNew,
 
   async function submit() {
     setError(null)
-    if (!lowN || (mode === 'range' && !highN)) {
+    // Range with an empty "to" is just a single price; a typed-but-invalid "to" is still an error.
+    if (!lowN || (mode === 'range' && high.trim() && !highN)) {
       setError(ar ? 'اكتب السعر بالأرقام' : 'Enter the price in numbers')
+      return
+    }
+    const hi = highN && highN !== lowN ? highN : null
+    if (hi && Math.max(lowN, hi) > Math.min(lowN, hi) * 10) {
+      setError(ar ? 'الفرق بين السعرين كبير قوي' : 'The range is too wide')
       return
     }
     const url = link.trim()
@@ -68,23 +74,30 @@ export function PriceFeedback({ modelId, storage, shownLow, shownHigh, shownNew,
       setError(ar ? 'اللينك لازم يبدأ بـ https://' : 'The link must start with https://')
       return
     }
+    // The API wants whole numbers and "512GB"; the shown used range can be fractional and storage can read "512 GB".
+    const int = (n?: number | null) => (n != null && Number.isFinite(n) ? Math.round(n) : undefined)
+    const st = storage?.replace(/\s/g, '').toUpperCase()
     setBusy(true)
     try {
       await sendModelPriceFeedback(modelId, {
         kind,
-        low: highN ? Math.min(lowN, highN) : lowN,
-        high: highN ? Math.max(lowN, highN) : undefined,
+        low: hi ? Math.min(lowN, hi) : lowN,
+        high: hi ? Math.max(lowN, hi) : undefined,
         link: url || undefined,
         note: note.trim() || undefined,
-        storage,
-        shownLow,
-        shownHigh,
-        shownNew: shownNew ?? undefined,
+        storage: st && /^\d{1,4}(GB|TB)$/.test(st) ? st : undefined,
+        shownLow: int(shownLow),
+        shownHigh: int(shownHigh),
+        shownNew: int(shownNew),
       })
       setDone(true)
     } catch (err) {
-      setError(err instanceof ApiError && err.status === 429
-        ? (ar ? 'بعت كذا مرة، جرب كمان شوية' : 'Too many reports — try again later')
+      const status = err instanceof ApiError ? err.status : 0
+      const msg = err instanceof Error ? err.message : ''
+      setError(
+        status === 429 ? (ar ? 'بعت كذا مرة، جرب كمان شوية' : 'Too many reports — try again later')
+        : status === 400 && /too wide/i.test(msg) ? (ar ? 'الفرق بين السعرين كبير قوي' : 'The range is too wide')
+        : status === 400 ? (ar ? 'راجع الأرقام واللينك وجرب تاني' : 'Check the numbers and link, then try again')
         : (ar ? 'حصلت مشكلة، جرب تاني' : 'Something went wrong, try again'))
     } finally {
       setBusy(false)

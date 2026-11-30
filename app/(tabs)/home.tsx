@@ -566,6 +566,9 @@ interface CategoryItem {
 
 export default function HomeScreen() {
   const { t, locale, isRtl, setLocale } = useLocale()
+  // Price-guide teaser text: pin the paragraph direction so Latin/number lines (brand, model, range)
+  // still align right in Arabic. 'auto', not 'right' — under the rtl root RN flips an explicit 'right'.
+  const pgDir = { textAlign: 'auto', writingDirection: isRtl ? 'rtl' : 'ltr' } as const
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginGate()
   const broEnabled = useBroEnabled()
@@ -820,10 +823,10 @@ export default function HomeScreen() {
             <Ionicons name="pricetag" size={12} color={colors.yd} />
             <Text style={styles.pgTagText}>{locale === 'ar' ? 'جديد على Vatix' : 'New on Vatix'}</Text>
           </View>
-          <Text style={styles.pgTitle}>
+          <Text style={[styles.pgTitle, pgDir]}>
             {locale === 'ar' ? 'دليل الأسعار: اعرف سعر جهازك المستعمل' : 'Price guide: know what your used device is worth'}
           </Text>
-          <Text style={styles.pgText}>
+          <Text style={[styles.pgText, pgDir]}>
             {locale === 'ar'
               ? 'قبل ما تشتري أو تبيع، شوف السعر الاسترشادي للموبايلات واللابتوبات وغيرها — محسوب من الإعلانات الحقيقية على Vatix، ومعاه سعر الجديد.'
               : 'Before you buy or sell, check the guide price for phones, laptops and more — worked out from real Vatix listings, next to the new price.'}
@@ -837,10 +840,10 @@ export default function HomeScreen() {
                   activeOpacity={0.7}
                   onPress={() => router.push(modelPriceHref(m) as never)}
                 >
-                  {m.brand ? <Text style={styles.pgCardBrand} numberOfLines={1}>{m.brand}</Text> : null}
-                  <Text style={styles.pgCardName} numberOfLines={2}>{m.name}</Text>
-                  <Text style={styles.pgCardRange}>{fmtKRange(m.used!)}</Text>
-                  <Text style={styles.pgCardSub}>{locale === 'ar' ? 'مستعمل · ج.م' : 'Used · EGP'}</Text>
+                  {m.brand ? <Text style={[styles.pgCardBrand, pgDir]} numberOfLines={1}>{m.brand}</Text> : null}
+                  <Text style={[styles.pgCardName, pgDir]} numberOfLines={2}>{m.name}</Text>
+                  <Text style={[styles.pgCardRange, pgDir]}>{fmtKRange(m.used!)}</Text>
+                  <Text style={[styles.pgCardSub, pgDir]}>{locale === 'ar' ? 'مستعمل · ج.م' : 'Used · EGP'}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
