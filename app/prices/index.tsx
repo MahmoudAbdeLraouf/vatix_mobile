@@ -12,7 +12,7 @@ import { useTheme } from '@/contexts/theme'
 import { Button } from '@/components/ui/Button'
 import { SavePill } from '@/components/model-price/PriceRangeBar'
 import { SuggestPrice } from '@/components/model-price/SuggestPrice'
-import { fmtK, fmtPrice, savePct } from '@/components/model-price/format'
+import { fmtKRange, fmtPrice, savePct } from '@/components/model-price/format'
 import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
 
 /** Price guide index: every priced model, filterable by category, with the "suggest a price" box at the end. */
@@ -148,7 +148,7 @@ export default function PriceGuideScreen() {
                   {m.newPrice != null ? fmtPrice(m.newPrice) : '—'}
                 </Text>
                 <Text style={[s.colUsed, m.used ? s.us : s.na]}>
-                  {m.used ? `${fmtK(m.used.low)} – ${fmtK(m.used.high)}` : '—'}
+                  {m.used ? fmtKRange(m.used) : '—'}
                 </Text>
               </Pressable>
             )
@@ -161,7 +161,7 @@ export default function PriceGuideScreen() {
 
 const makeStyles = (colors: ThemeColors, dark = false) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: spacing.md, paddingBottom: spacing.xl },
+  content: { padding: spacing.md, paddingBottom: spacing.xl * 2 },
   rowAr: { direction: 'ltr', flexDirection: 'row-reverse' },
   flex: { flex: 1 },
   gap: { gap: spacing.md },

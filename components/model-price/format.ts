@@ -10,10 +10,12 @@ export function fmtK(n: number): string {
   return `${Number.isInteger(k) ? k : k.toFixed(1)}K`
 }
 
-/** 41000–48000 → "41 – 48K"; falls back to two full K values below 1000. */
-export function fmtKRange(r: UsedPriceRange): string {
-  if (r.low < 1000) return `${fmtK(r.low)} – ${fmtK(r.high)}`
-  return `${fmtK(r.low).replace(/K$/, '')} – ${fmtK(r.high)}`
+/** Left-to-right marks: keep a number run in reading order inside Arabic text. */
+export const ltr = (s: string) => `\u200E${s}\u200E`
+
+/** 41000–48000 → "41K – 48K", LTR-isolated so Arabic layout can't flip the ends. */
+export function fmtKRange(r: { low: number; high: number }): string {
+  return ltr(`${fmtK(r.low)} – ${fmtK(r.high)}`)
 }
 
 /** "Used saves X%" against the new price; null when it would be meaningless. */

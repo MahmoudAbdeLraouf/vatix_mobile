@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PriceRangeBar, SavePill } from '@/components/model-price/PriceRangeBar'
 import { PriceFeedback } from '@/components/model-price/PriceFeedback'
-import { fmtKRange, fmtPrice, savePct } from '@/components/model-price/format'
+import { fmtKRange, fmtPrice, ltr, savePct } from '@/components/model-price/format'
 import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
 
 const CHART_W = 320
@@ -110,24 +110,28 @@ export default function ModelPriceScreen() {
         )}
 
         {/* New */}
-        <View style={[s.card, s.cardNew]}>
+        {m.newPrice ? (
+        <View style={s.card}>
+          <View style={[s.strip, s.stripNew]} />
           <View style={[s.cardHd, row]}>
             <Text style={[s.label, s.labelNew]}>● {ar ? 'جديد — أرخص سعر' : 'New — lowest price'}</Text>
-            {m.newPrice && m.changePct != null && m.changePct !== 0 ? (
+            {m.changePct != null && m.changePct !== 0 ? (
               <Text style={[s.change, m.changePct < 0 ? s.down : s.up]}>
-                {m.changePct < 0 ? '▼' : '▲'} {Math.abs(m.changePct)}%
+                {m.changePct < 0 ? '▼' : '▲'} {ltr(`${Math.abs(m.changePct)}%`)}
               </Text>
             ) : null}
           </View>
           <Text style={[s.big, dir]}>
-            {m.newPrice ? <>{fmtPrice(m.newPrice)} <Text style={s.unit}>{egp}</Text></> : '—'}
+            {fmtPrice(m.newPrice)} <Text style={s.unit}>{egp}</Text>
           </Text>
           <Text style={[s.note, dir]}>{ar ? 'أقل سعر للجديد في مصر' : 'Lowest new price in Egypt'}</Text>
         </View>
+        ) : null}
 
         {/* Used */}
         {used && (
-          <View style={[s.card, s.cardUsed]}>
+          <View style={s.card}>
+            <View style={[s.strip, s.stripUsed]} />
             <View style={[s.cardHd, row]}>
               <Text style={[s.label, s.labelUsed]}>● {ar ? 'مستعمل — في السوق' : 'Used — on the market'}</Text>
               {pct != null && <SavePill pct={pct} ar={ar} />}
@@ -135,21 +139,21 @@ export default function ModelPriceScreen() {
             <Text style={[s.big, s.bigUsed, dir]}>
               {fmtKRange(used)} <Text style={s.unit}>{egp}</Text>
             </Text>
-            <Text style={[s.note, dir]}>{ar ? 'المتوسط' : 'Average'} {fmtPrice(used.avg)}</Text>
+            <Text style={[s.note, dir]}>{ar ? 'المتوسط' : 'Average'} {ltr(`${fmtPrice(used.avg)} ${egp}`)}</Text>
           </View>
         )}
 
-        {/* New or used? */}
-        {used && (
+        {/* New or used? — only meaningful with a new price */}
+        {used && m.newPrice ? (
           <View style={s.card}>
             <Text style={[s.h2, dir]}>{ar ? 'جديد ولا مستعمل؟' : 'New or used?'}</Text>
             <View style={[s.cmp, row]}>
               <Text style={s.cmpK}>{ar ? 'جديد' : 'New'}</Text>
-              <Text style={s.cmpV}>{m.newPrice ? `${fmtPrice(m.newPrice)} ${egp}` : '—'}</Text>
+              <Text style={s.cmpV}>{ltr(`${fmtPrice(m.newPrice)} ${egp}`)}</Text>
             </View>
             <View style={[s.cmp, row]}>
               <Text style={[s.cmpK, s.labelUsed]}>{ar ? 'مستعمل' : 'Used'}</Text>
-              <Text style={[s.cmpV, s.labelUsed]}>{fmtPrice(used.avg)} {egp}</Text>
+              <Text style={[s.cmpV, s.labelUsed]}>{ltr(`${fmtPrice(used.avg)} ${egp}`)}</Text>
             </View>
             {saving ? (
               <View style={s.saveBox}>
@@ -159,7 +163,7 @@ export default function ModelPriceScreen() {
               </View>
             ) : null}
           </View>
-        )}
+        ) : null}
 
         {/* 90-day trend */}
         {m.history.length >= 2 && (
@@ -231,7 +235,7 @@ function TrendChart({ history, color }: { history: { day: string; avg: number }[
 const makeStyles = (colors: ThemeColors, dark = false) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl },
+  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl * 2 },
   rowAr: { direction: 'ltr', flexDirection: 'row-reverse' },
   flex: { flex: 1 },
   hero: { backgroundColor: colors.hero, borderRadius: radius.xl, padding: spacing.lg },
@@ -241,8 +245,13 @@ const makeStyles = (colors: ThemeColors, dark = false) => StyleSheet.create({
     backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.md, gap: spacing.xs,
     ...(dark ? { borderWidth: 1, borderColor: colors.border } : shadow.ss),
   },
-  cardNew: { borderTopWidth: 4, borderTopColor: colors.dk },
-  cardUsed: { borderTopWidth: 4, borderTopColor: colors.y },
+  // Inner strip instead of borderTop, which pokes out past the rounded corners.
+  strip: {
+    position: 'absolute', top: 0, left: 0, right: 0, height: 4,
+    borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg,
+  },
+  stripNew: { backgroundColor: colors.dk },
+  stripUsed: { backgroundColor: colors.y },
   cardHd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   label: { fontFamily: fonts.black, fontSize: 12.5 },
   labelNew: { color: colors.heading },

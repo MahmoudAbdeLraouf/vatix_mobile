@@ -2,7 +2,7 @@ import { View, Text, StyleSheet } from 'react-native'
 import type { UsedPriceRange } from '@/lib/api'
 import { fonts, lightColors, darkColors, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
-import { fmtK, fmtPrice } from './format'
+import { fmtK, fmtPrice, ltr } from './format'
 
 const TICK_W = 64
 const ME_W = 110
@@ -87,13 +87,13 @@ export function SavePill({ pct, ar, long = false }: { pct: number; ar: boolean; 
   const label = long ? (ar ? 'المستعمل أوفر' : 'Used saves') : (ar ? 'أوفر' : 'Save')
   return (
     <View style={s.save}>
-      <Text style={s.saveText}>{label} {pct}%</Text>
+      <Text style={s.saveText}>{label} {ltr(`${pct}%`)}</Text>
     </View>
   )
 }
 
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
-  wrap: { height: 64, marginTop: 8, direction: 'ltr' },
+  wrap: { height: 72, marginTop: 8, direction: 'ltr' },
   track: { position: 'absolute', top: 18, left: 0, right: 0, height: 8, borderRadius: 4, backgroundColor: colors.border },
   used: { position: 'absolute', top: 18, height: 8, borderRadius: 4, backgroundColor: colors.y },
   mid: { position: 'absolute', top: 13, width: 3, height: 18, marginHorizontal: -1.5, borderRadius: 2, backgroundColor: colors.heading },

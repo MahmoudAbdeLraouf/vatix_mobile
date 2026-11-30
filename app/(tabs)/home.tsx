@@ -49,7 +49,7 @@ import {
   shouldShowRateApp,
 } from '@/lib/rate-app-engagement'
 import { getBrandIcon } from '@/lib/brand-icons'
-import { fmtK } from '@/components/model-price/format'
+import { fmtKRange } from '@/components/model-price/format'
 import { getCategoryIcon, type IoniconName as SharedIoniconName } from '@/lib/category-icons'
 import { IS_IOS } from '@/lib/platform'
 import { ProductCard } from '@/components/ProductCard'
@@ -829,7 +829,7 @@ export default function HomeScreen() {
               : 'Before you buy or sell, check the guide price for phones, laptops and more — worked out from real Vatix listings, next to the new price.'}
           </Text>
           {guidePhones.length > 0 && (
-            <ScrollView horizontal contentContainerStyle={styles.pgCards} showsHorizontalScrollIndicator={false}>
+            <ScrollView horizontal style={styles.pgScroll} contentContainerStyle={styles.pgCards} showsHorizontalScrollIndicator={false}>
               {guidePhones.map(m => (
                 <TouchableOpacity
                   key={m.modelId}
@@ -839,7 +839,7 @@ export default function HomeScreen() {
                 >
                   {m.brand ? <Text style={styles.pgCardBrand} numberOfLines={1}>{m.brand}</Text> : null}
                   <Text style={styles.pgCardName} numberOfLines={2}>{m.name}</Text>
-                  <Text style={styles.pgCardRange}>{fmtK(m.used!.low)} – {fmtK(m.used!.high)}</Text>
+                  <Text style={styles.pgCardRange}>{fmtKRange(m.used!)}</Text>
                   <Text style={styles.pgCardSub}>{locale === 'ar' ? 'مستعمل · ج.م' : 'Used · EGP'}</Text>
                 </TouchableOpacity>
               ))}
@@ -1230,7 +1230,9 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
   pgTagText: { fontFamily: fonts.bold, fontSize: 11.5, color: colors.y },
   pgTitle: { fontFamily: fonts.black, fontSize: 19, lineHeight: 30, color: lightColors.card },
   pgText: { fontFamily: fonts.semiBold, fontSize: 13, lineHeight: 21, color: '#DEE2E8' },
-  pgCards: { gap: spacing.sm, paddingVertical: 4 },
+  // Bleed the carousel to the band edges so cards don't get cut at the padding.
+  pgScroll: { marginHorizontal: -spacing.lg },
+  pgCards: { gap: spacing.sm, paddingVertical: 4, paddingHorizontal: spacing.lg },
   pgCard: {
     width: 140,
     padding: 12,
