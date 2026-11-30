@@ -16,6 +16,8 @@ export interface AssistantStatus {
   enabled: boolean
   fab: boolean
   search: boolean
+  /** "How much is X?" answered from the model price guide. */
+  price: boolean
   support: boolean
   suggestions: boolean
   complaints: boolean
@@ -88,7 +90,7 @@ export interface MyTicketDetail extends Omit<MyTicket, 'hasNewReply'> {
 }
 
 const OFF: AssistantStatus = {
-  enabled: false, fab: false, search: false, support: false, suggestions: false, complaints: false,
+  enabled: false, fab: false, search: false, price: false, support: false, suggestions: false, complaints: false,
   supportHours: { from: 10, to: 22, timezone: 'Africa/Cairo', open: false },
   categories: { complaint: [], suggestion: [], support: [] },
 }
@@ -184,14 +186,62 @@ export async function searchGeeko(text: string, entry?: string): Promise<SearchR
   }
 }
 
+export interface PriceAnswerPrice {
+  modelId: number
+  name: string
+  brand: string | null
+  used: { low: number; high: number; avg: number } | null
+  variants: { storage: string; low: number; high: number; avg: number }[]
+  newPrice: number | null
+  changePct: number | null
+}
+
+export interface PriceAnswer {
+  answer: string
+  price: PriceAnswerPrice | null
+  /** The storage variant the answer used, when the question named one. */
+  storage: string | null
+  /** Close models when the question was ambiguous; tapping one re-asks with its modelId. */
+  candidates: { modelId: number; name: string }[]
+}
+
+export interface PriceInput {
+  text: string
+  modelId?: number
+  storage?: string
+  locale?: 'ar' | 'en'
+  entry?: string
+}
+
+/** Device price from the model price guide; null on failure. Guests allowed. */
+export async function askPrice(input: PriceInput): Promise<PriceAnswer | null> {
+  try {
+    const token = await getToken()
+    const res = await fetch(`${BASE}/assistant/price`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Client-Platform': Platform.OS,
+        ...(await visitorIdHeader()),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(input),
+    })
+    if (!res.ok) return null
+    return (await res.json()) as PriceAnswer
+  } catch {
+    return null
+  }
+}
+
 export function createTicket(input: CreateTicketInput): Promise<{ id: number; kind: TicketKind; status: TicketStatus }> {
   return post('/assistant/tickets', input)
 }
 
 export type AssistantEvent =
   | { event: 'open'; entry?: string; contextPath?: string }
-  | { event: 'choose'; kind: TicketKind | 'search'; entry?: string; contextPath?: string }
-  | { event: 'answered' | 'resolved'; kind?: TicketKind | 'search'; entry?: string; contextPath?: string }
+  | { event: 'choose'; kind: TicketKind | 'search' | 'price'; entry?: string; contextPath?: string }
+  | { event: 'answered' | 'resolved'; kind?: TicketKind | 'search' | 'price'; entry?: string; contextPath?: string }
 
 /** Fire-and-forget usage event (hub opened / choice tapped); never throws. */
 export function trackAssistantEvent(e: AssistantEvent): void {

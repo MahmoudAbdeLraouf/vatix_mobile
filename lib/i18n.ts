@@ -925,6 +925,17 @@ export interface Translations {
     doneAgain: string
     errorGeneric: string
     searchPh: string
+    priceTitle: string
+    priceBody: string
+    pricePh: string
+    priceAsk: string
+    priceAgain: string
+    priceCandidates: string
+    priceGuideLink: string
+    priceLabel: string
+    priceAvg: string
+    priceUsed: string
+    priceNew: string
     searchBtn: string
     searching: string
     seeAll: string
@@ -2617,6 +2628,17 @@ export const translations: Record<Locale, Translations> = {
       doneTicket: 'رقم طلبك #{id}. هنرد عليك هنا وفي الإشعارات.', doneAgain: 'عندي حاجة تانية',
       errorGeneric: 'حصلت مشكلة، جرّب تاني.',
       searchPh: 'مثلاً: آيفون 13 برو أقل من 25 ألف',
+      priceTitle: '🏷️ اسأل عن سعر',
+      priceBody: 'قولي الجهاز وأنا أقولك سعره الاسترشادي.',
+      pricePh: 'مثلاً: آيفون 13 برو 256',
+      priceAsk: 'اعرف السعر',
+      priceAgain: 'اسأل عن جهاز تاني',
+      priceCandidates: 'تقصد أنهي واحد؟',
+      priceGuideLink: 'شوف دليل الأسعار',
+      priceLabel: 'سعر استرشادي',
+      priceAvg: 'المتوسط',
+      priceUsed: 'مستعمل',
+      priceNew: 'جديد',
       searchBtn: 'دوّر',
       searching: 'بدوّر…',
       seeAll: 'شوف كل النتايج',
@@ -4173,6 +4195,17 @@ export const translations: Record<Locale, Translations> = {
       doneTicket: 'Your ticket is #{id}. We will reply here and in your notifications.', doneAgain: 'Something else',
       errorGeneric: 'Something went wrong, try again.',
       searchPh: 'e.g. iPhone 13 Pro under 25k',
+      priceTitle: '🏷️ Ask for a price',
+      priceBody: "Tell me the device and I'll tell you its guide price.",
+      pricePh: 'e.g. iPhone 13 Pro 256',
+      priceAsk: 'Get the price',
+      priceAgain: 'Ask about another device',
+      priceCandidates: 'Which one do you mean?',
+      priceGuideLink: 'See the price guide',
+      priceLabel: 'Guide price',
+      priceAvg: 'Avg',
+      priceUsed: 'Used',
+      priceNew: 'New',
       searchBtn: 'Search',
       searching: 'Searching…',
       seeAll: 'See all results',

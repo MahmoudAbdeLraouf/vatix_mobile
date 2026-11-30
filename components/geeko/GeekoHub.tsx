@@ -12,6 +12,7 @@ import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColo
 import {
   SELLER_COMPLAINT_CATEGORIES,
   askGeeko,
+  askPrice,
   createTicket,
   getFollowup,
   getSupportUnreadCount,
@@ -20,14 +21,18 @@ import {
   trackAssistantEvent,
   useAssistantStatus,
   type ChatTurn,
+  type PriceAnswer,
   type RequestDraftInput,
   type RequestDraftResult,
   type SellerLookup,
   type TicketKind,
 } from '@/lib/assistant'
 import { createBroRequest } from '@/lib/bro'
+import { modelPriceHref } from '@/lib/api'
+import { fmtKRange } from '@/components/model-price/format'
+import { NewPriceLine } from '@/components/model-price/PriceRangeBar'
 
-type Step = 'menu' | 'category' | 'seller' | 'text' | 'aiAnswer' | 'followup' | 'confirm' | 'done' | 'search'
+type Step = 'menu' | 'category' | 'seller' | 'text' | 'aiAnswer' | 'followup' | 'confirm' | 'done' | 'search' | 'price'
 type IconName = React.ComponentProps<typeof Ionicons>['name']
 
 interface GeekoHubProps {
@@ -70,8 +75,9 @@ function TypingDots({ color, label }: { color: string; label: string }) {
 const fill = (s: string, vars: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''))
 
-const ICONS: Record<TicketKind | 'search', IconName> = {
+const ICONS: Record<TicketKind | 'search' | 'price', IconName> = {
   search: 'search',
+  price: 'pricetag-outline',
   support: 'help-buoy-outline',
   complaint: 'alert-circle-outline',
   suggestion: 'bulb-outline',
@@ -109,6 +115,9 @@ export function GeekoHub({ initialKind, productId, from, entry, onChatGrow }: Ge
   // Seller complaints opened outside a product page: the pasted link and the seller it resolved to.
   const [sellerLink, setSellerLink] = useState('')
   const [seller, setSeller] = useState<SellerLookup | null>(null)
+  // Price question: the typed device and Geeko's answer from the price guide.
+  const [priceText, setPriceText] = useState('')
+  const [priceRes, setPriceRes] = useState<PriceAnswer | null>(null)
 
   const enabledFor = (k: TicketKind) =>
     !!status && (k === 'complaint' ? status.complaints : k === 'support' ? status.support : status.suggestions)
@@ -154,6 +163,7 @@ export function GeekoHub({ initialKind, productId, from, entry, onChatGrow }: Ge
     setChat([]); setReply('')
     setReq(null); setReqAnswer(''); setReqDone(null)
     setSellerLink(''); setSeller(null)
+    setPriceText(''); setPriceRes(null)
   }
 
   /** Seller complaints need to know who the seller is — from the product page, else a pasted link. */
@@ -241,6 +251,26 @@ export function GeekoHub({ initialKind, productId, from, entry, onChatGrow }: Ge
     reset(); setStep('search'); startRequest()
   }
 
+  function openPrice() {
+    trackAssistantEvent({ event: 'choose', kind: 'price', entry, contextPath: from })
+    reset(); setStep('price')
+  }
+
+  /** Ask the price guide; a candidate chip passes its modelId (and name when the box is empty). */
+  async function askPriceFor(modelId?: number, name?: string) {
+    let q = priceText.trim()
+    if (q.length < 2 && name) q = name
+    if (q.length < 2) return
+    setError(''); setBusy(true)
+    const r = await askPrice({
+      text: q.slice(0, 200), ...(modelId ? { modelId } : {}), locale, ...(entry ? { entry } : {}),
+    })
+    setBusy(false)
+    if (!r) { setError(a.errorGeneric); return }
+    setPriceRes(r)
+    trackAssistantEvent({ event: 'answered', kind: 'price', entry, contextPath: from })
+  }
+
   async function draftTurn(input: Omit<RequestDraftInput, 'locale'>) {
     setError(''); setBusy(true)
     try {
@@ -305,8 +335,9 @@ export function GeekoHub({ initialKind, productId, from, entry, onChatGrow }: Ge
   const needsLogin = kind !== null && kind !== 'suggestion' && ready && !loggedIn
   const catLabel = (c: string) => a.cat[c] ?? c
 
-  const choices: { k: TicketKind | 'search'; title: string; body: string; on: boolean }[] = [
+  const choices: { k: TicketKind | 'search' | 'price'; title: string; body: string; on: boolean }[] = [
     { k: 'search', title: a.searchTitle, body: a.searchBody, on: status.search && broEnabled },
+    { k: 'price', title: a.priceTitle, body: a.priceBody, on: status.price },
     { k: 'support', title: a.supportTitle, body: a.supportBody, on: status.support },
     { k: 'complaint', title: a.complaintTitle, body: a.complaintBody, on: status.complaints },
     { k: 'suggestion', title: a.suggestionTitle, body: a.suggestionBody, on: status.suggestions },
@@ -327,7 +358,7 @@ export function GeekoHub({ initialKind, productId, from, entry, onChatGrow }: Ge
           {choices.filter(c => c.on).map(c => (
             <Pressable
               key={c.k}
-              onPress={() => (c.k === 'search' ? openSearch() : choose(c.k))}
+              onPress={() => (c.k === 'search' ? openSearch() : c.k === 'price' ? openPrice() : choose(c.k))}
               style={({ pressed }) => [styles.choice, pressed && styles.pressed]}
             >
               <View style={styles.choiceIcon}>
@@ -664,6 +695,77 @@ export function GeekoHub({ initialKind, productId, from, entry, onChatGrow }: Ge
               <Button label={a.back} variant="ghost" disabled={busy} onPress={reset} />
             </>
           )}
+          {error ? <Text style={[styles.error, dir]}>{error}</Text> : null}
+        </View>
+      )}
+
+      {step === 'price' && (
+        <View style={styles.card}>
+          <Text style={[styles.kind, dir]}>{a.priceTitle}</Text>
+          <View style={styles.bot}>
+            <BroAvatar size={28} />
+            <Text style={[styles.bubble, dir]}>{priceRes?.answer ?? a.priceBody}</Text>
+          </View>
+          {priceRes?.price ? (() => {
+            const p = priceRes.price
+            const v = priceRes.storage ? p.variants.find(x => x.storage === priceRes.storage) : undefined
+            const range = v ?? p.used
+            const cur = locale === 'ar' ? 'ج' : 'EGP'
+            return (
+              <View style={styles.summary}>
+                <Text style={[styles.muted, dir]}>{a.priceLabel}</Text>
+                <Text style={[styles.body, styles.bold, dir]}>{p.name}{v ? ` · ${v.storage}` : ''}</Text>
+                {range ? (
+                  <>
+                    <Text style={[styles.body, dir]}>
+                      <Text style={styles.bold}>{a.priceUsed}: </Text>{fmtKRange(range)} {cur}
+                    </Text>
+                    <Text style={[styles.body, dir]}>
+                      <Text style={styles.bold}>{a.priceAvg}: </Text>{money(range.avg)}
+                    </Text>
+                  </>
+                ) : null}
+                <NewPriceLine newPrice={p.newPrice} ar={locale === 'ar'} />
+                <Pressable onPress={() => router.push(modelPriceHref({ modelId: p.modelId }) as never)}>
+                  <Text style={[styles.link, dir]}>{a.priceGuideLink}</Text>
+                </Pressable>
+              </View>
+            )
+          })() : null}
+          {priceRes && priceRes.candidates.length > 0 && (
+            <>
+              <Text style={[styles.muted, dir]}>{a.priceCandidates}</Text>
+              <View style={styles.chips}>
+                {priceRes.candidates.map(c => (
+                  <Pressable
+                    key={c.modelId}
+                    disabled={busy}
+                    onPress={() => { setPriceText(c.name); askPriceFor(c.modelId, c.name) }}
+                    style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.chipText}>{c.name}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+          <TextInput
+            style={[styles.input, dir]}
+            maxLength={200}
+            placeholder={a.pricePh}
+            placeholderTextColor={colors.subtle}
+            value={priceText}
+            onChangeText={setPriceText}
+            onSubmitEditing={() => askPriceFor()}
+            returnKeyType="send"
+          />
+          <Button
+            label={busy ? a.thinking : priceRes ? a.priceAgain : a.priceAsk}
+            loading={busy}
+            disabled={priceText.trim().length < 2}
+            onPress={() => askPriceFor()}
+          />
+          <Button label={a.back} variant="ghost" disabled={busy} onPress={reset} />
           {error ? <Text style={[styles.error, dir]}>{error}</Text> : null}
         </View>
       )}
