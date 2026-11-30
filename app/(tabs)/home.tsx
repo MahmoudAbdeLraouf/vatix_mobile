@@ -32,9 +32,12 @@ import {
   getBrands,
   getProducts,
   getRateAppEnabled,
+  getModelPrices,
   getStores,
   imgUrl,
   localeName,
+  modelPriceHref,
+  type ModelPrice,
   Product,
   Store,
 } from '@/lib/api'
@@ -46,6 +49,7 @@ import {
   shouldShowRateApp,
 } from '@/lib/rate-app-engagement'
 import { getBrandIcon } from '@/lib/brand-icons'
+import { fmtK } from '@/components/model-price/format'
 import { getCategoryIcon, type IoniconName as SharedIoniconName } from '@/lib/category-icons'
 import { IS_IOS } from '@/lib/platform'
 import { ProductCard } from '@/components/ProductCard'
@@ -569,6 +573,7 @@ export default function HomeScreen() {
   const styles = themedStyles[mode]
 
   const [requests, setRequests] = useState<BroBoardItem[]>([])
+  const [guidePhones, setGuidePhones] = useState<ModelPrice[]>([])
   const [allStores, setAllStores] = useState<Store[]>([])
   const [crowned, setCrowned] = useState<CrownedStore[]>([])
   const [categories, setCategories] = useState<CategoryItem[]>([])
@@ -596,6 +601,16 @@ export default function HomeScreen() {
     )
     return () => { alive = false }
   }, [broEnabled, authLoading, user?.id])
+
+  // Price-guide teaser cards: phones (category 1) with a used range and a Latin model name.
+  useEffect(() => {
+    let alive = true
+    getModelPrices({ categoryId: 1 }, locale)
+      .then(list => list.items.filter(i => i.used && /[a-z]/i.test(i.name)).slice(0, 4))
+      .catch(() => [] as ModelPrice[])
+      .then(items => { if (alive) setGuidePhones(items) })
+    return () => { alive = false }
+  }, [locale])
 
   const makeOffer = useCallback(
     (item: BroBoardItem) => {
@@ -799,6 +814,43 @@ export default function HomeScreen() {
           </Section>
         )}
 
+        {/* Price guide teaser */}
+        <View style={styles.pgBand}>
+          <View style={styles.pgTag}>
+            <Ionicons name="pricetag" size={12} color={colors.yd} />
+            <Text style={styles.pgTagText}>{locale === 'ar' ? 'جديد على Vatix' : 'New on Vatix'}</Text>
+          </View>
+          <Text style={styles.pgTitle}>
+            {locale === 'ar' ? 'دليل الأسعار: اعرف سعر جهازك المستعمل' : 'Price guide: know what your used device is worth'}
+          </Text>
+          <Text style={styles.pgText}>
+            {locale === 'ar'
+              ? 'قبل ما تشتري أو تبيع، شوف السعر الاسترشادي للموبايلات واللابتوبات وغيرها — محسوب من الإعلانات الحقيقية على Vatix، ومعاه سعر الجديد.'
+              : 'Before you buy or sell, check the guide price for phones, laptops and more — worked out from real Vatix listings, next to the new price.'}
+          </Text>
+          {guidePhones.length > 0 && (
+            <ScrollView horizontal contentContainerStyle={styles.pgCards} showsHorizontalScrollIndicator={false}>
+              {guidePhones.map(m => (
+                <TouchableOpacity
+                  key={m.modelId}
+                  style={styles.pgCard}
+                  activeOpacity={0.7}
+                  onPress={() => router.push(modelPriceHref(m) as never)}
+                >
+                  {m.brand ? <Text style={styles.pgCardBrand} numberOfLines={1}>{m.brand}</Text> : null}
+                  <Text style={styles.pgCardName} numberOfLines={2}>{m.name}</Text>
+                  <Text style={styles.pgCardRange}>{fmtK(m.used!.low)} – {fmtK(m.used!.high)}</Text>
+                  <Text style={styles.pgCardSub}>{locale === 'ar' ? 'مستعمل · ج.م' : 'Used · EGP'}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
+          <TouchableOpacity style={styles.pgCta} activeOpacity={0.8} onPress={() => router.push('/prices' as never)}>
+            <Text style={styles.pgCtaText}>{locale === 'ar' ? 'افتح دليل الأسعار' : 'Open the price guide'}</Text>
+            <Ionicons name={isRtl ? 'chevron-back' : 'chevron-forward'} size={16} color={lightColors.dk} />
+          </TouchableOpacity>
+        </View>
+
         {/* Featured Products */}
         {featuredProducts.length > 0 && (
           <Section
@@ -832,6 +884,9 @@ export default function HomeScreen() {
       t,
       categories,
       requests,
+      guidePhones,
+      locale,
+      isRtl,
       makeOffer,
       featuredProducts,
       latestProducts.length,
@@ -1154,6 +1209,53 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
   storeCardWide: {
     width: 150,
   },
+  pgBand: {
+    marginTop: 28,
+    marginHorizontal: spacing.lg,
+    padding: spacing.lg,
+    borderRadius: radius.xl,
+    backgroundColor: colors.hero,
+    gap: spacing.sm,
+  },
+  pgTag: {
+    flexDirection: 'row',
+    alignSelf: 'flex-start',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+    backgroundColor: 'rgba(245,184,0,0.16)',
+  },
+  pgTagText: { fontFamily: fonts.bold, fontSize: 11.5, color: colors.y },
+  pgTitle: { fontFamily: fonts.black, fontSize: 19, lineHeight: 30, color: lightColors.card },
+  pgText: { fontFamily: fonts.semiBold, fontSize: 13, lineHeight: 21, color: '#DEE2E8' },
+  pgCards: { gap: spacing.sm, paddingVertical: 4 },
+  pgCard: {
+    width: 140,
+    padding: 12,
+    borderRadius: radius.lg,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+    gap: 2,
+  },
+  pgCardBrand: { fontFamily: fonts.semiBold, fontSize: 11, color: '#AEB6C4' },
+  pgCardName: { fontFamily: fonts.black, fontSize: 13.5, color: lightColors.card },
+  pgCardRange: { fontFamily: fonts.black, fontSize: 15, color: colors.y, writingDirection: 'ltr', marginTop: 4 },
+  pgCardSub: { fontFamily: fonts.semiBold, fontSize: 11, color: '#AEB6C4' },
+  pgCta: {
+    flexDirection: 'row',
+    alignSelf: 'flex-start',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: radius.md,
+    backgroundColor: colors.y,
+  },
+  pgCtaText: { fontFamily: fonts.black, fontSize: 13.5, color: lightColors.dk },
   requestCardWrap: {
     width: Math.round(SCREEN_W * 0.78),
   },

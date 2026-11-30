@@ -283,6 +283,7 @@ export default function MoreScreen() {
           </View>
 
           <Section title={t.settings} dirStyle={dirStyle}>
+            <MoreRow {...rowProps} icon="pricetags-outline" label={ar ? 'دليل الأسعار' : 'Price guide'} onPress={() => router.push('/prices' as never)} />
             <MoreRow
               {...rowProps}
               icon="settings-outline"
@@ -534,7 +535,8 @@ export default function MoreScreen() {
         {/* Following */}
         <Section title={ar ? 'المتابعة' : 'Following'} dirStyle={dirStyle}>
           <MoreRow {...rowProps} icon="heart-outline" label={t.favorites} onPress={() => router.push('/dashboard/favorites')} />
-          <MoreRow {...rowProps} icon="people-outline" label={t.following} onPress={() => router.push('/dashboard/following')} last />
+          <MoreRow {...rowProps} icon="people-outline" label={t.following} onPress={() => router.push('/dashboard/following')} />
+          <MoreRow {...rowProps} icon="pricetags-outline" label={ar ? 'دليل الأسعار' : 'Price guide'} onPress={() => router.push('/prices' as never)} last />
         </Section>
 
         {/* Payments */}

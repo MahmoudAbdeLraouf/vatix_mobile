@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 import { authFetch, authPost, getToken, isLoggedIn } from './auth'
 import { visitorIdHeader } from './visitor-id'
-import type { Product } from './api'
+import type { ModelPrice, Product } from './api'
 
 const BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3005'
 
@@ -165,6 +165,8 @@ export interface SearchResult {
   reply: string
   items: Product[]
   total: number
+  /** Used/new price for the matched model; null when unmatched or no range */
+  modelPrice?: ModelPrice | null
 }
 
 /** Free-text device search over live listings; null on failure. */

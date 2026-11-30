@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { EMPTY_PICK, ModelPick, ProductModelPicker, isPickComplete, pickToBody, suggestedTitle } from '@/components/ProductModelPicker'
 import { CapReachedChoice } from '@/components/CapReachedChoice'
+import { PriceHintCard } from '@/components/model-price/PriceHintCard'
 import { UpgradeModal } from '@/components/UpgradeModal'
 import { useLocale } from '@/contexts/locale'
 import {
@@ -458,6 +459,14 @@ export default function AddProductScreen() {
                 />
               </View>
             </View>
+            {!!pick.modelId && !pick.notListed && (
+              <PriceHintCard
+                modelId={Number(pick.modelId)}
+                modelName={pick.modelName}
+                price={price}
+                onUsePrice={setPrice}
+              />
+            )}
           </View>
 
           {/* Condition */}

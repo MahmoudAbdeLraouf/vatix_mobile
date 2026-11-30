@@ -1,7 +1,7 @@
 import { Platform } from 'react-native'
 import type { PublicSalesRecord, SalesCounts, SaleVerificationStatus } from '@/lib/salesRecord'
 import * as Sentry from '@sentry/react-native'
-import { AUTH_ERR, normalizeUserType } from '@/lib/auth'
+import { AUTH_ERR, getToken, normalizeUserType } from '@/lib/auth'
 import { getOrCreateVisitorId, visitorIdHeader } from '@/lib/visitor-id'
 import type { BroMessageMeta } from '@/lib/bro'
 import type { QuickReply } from '@/lib/chat/types'
@@ -1087,4 +1087,96 @@ export interface SiteStats {
 
 export function getSiteStats(): Promise<SiteStats> {
   return cachedFetch('/site-stats', () => apiFetch('/site-stats'))
+}
+
+// ── Model price guide ─────────────────────────────────────────────────────────
+
+export interface UsedPriceRange { low: number; high: number; avg: number }
+
+export interface ModelPrice {
+  modelId: number
+  name: string
+  brand: string | null
+  /** null = not enough used listings for a range */
+  used: UsedPriceRange | null
+  /** null = no fresh new-device price */
+  newPrice: number | null
+  changePct: number | null
+  history: { day: string; avg: number }[]
+  /** Per-storage used ranges ("256GB"), only where there's enough data */
+  variants?: ({ storage: string } & UsedPriceRange)[]
+}
+
+export interface ModelPriceList {
+  items: ModelPrice[]
+  total: number
+  page: number
+  limit: number
+}
+
+export function getModelPrices(
+  q: { categoryId?: number; page?: number },
+  locale: Locale,
+): Promise<ModelPriceList> {
+  const qs = new URLSearchParams()
+  if (q.categoryId) qs.set('categoryId', String(q.categoryId))
+  if (q.page && q.page > 1) qs.set('page', String(q.page))
+  const tail = qs.toString()
+  return apiFetch<ModelPriceList>(`/model-prices${tail ? `?${tail}` : ''}`, {
+    headers: { 'Accept-Language': locale },
+  })
+}
+
+export interface PriceFeedbackBody {
+  kind: 'used' | 'new'
+  low: number
+  high?: number
+  link?: string
+  note?: string
+  storage?: string
+  shownLow?: number
+  shownHigh?: number
+  shownNew?: number
+}
+
+/** "This price looks wrong" — guests allowed; the token is attached when there is one. */
+export async function sendModelPriceFeedback(modelId: number, body: PriceFeedbackBody): Promise<void> {
+  const token = await getToken()
+  await apiFetch<unknown>(`/model-prices/${modelId}/feedback`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    body: JSON.stringify(body),
+  })
+}
+
+export function searchProductModels(q: string): Promise<ProductModel[]> {
+  return apiFetch<ProductModel[]>(`/product-models?q=${encodeURIComponent(q)}&limit=8`)
+}
+
+export type PriceVerdict = 'low' | 'ok' | 'high'
+
+export interface ModelPriceHint {
+  used: UsedPriceRange | null
+  newPrice: number | null
+  verdict: PriceVerdict | null
+}
+
+export function getModelPrice(modelId: number, locale: Locale): Promise<ModelPrice> {
+  return apiFetch<ModelPrice>(`/model-prices/${modelId}`, { headers: { 'Accept-Language': locale } })
+}
+
+export function getModelPriceHint(
+  modelId: number,
+  price: number | null,
+  locale: Locale,
+): Promise<ModelPriceHint> {
+  const qs = price != null && price > 0 ? `?price=${price}` : ''
+  return apiFetch<ModelPriceHint>(`/model-prices/${modelId}/hint${qs}`, {
+    headers: { 'Accept-Language': locale },
+  })
+}
+
+/** `/prices/7` — the screen parses the leading id, so a slug suffix is optional. */
+export function modelPriceHref(m: { modelId: number }): string {
+  return `/prices/${m.modelId}`
 }

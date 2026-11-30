@@ -48,6 +48,8 @@ import { buildWaLink } from '@/lib/whatsapp'
 import { StartChatButton } from '@/components/StartChatButton'
 import { StarRating } from '@/components/StarRating'
 import { RatingSection } from '@/components/RatingSection'
+import { ModelPriceCard } from '@/components/model-price/ModelPriceCard'
+import { listingStorage } from '@/components/model-price/listing-storage'
 import { VerifiedBadge, VerifiedSeal } from '@/components/VerifiedBadge'
 import { SalesRecordPill } from '@/components/SalesRecordPill'
 import { SalesRecordSheet } from '@/components/SalesRecordSheet'
@@ -789,6 +791,15 @@ export default function ProductDetailScreen() {
                 />
               </View>
             </View>
+
+            {/* Used market price for this model */}
+            {product.productModelId ? (
+              <ModelPriceCard
+                modelId={product.productModelId}
+                price={Number(product.price) || null}
+                storage={listingStorage(product.title, product.description)}
+              />
+            ) : null}
 
             {/* Ratings */}
             <View onLayout={measure('reviews')}>
