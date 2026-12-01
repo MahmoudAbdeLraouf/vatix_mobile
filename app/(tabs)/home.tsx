@@ -5,8 +5,6 @@ import {
   Dimensions,
   FlatList,
   Image,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
   ScrollView,
   StyleSheet,
   Text,
@@ -17,7 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg'
+import { SvgXml } from 'react-native-svg'
 import * as Sentry from '@sentry/react-native'
 import * as Application from 'expo-application'
 import Constants from 'expo-constants'
@@ -41,7 +39,7 @@ import {
   Product,
   Store,
 } from '@/lib/api'
-import { markActionSeen, type StoredUser } from '@/lib/auth'
+import { markActionSeen } from '@/lib/auth'
 import { getBroBoard, type BroBoardItem } from '@/lib/bro'
 import {
   markShown as markRateAppShown,
@@ -49,7 +47,8 @@ import {
   shouldShowRateApp,
 } from '@/lib/rate-app-engagement'
 import { getBrandIcon } from '@/lib/brand-icons'
-import { fmtKRange } from '@/components/model-price/format'
+import { fmtKRange, savePct } from '@/components/model-price/format'
+import { ServiceRail } from '@/components/home/ServiceRail'
 import { getCategoryIcon, type IoniconName as SharedIoniconName } from '@/lib/category-icons'
 import { IS_IOS } from '@/lib/platform'
 import { ProductCard } from '@/components/ProductCard'
@@ -65,401 +64,16 @@ import { ErrorState } from '@/components/ui/ErrorState'
 import { Logo } from '@/components/ui/Logo'
 import { colors, darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
-import { geekoXml, requestXml } from '@/assets/promo/art'
-import { slide2Xml } from '@/assets/onboarding/slide-2'
-import { slide3Xml } from '@/assets/onboarding/slide-3'
-import { useMyStoreApplication } from '@/hooks/useMyStoreApplication'
 
 const { width: SCREEN_W } = Dimensions.get('window')
 const GRID_GAP = 14
 const CARD_W = Math.floor((SCREEN_W - spacing.lg * 2 - GRID_GAP) / 2)
 const BRAND_W = Math.floor((SCREEN_W - spacing.lg * 2 - spacing.md * 2) / 3)
-const PROMO_W = SCREEN_W - spacing.lg * 2
 
 const APP_VERSION = Constants.expoConfig?.version ?? '—'
 const APP_BUILD = Application.nativeBuildVersion ?? '—'
 
 type IoniconName = SharedIoniconName
-
-// ─── Promo Carousel ───────────────────────────────────────────────────────────
-
-// 2:1 banner, clamped so small phones keep room for the text and big ones
-// don't push the categories off screen.
-const PROMO_H = Math.round(Math.min(Math.max(PROMO_W / 2, 160), 200))
-const PROMO_INTERVAL = PROMO_W + spacing.md
-const PROMO_AUTO_MS = 5000
-
-interface PromoTheme {
-  from: string
-  to: string
-  title: string
-  sub: string
-  btnBg: string
-  btnText: string
-  artMap: Record<string, string>
-}
-
-const PROMO_NAVY: PromoTheme = {
-  from: '#1A437E',
-  to: colors.dk,
-  title: colors.white,
-  sub: 'rgba(255,255,255,0.72)',
-  btnBg: colors.y,
-  btnText: colors.dk,
-  artMap: {
-    '#eaecf0': 'rgba(255,255,255,0.12)',
-    '#c9d1de': 'rgba(255,255,255,0.35)',
-    '#062b5b': colors.y,
-  },
-}
-
-const PROMO_GOLD: PromoTheme = {
-  from: '#FFD24D',
-  to: colors.y,
-  title: colors.dk,
-  sub: 'rgba(6,43,91,0.72)',
-  btnBg: colors.dk,
-  btnText: colors.white,
-  artMap: {
-    '#eaecf0': 'rgba(255,255,255,0.35)',
-    '#c9d1de': 'rgba(255,255,255,0.6)',
-  },
-}
-
-// Onboarding art is drawn in navy/grey; remap so it reads on the card colour.
-function recolorArt(xml: string, map: Record<string, string>) {
-  return Object.entries(map).reduce(
-    (out, [from, to]) => out.split(from).join(to).split(from.toUpperCase()).join(to),
-    xml,
-  )
-}
-
-type PromoId = 'geeko' | 'ask' | 'add' | 'open'
-
-interface PromoSlide {
-  id: PromoId
-  theme: PromoTheme
-  art: string
-  titleKey: 'promoGeekoTitle' | 'promoAskTitle' | 'promoAddTitle' | 'promoOpenTitle'
-  subKey: 'promoGeekoSubtitle' | 'promoAskSubtitle' | 'promoAddSubtitle' | 'promoOpenSubtitle'
-  btnKey: 'promoGeekoCta' | 'promoAskCta' | 'promoAddCta' | 'promoOpenCta'
-}
-
-// Same slides for every user type; only the tap destination differs.
-const PROMO_SLIDES: PromoSlide[] = [
-  {
-    id: 'geeko',
-    theme: PROMO_NAVY,
-    art: recolorArt(geekoXml, PROMO_NAVY.artMap),
-    titleKey: 'promoGeekoTitle',
-    subKey: 'promoGeekoSubtitle',
-    btnKey: 'promoGeekoCta',
-  },
-  {
-    id: 'ask',
-    theme: PROMO_GOLD,
-    art: recolorArt(requestXml(colors.dk, colors.white, colors.y), PROMO_GOLD.artMap),
-    titleKey: 'promoAskTitle',
-    subKey: 'promoAskSubtitle',
-    btnKey: 'promoAskCta',
-  },
-  {
-    id: 'add',
-    theme: PROMO_NAVY,
-    art: recolorArt(slide2Xml, PROMO_NAVY.artMap),
-    titleKey: 'promoAddTitle',
-    subKey: 'promoAddSubtitle',
-    btnKey: 'promoAddCta',
-  },
-  {
-    id: 'open',
-    theme: PROMO_GOLD,
-    art: recolorArt(slide3Xml, PROMO_GOLD.artMap),
-    titleKey: 'promoOpenTitle',
-    subKey: 'promoOpenSubtitle',
-    btnKey: 'promoOpenCta',
-  },
-]
-
-const BRO_SLIDES: PromoId[] = ['geeko', 'ask']
-
-function openPromo(id: PromoId, user: StoredUser | null) {
-  switch (id) {
-    case 'geeko':
-    case 'ask':
-      // /bro/new sends guests to login itself and keeps their draft.
-      router.push({
-        pathname: '/bro/new',
-        params: { source: 'home' },
-      } as never)
-      return
-    case 'add':
-      if (user) router.push('/products/add')
-      else
-        router.push({
-          pathname: '/(auth)/login',
-          params: { redirect: '/products/add' },
-        })
-      return
-    case 'open':
-      if (!user) router.push('/(auth)/register')
-      else if (user.isStore) router.push(`/store/${user.id}`)
-      else router.push({ pathname: '/dashboard/subscription', params: { upgrade: 'store' } } as never)
-      return
-  }
-}
-
-// ─── Sub-components ───────────────────────────────────────────────────────────
-
-function PromoCard({ item, onPress }: { item: PromoSlide; onPress: () => void }) {
-  const { t, isRtl } = useLocale()
-  const { isDark } = useTheme()
-  const { theme } = item
-  const gradientId = `promo-${item.id}`
-  // Navy slides sink into the dark page, so they get a deeper end stop and an outline.
-  const darkNavy = isDark && theme === PROMO_NAVY
-  return (
-    <TouchableOpacity
-      activeOpacity={0.88}
-      onPress={onPress}
-      style={[
-        promoStyles.card,
-        { width: PROMO_W, direction: isRtl ? 'rtl' : 'ltr', backgroundColor: theme.from },
-        darkNavy && promoStyles.darkOutline,
-      ]}
-    >
-      {/* Inner layer clips the rounded corners; the outer one keeps the shadow. */}
-      <View style={promoStyles.inner}>
-        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-          <Defs>
-            <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={theme.from} />
-              <Stop offset="1" stopColor={darkNavy ? '#0F2A55' : theme.to} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
-        </Svg>
-
-        {/* Padding lives on this row, not the clip layer, so the gradient spans the full card. */}
-        <View style={promoStyles.row}>
-          <View style={promoStyles.textCol}>
-            <Text style={[promoStyles.title, { color: theme.title }]} numberOfLines={1}>
-              {t[item.titleKey]}
-            </Text>
-            <Text style={[promoStyles.sub, { color: theme.sub }]} numberOfLines={2}>
-              {t[item.subKey]}
-            </Text>
-            <View style={[promoStyles.btn, { backgroundColor: theme.btnBg }]}>
-              <Text style={[promoStyles.btnText, { color: theme.btnText }]}>{t[item.btnKey]}</Text>
-              <Ionicons
-                name={isRtl ? 'arrow-back-outline' : 'arrow-forward-outline'}
-                size={13}
-                color={theme.btnText}
-              />
-            </View>
-          </View>
-
-          <SvgXml xml={item.art} width={136} height={136} />
-        </View>
-      </View>
-    </TouchableOpacity>
-  )
-}
-
-const promoStyles = StyleSheet.create({
-  card: {
-    height: PROMO_H,
-    borderRadius: radius.md,
-    elevation: 4,
-    shadowColor: colors.dk,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 10,
-  },
-  darkOutline: {
-    borderWidth: 1,
-    borderColor: darkColors.border,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  inner: {
-    flex: 1,
-    borderRadius: radius.md,
-    overflow: 'hidden',
-  },
-  row: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingStart: 20,
-    paddingEnd: 4,
-  },
-  textCol: {
-    flex: 1,
-    alignItems: 'flex-start',
-  },
-  title: {
-    fontFamily: fonts.black,
-    fontSize: 21,
-    lineHeight: 28,
-  },
-  sub: {
-    fontFamily: fonts.semiBold,
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 2,
-  },
-  btn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 14,
-    paddingVertical: 4,
-    paddingHorizontal: 12,
-    borderRadius: radius.full,
-  },
-  btnText: {
-    fontFamily: fonts.bold,
-    fontSize: 11,
-  },
-})
-
-// ScrollView + map instead of FlatList to avoid Android RTL ANR: horizontal
-// FlatList's batched item mount fires repeated onContentSizeChange, and each
-// one recurses through ReactHorizontalScrollView.adjustPositionForContentChangeRTL
-// → scrollTo → new layout → another content-size change. See Sentry
-// VATIX-MOBILE-33. The scroller itself is pinned LTR (cards restore their own
-// direction) so offsets map to slide indexes the same way on both platforms.
-function PromoCarousel() {
-  const { user } = useAuth()
-  const broEnabled = useBroEnabled()
-  // A client who already applied to become a store isn't pitched "open your store" again.
-  const { open: applied, loaded: appLoaded } = useMyStoreApplication()
-  const slides = useMemo(
-    () =>
-      PROMO_SLIDES.filter(
-        s => (broEnabled || !BRO_SLIDES.includes(s.id)) && !((applied || !appLoaded) && s.id === 'open'),
-      ),
-    [broEnabled, applied, appLoaded],
-  )
-
-  const scrollRef = useRef<ScrollView>(null)
-  const [active, setActive] = useState(0)
-  const activeRef = useRef(0)
-  const touchingRef = useRef(false)
-  const lastMoveRef = useRef(Date.now())
-
-  const setIndex = useCallback((i: number) => {
-    activeRef.current = i
-    setActive(i)
-  }, [])
-
-  // Slide list changes once Bro status resolves — start over from the first.
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ x: 0, animated: false })
-    setIndex(0)
-  }, [slides.length, setIndex])
-
-  // Auto-advance while the home tab is focused: moves on once a slide has been
-  // showing for PROMO_AUTO_MS, never while a finger is on the carousel. Polls
-  // each second so a swipe restarts the countdown instead of skipping a tick.
-  useFocusEffect(
-    useCallback(() => {
-      if (slides.length < 2) return
-      lastMoveRef.current = Date.now()
-      const timer = setInterval(() => {
-        if (touchingRef.current) return
-        if (Date.now() - lastMoveRef.current < PROMO_AUTO_MS) return
-        const next = (activeRef.current + 1) % slides.length
-        scrollRef.current?.scrollTo({
-          x: next * PROMO_INTERVAL,
-          animated: true,
-        })
-        setIndex(next)
-        lastMoveRef.current = Date.now()
-      }, 1000)
-      return () => clearInterval(timer)
-    }, [slides.length, setIndex]),
-  )
-
-  const onScroll = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const i = Math.round(e.nativeEvent.contentOffset.x / PROMO_INTERVAL)
-      const clamped = Math.max(0, Math.min(slides.length - 1, i))
-      if (clamped !== activeRef.current) setIndex(clamped)
-    },
-    [slides.length, setIndex],
-  )
-
-  const holdStart = useCallback(() => {
-    touchingRef.current = true
-  }, [])
-  const holdEnd = useCallback(() => {
-    touchingRef.current = false
-    lastMoveRef.current = Date.now()
-  }, [])
-
-  const styles = useStyles()
-  return (
-    <View style={styles.promoSection}>
-      <ScrollView
-        ref={scrollRef}
-        horizontal
-        style={{ direction: 'ltr' }}
-        contentContainerStyle={styles.promoList}
-        showsHorizontalScrollIndicator={false}
-        snapToInterval={PROMO_INTERVAL}
-        decelerationRate="fast"
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        onTouchStart={holdStart}
-        onTouchEnd={holdEnd}
-        onTouchCancel={holdEnd}
-        onScrollBeginDrag={holdStart}
-        onScrollEndDrag={holdEnd}
-      >
-        {slides.map(item => (
-          <PromoCard key={item.id} item={item} onPress={() => openPromo(item.id, user)} />
-        ))}
-      </ScrollView>
-      <PromoDots count={slides.length} active={active} />
-    </View>
-  )
-}
-
-function PromoDots({ count, active }: { count: number; active: number }) {
-  const dotStyles = themedDotStyles[useTheme().mode]
-  return (
-    <View style={dotStyles.row}>
-      {Array.from({ length: count }).map((_, i) => (
-        <View key={i} style={[dotStyles.dot, i === active && dotStyles.dotActive]} />
-      ))}
-    </View>
-  )
-}
-
-const makeDotStyles = (colors: ThemeColors) => StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    direction: 'ltr',
-    gap: 5,
-    justifyContent: 'center',
-    marginTop: spacing.sm,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.dot,
-  },
-  dotActive: {
-    width: 18,
-    backgroundColor: colors.y,
-  },
-})
-
-const themedDotStyles = { light: makeDotStyles(lightColors), dark: makeDotStyles(darkColors) }
 
 function BrandCard({ brand, locale, width }: { brand: Brand; locale: string; width: number }) {
   const name = localeName(brand.translations, locale as 'ar' | 'en')
@@ -760,7 +374,7 @@ export default function HomeScreen() {
   const listHeader = useMemo(
     () => (
       <>
-        <PromoCarousel />
+        <ServiceRail guidePhones={guidePhones} />
 
         {/* Category Icons */}
         {categories.length > 1 && (
@@ -819,39 +433,52 @@ export default function HomeScreen() {
 
         {/* Price guide teaser */}
         <View style={styles.pgBand}>
-          <View style={styles.pgTag}>
-            <Ionicons name="pricetag" size={12} color={colors.yd} />
-            <Text style={styles.pgTagText}>{locale === 'ar' ? 'جديد على Vatix' : 'New on Vatix'}</Text>
+          <View style={styles.pgHead}>
+            <View style={styles.pgIcon}>
+              <Ionicons name="stats-chart" size={18} color={lightColors.dk} />
+            </View>
+            <View style={styles.pgHeadText}>
+              <Text style={[styles.pgTag, pgDir]}>{locale === 'ar' ? 'سعر استرشادي' : 'Guide price'}</Text>
+              <Text style={[styles.pgTitle, pgDir]}>{locale === 'ar' ? 'دليل الأسعار' : 'Price guide'}</Text>
+            </View>
+            <TouchableOpacity style={styles.pgOpen} activeOpacity={0.8} onPress={() => router.push('/prices' as never)}>
+              <Text style={styles.pgOpenText}>{locale === 'ar' ? 'افتح الدليل' : 'Open guide'}</Text>
+              <Ionicons name={isRtl ? 'chevron-back' : 'chevron-forward'} size={14} color={lightColors.dk} />
+            </TouchableOpacity>
           </View>
-          <Text style={[styles.pgTitle, pgDir]}>
-            {locale === 'ar' ? 'دليل الأسعار: اعرف سعر جهازك المستعمل' : 'Price guide: know what your used device is worth'}
-          </Text>
-          <Text style={[styles.pgText, pgDir]}>
-            {locale === 'ar'
-              ? 'قبل ما تشتري أو تبيع، شوف السعر الاسترشادي للموبايلات واللابتوبات وغيرها — محسوب من الإعلانات الحقيقية على Vatix، ومعاه سعر الجديد.'
-              : 'Before you buy or sell, check the guide price for phones, laptops and more — worked out from real Vatix listings, next to the new price.'}
-          </Text>
+          <TouchableOpacity style={styles.pgSearch} activeOpacity={0.8} onPress={() => router.push('/prices' as never)}>
+            <Ionicons name="search" size={16} color="#AEB6C4" />
+            <Text style={[styles.pgSearchText, pgDir]} numberOfLines={1}>
+              {locale === 'ar' ? 'اكتب موديل جهازك… مثلاً iPhone 13' : 'Type your model… e.g. iPhone 13'}
+            </Text>
+          </TouchableOpacity>
           {guidePhones.length > 0 && (
             <ScrollView horizontal style={styles.pgScroll} contentContainerStyle={styles.pgCards} showsHorizontalScrollIndicator={false}>
-              {guidePhones.map(m => (
-                <TouchableOpacity
-                  key={m.modelId}
-                  style={styles.pgCard}
-                  activeOpacity={0.7}
-                  onPress={() => router.push(modelPriceHref(m) as never)}
-                >
-                  {m.brand ? <Text style={[styles.pgCardBrand, pgDir]} numberOfLines={1}>{m.brand}</Text> : null}
-                  <Text style={[styles.pgCardName, pgDir]} numberOfLines={2}>{m.name}</Text>
-                  <Text style={[styles.pgCardRange, pgDir]}>{fmtKRange(m.used!)}</Text>
-                  <Text style={[styles.pgCardSub, pgDir]}>{locale === 'ar' ? 'مستعمل · ج.م' : 'Used · EGP'}</Text>
-                </TouchableOpacity>
-              ))}
+              {guidePhones.map(m => {
+                const save = savePct(m.used, m.newPrice)
+                return (
+                  <TouchableOpacity
+                    key={m.modelId}
+                    style={styles.pgCard}
+                    activeOpacity={0.7}
+                    onPress={() => router.push(modelPriceHref(m) as never)}
+                  >
+                    {m.brand ? <Text style={[styles.pgCardBrand, pgDir]} numberOfLines={1}>{m.brand}</Text> : null}
+                    <Text style={[styles.pgCardName, pgDir]} numberOfLines={1}>{m.name}</Text>
+                    <Text style={[styles.pgCardRange, pgDir]}>{fmtKRange(m.used!)}</Text>
+                    <Text style={[styles.pgCardSub, pgDir]}>{locale === 'ar' ? 'مستعمل · ج.م' : 'Used · EGP'}</Text>
+                    {save != null && (
+                      <View style={styles.pgSave}>
+                        <Text style={styles.pgSaveText}>
+                          {locale === 'ar' ? `أوفر ${save}% من الجديد` : `Save ${save}% vs new`}
+                        </Text>
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                )
+              })}
             </ScrollView>
           )}
-          <TouchableOpacity style={styles.pgCta} activeOpacity={0.8} onPress={() => router.push('/prices' as never)}>
-            <Text style={styles.pgCtaText}>{locale === 'ar' ? 'افتح دليل الأسعار' : 'Open the price guide'}</Text>
-            <Ionicons name={isRtl ? 'chevron-back' : 'chevron-forward'} size={16} color={lightColors.dk} />
-          </TouchableOpacity>
         </View>
 
         {/* Featured Products */}
@@ -1121,17 +748,6 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
 
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
-  // The list pads vertically so card shadows are not clipped by the scroller
-  // (a clipped shadow shows as a grey band); marginTop absorbs that padding.
-  promoSection: {
-    marginTop: spacing.lg - spacing.md,
-  },
-  promoList: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    gap: spacing.md,
-  },
-
   categoriesList: {
     paddingHorizontal: spacing.lg,
     gap: spacing.md,
@@ -1218,26 +834,47 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radius.xl,
     backgroundColor: colors.hero,
-    gap: spacing.sm,
+    gap: spacing.md,
   },
-  pgTag: {
-    flexDirection: 'row',
-    alignSelf: 'flex-start',
+  pgHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pgIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.full,
-    backgroundColor: 'rgba(245,184,0,0.16)',
+    justifyContent: 'center',
+    backgroundColor: colors.y,
   },
-  pgTagText: { fontFamily: fonts.bold, fontSize: 11.5, color: colors.y },
-  pgTitle: { fontFamily: fonts.black, fontSize: 19, lineHeight: 30, color: lightColors.card },
-  pgText: { fontFamily: fonts.semiBold, fontSize: 13, lineHeight: 21, color: '#DEE2E8' },
+  pgHeadText: { flex: 1 },
+  pgTag: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 16, color: colors.y },
+  pgTitle: { fontFamily: fonts.black, fontSize: 18, lineHeight: 26, color: lightColors.card },
+  pgOpen: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: radius.full,
+    backgroundColor: colors.y,
+  },
+  pgOpenText: { fontFamily: fonts.black, fontSize: 12, color: lightColors.dk },
+  pgSearch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 42,
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+  },
+  pgSearchText: { flex: 1, fontFamily: fonts.semiBold, fontSize: 13, color: '#AEB6C4' },
   // Bleed the carousel to the band edges so cards don't get cut at the padding.
   pgScroll: { marginHorizontal: -spacing.lg },
-  pgCards: { gap: spacing.sm, paddingVertical: 4, paddingHorizontal: spacing.lg },
+  pgCards: { gap: spacing.sm, paddingVertical: 2, paddingHorizontal: spacing.lg },
   pgCard: {
-    width: 140,
+    width: 150,
     padding: 12,
     borderRadius: radius.lg,
     backgroundColor: 'rgba(255,255,255,0.08)',
@@ -1247,20 +884,17 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
   },
   pgCardBrand: { fontFamily: fonts.semiBold, fontSize: 11, color: '#AEB6C4' },
   pgCardName: { fontFamily: fonts.black, fontSize: 13.5, color: lightColors.card },
-  pgCardRange: { fontFamily: fonts.black, fontSize: 15, color: colors.y, marginTop: 4 },
+  pgCardRange: { fontFamily: fonts.black, fontSize: 17, color: colors.y, marginTop: 4 },
   pgCardSub: { fontFamily: fonts.semiBold, fontSize: 11, color: '#AEB6C4' },
-  pgCta: {
-    flexDirection: 'row',
+  pgSave: {
     alignSelf: 'flex-start',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 4,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: radius.md,
-    backgroundColor: colors.y,
+    marginTop: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+    backgroundColor: 'rgba(18,184,134,0.18)',
   },
-  pgCtaText: { fontFamily: fonts.black, fontSize: 13.5, color: lightColors.dk },
+  pgSaveText: { fontFamily: fonts.bold, fontSize: 10.5, color: '#3DDBA6' },
   requestCardWrap: {
     width: Math.round(SCREEN_W * 0.78),
   },
