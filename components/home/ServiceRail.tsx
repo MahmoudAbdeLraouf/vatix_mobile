@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useRef } from 'react'
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, type ImageSourcePropType } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -15,6 +15,11 @@ import { darkColors, fonts, lightColors, radius, spacing, type ThemeColors } fro
 const CARD_W = 252
 const PHOTO_H = 104
 const INTERVAL = CARD_W + spacing.md
+// The rail loops: the cards are rendered COPIES times and the scroller is re-centred on
+// the middle copy after every scroll, so swiping past the last card lands on the first.
+// Five copies leave two full sets of room on each side for a hard fling.
+const COPIES = 5
+const MID = Math.floor(COPIES / 2)
 
 type Pill = 'st' | 'live' | 'grn' | 'vf' | 'ylw'
 
@@ -101,31 +106,56 @@ export function ServiceRail({ guidePhones }: { guidePhones: ModelPrice[] }) {
   // The pill sits top-left in both languages (the store photo's sign is on the right).
   // Cards carry their own direction, so physical left is `end` in RTL and `start` in LTR.
   const pillPos = isRtl ? { end: 8 } : { start: 8 }
+  // Arabic starts from the right: the LTR scroller is mirrored (FlatList's `inverted`
+  // trick) and each card is mirrored back, so card 1 sits on the right and you swipe
+  // left-to-right for the next one.
+  const flip = isRtl ? { transform: [{ scaleX: -1 }] } : null
   const cardDir = { direction: isRtl ? 'rtl' : 'ltr' } as const
   const textDir = { textAlign: 'auto', writingDirection: isRtl ? 'rtl' : 'ltr' } as const
+
+  const ref = useRef<ScrollView>(null)
+  const setW = cards.length * INTERVAL
+  const loops = Array.from({ length: COPIES }, (_, i) => i)
+  const centre = (x: number) => {
+    const target = MID * setW + (((x - MID * setW) % setW) + setW) % setW
+    if (Math.abs(target - x) > 1) ref.current?.scrollTo({ x: target, animated: false })
+  }
+  // Jump to the middle copy once per card set (auth, Bro flag, store application load).
+  // `contentOffset` is iOS-only, so Android needs the scrollTo after content is laid out.
+  const centredFor = useRef(0)
+  const onContentSize = (w: number) => {
+    if (centredFor.current === setW || w < COPIES * setW) return
+    centredFor.current = setW
+    ref.current?.scrollTo({ x: MID * setW, animated: false })
+  }
 
   // ScrollView + map instead of FlatList to avoid Android RTL ANR: horizontal
   // FlatList's batched item mount fires repeated onContentSizeChange, and each
   // one recurses through ReactHorizontalScrollView.adjustPositionForContentChangeRTL
   // → scrollTo → new layout → another content-size change. See Sentry
   // VATIX-MOBILE-33. The scroller itself is pinned LTR (cards restore their own
-  // direction), same as the promo carousel this replaced.
+  // direction) and mirrored with `flip` in Arabic, so RN never runs its RTL path;
+  // onContentSizeChange only scrolls once per card set, so it can't loop.
   return (
     <View style={s.section}>
       <ScrollView
+        ref={ref}
         horizontal
-        style={{ direction: 'ltr' }}
+        style={[{ direction: 'ltr' }, flip]}
+        contentOffset={{ x: MID * setW, y: 0 }}
+        onContentSizeChange={onContentSize}
+        onMomentumScrollEnd={e => centre(e.nativeEvent.contentOffset.x)}
         contentContainerStyle={s.list}
         showsHorizontalScrollIndicator={false}
         snapToInterval={INTERVAL}
         decelerationRate="fast"
       >
-        {cards.map(c => {
+        {loops.flatMap(loop => cards.map(c => {
           const primary = c === cards[0]
           return (
             <TouchableOpacity
-              key={c.id}
-              style={[s.card, primary && s.cardPrimary, cardDir]}
+              key={`${loop}-${c.id}`}
+              style={[s.card, primary && s.cardPrimary, cardDir, flip]}
               activeOpacity={0.85}
               onPress={c.onPress}
             >
@@ -153,7 +183,7 @@ export function ServiceRail({ guidePhones }: { guidePhones: ModelPrice[] }) {
               </View>
             </TouchableOpacity>
           )
-        })}
+        }))}
       </ScrollView>
     </View>
   )
