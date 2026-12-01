@@ -49,6 +49,7 @@ import { StartChatButton } from '@/components/StartChatButton'
 import { StarRating } from '@/components/StarRating'
 import { RatingSection } from '@/components/RatingSection'
 import { ModelPriceCard } from '@/components/model-price/ModelPriceCard'
+import { SuggestPrice } from '@/components/model-price/SuggestPrice'
 import { listingStorage } from '@/components/model-price/listing-storage'
 import { VerifiedBadge, VerifiedSeal } from '@/components/VerifiedBadge'
 import { SalesRecordPill } from '@/components/SalesRecordPill'
@@ -798,8 +799,12 @@ export default function ProductDetailScreen() {
                 modelId={product.productModelId}
                 price={Number(product.price) || null}
                 storage={listingStorage(product.title, product.description)}
+                fallbackName={product.productModel?.name ?? product.title}
               />
-            ) : null}
+            ) : (
+              // No model linked: let the visitor pick it, then suggest the price
+              <SuggestPrice listing={{ storage: listingStorage(product.title, product.description) }} />
+            )}
 
             {/* Ratings */}
             <View onLayout={measure('reviews')}>

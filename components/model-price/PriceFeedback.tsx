@@ -28,15 +28,17 @@ interface Props {
   shownNew: number | null
   /** Rendered inside another box (SuggestPrice): starts open, no own box/title */
   embedded?: boolean
+  /** Asking for a used price the guide doesn't have yet: default to Used + Range like a shown range would */
+  askUsed?: boolean
   onCancel?: () => void
 }
 
 /** "This price looks wrong?" — users send their own price or range + an optional source link for admin review. */
-export function PriceFeedback({ modelId, storage, shownLow, shownHigh, shownNew, embedded, onCancel }: Props) {
+export function PriceFeedback({ modelId, storage, shownLow, shownHigh, shownNew, embedded, askUsed, onCancel }: Props) {
   const { locale } = useLocale()
   const ar = locale === 'ar'
   const s = themedStyles[useTheme().mode]
-  const hasUsed = shownLow != null
+  const hasUsed = shownLow != null || !!askUsed
   const [open, setOpen] = useState(!!embedded)
   const [kind, setKind] = useState<Kind>(hasUsed ? 'used' : 'new')
   const [mode, setMode] = useState<Mode>(hasUsed ? 'range' : 'single')

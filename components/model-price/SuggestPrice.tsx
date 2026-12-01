@@ -8,8 +8,12 @@ import { PriceFeedback } from './PriceFeedback'
 
 interface ModelOpt { id: number; name: string }
 
-/** Index "know a price?" — pick any catalog model, then send a price/range + optional source (same admin queue as the model page). */
-export function SuggestPrice() {
+/**
+ * "Know a price?" — pick any catalog model, then send a price/range + optional source (same admin queue as the model page).
+ * Index by default; with `listing` it's the product-page card for ads not linked to a model yet
+ * (the ad's storage goes along with the price).
+ */
+export function SuggestPrice({ listing }: { listing?: { storage?: string | null } } = {}) {
   const { locale } = useLocale()
   const ar = locale === 'ar'
   const s = themedStyles[useTheme().mode]
@@ -51,9 +55,15 @@ export function SuggestPrice() {
       <View style={s.box}>
         <View style={[s.askRow, row]}>
           <View style={s.flex}>
-            <Text style={[s.b, cell]}>{ar ? 'تعرف سعر جهاز؟ ساعدنا' : 'Know a device price? Help us'}</Text>
+            <Text style={[s.b, cell]}>
+              {listing
+                ? (ar ? 'ساعدنا نكمّل دليل الأسعار' : 'Help us build the price guide')
+                : (ar ? 'تعرف سعر جهاز؟ ساعدنا' : 'Know a device price? Help us')}
+            </Text>
             <Text style={[s.small, cell]}>
-              {ar ? 'اختار الموديل واكتب السعر اللي تعرفه، ولو معاك لينك مرجع ضيفه.' : 'Pick the model, enter the price you know, and add a source link if you have one.'}
+              {listing
+                ? (ar ? 'لسه معندناش سعر استرشادي للجهاز ده. اختار الموديل وقولنا بكام بيتباع مستعمل، وهنراجعه ونضيفه.' : "We don't have a guide price for this device yet. Pick the model and tell us what it sells for used — we'll review it.")
+                : (ar ? 'اختار الموديل واكتب السعر اللي تعرفه، ولو معاك لينك مرجع ضيفه.' : 'Pick the model, enter the price you know, and add a source link if you have one.')}
             </Text>
           </View>
           <Pressable style={({ pressed }) => [s.btn, pressed && s.pressed]} onPress={() => setOpen(true)}>
@@ -111,7 +121,15 @@ export function SuggestPrice() {
       )}
 
       {model ? (
-        <PriceFeedback key={model.id} modelId={model.id} shownNew={null} embedded onCancel={reset} />
+        <PriceFeedback
+          key={model.id}
+          modelId={model.id}
+          storage={listing?.storage ?? undefined}
+          shownNew={null}
+          embedded
+          askUsed={!!listing}
+          onCancel={reset}
+        />
       ) : (
         <View style={row}>
           <Pressable style={s.cancel} onPress={reset}>
