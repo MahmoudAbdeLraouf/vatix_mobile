@@ -5,12 +5,12 @@ import { getModelPrice, modelPriceHref, type ModelPrice } from '@/lib/api'
 import { useLocale } from '@/contexts/locale'
 import { useTheme } from '@/contexts/theme'
 import { fonts, lightColors, darkColors, radius, spacing, type ThemeColors } from '@/constants/theme'
-import { NewPriceLine, PriceRangeBar, SavePill } from './PriceRangeBar'
+import { AvgPriceLine, NewPriceLine, PriceRangeBar } from './PriceRangeBar'
 import { PriceFeedback } from './PriceFeedback'
-import { savePct } from './format'
 
 /**
- * Product page: used market price for the listing's model, with the listing's own price on the bar.
+ * Product page: used market price for the listing's model, with the listing's own price as a popover dot
+ * on the bar (the bar only labels low/high; the average is a text line under it so nothing collides).
  * When the listing states a storage size the market has a range for, that size's range is shown.
  * Without a used range it asks the visitor for the price they know instead (same admin queue as the guide page).
  */
@@ -76,7 +76,6 @@ export function ModelPriceCard({ modelId, price, storage, fallbackName }: {
       </View>
     )
   }
-  const pct = savePct(used, m.newPrice)
   const name = variant ? `${m.name} ${variant.storage}` : m.name
   const href = variant
     ? { pathname: '/prices/[model]', params: { model: String(m.modelId), s: variant.storage } }
@@ -84,18 +83,41 @@ export function ModelPriceCard({ modelId, price, storage, fallbackName }: {
 
   return (
     <View style={s.card}>
-      <View style={[s.hd, row]}>
-        <Text style={[s.title, cell]}>{ar ? `سعر ${name} المستعمل في السوق` : `Used ${name} market price`}</Text>
-        {pct != null && <SavePill pct={pct} ar={ar} long />}
-      </View>
+      <Text style={[s.title, dir]}>{ar ? `سعر ${name} المستعمل في السوق` : `Used ${name} market price`}</Text>
       <Text style={[s.guide, dir]}>{ar ? 'سعر استرشادي' : 'Guide price'}</Text>
-      <PriceRangeBar used={used} short ar={ar} me={price} meAlways meLabel={ar ? 'سعر الإعلان' : 'This ad'} />
+      <PriceRangeBar used={used} short ar={ar} me={price} mePop={ar ? 'سعر الإعلان' : 'This ad'} noAvg />
       <View style={[s.foot, row]}>
-        <NewPriceLine newPrice={m.newPrice} ar={ar} />
+        <View style={s.stats}>
+          <AvgPriceLine avg={used.avg} ar={ar} />
+          <NewPriceLine newPrice={m.newPrice} ar={ar} />
+        </View>
         <Pressable onPress={() => router.push(href as never)} hitSlop={8} accessibilityRole="link">
           <Text style={s.link}>{ar ? 'دليل الأسعار ←' : 'Price guide →'}</Text>
         </Pressable>
       </View>
+      {asking ? (
+        <View style={s.askOpen}>
+          <PriceFeedback
+            modelId={modelId}
+            storage={variant?.storage}
+            shownLow={used.low}
+            shownHigh={used.high}
+            shownNew={m.newPrice}
+            embedded
+            onCancel={() => setAsking(false)}
+          />
+        </View>
+      ) : (
+        <View style={[s.ask, row ?? s.rowLtr]}>
+          <View style={s.askText}>
+            <Text style={[s.askTitle, cell]}>{ar ? 'تعرف بكام بيتباع؟' : 'Know what it sells for?'}</Text>
+            <Text style={[s.askSub, cell]}>{ar ? 'رأيك بيخلّي الأسعار أدق للكل' : 'Your input makes prices more accurate for everyone'}</Text>
+          </View>
+          <Pressable style={({ pressed }) => [s.askBtn, s.askBtnSm, pressed && s.pressed]} onPress={() => setAsking(true)}>
+            <Text style={[s.askBtnText, s.askBtnTextSm]}>{ar ? 'اقترح سعر' : 'Suggest a price'}</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   )
 }
@@ -107,10 +129,20 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   rowAr: { direction: 'ltr', flexDirection: 'row-reverse' },
   rowLtr: { direction: 'ltr', flexDirection: 'row' },
-  hd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  title: { flex: 1, fontFamily: fonts.black, fontSize: 14, color: colors.heading },
+  title: { fontFamily: fonts.black, fontSize: 14, color: colors.heading },
   guide: { fontFamily: fonts.bold, fontSize: 11.5, color: colors.muted, marginTop: -2 },
-  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, flexWrap: 'wrap' },
+  foot: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.sm, flexWrap: 'wrap', marginTop: 2 },
+  stats: { gap: 6 },
+  ask: {
+    alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm, paddingTop: spacing.sm,
+    borderTopWidth: 1, borderTopColor: colors.border,
+  },
+  askOpen: { marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
+  askText: { flex: 1, gap: 2 },
+  askTitle: { fontFamily: fonts.black, fontSize: 13, color: colors.heading },
+  askSub: { fontFamily: fonts.semiBold, fontSize: 11.5, color: colors.muted },
+  askBtnSm: { paddingHorizontal: 14, paddingVertical: 8 },
+  askBtnTextSm: { fontSize: 12.5 },
   link: { fontFamily: fonts.black, fontSize: 12.5, color: colors.yt },
   askBody: { fontFamily: fonts.semiBold, fontSize: 12.5, lineHeight: 20, color: colors.muted, marginBottom: spacing.xs },
   askBtn: { backgroundColor: colors.dk, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 10 },
