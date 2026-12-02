@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native'
-import { Stack, router } from 'expo-router'
+import { router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import {
@@ -127,15 +127,6 @@ export default function PriceGuideScreen() {
 
   return (
     <SafeAreaView edges={['bottom']} style={s.screen}>
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          title: ar ? 'دليل الأسعار' : 'Price guide',
-          headerStyle: { backgroundColor: colors.card },
-          headerTitleStyle: { fontFamily: fonts.black, color: colors.heading },
-          headerTintColor: colors.heading,
-        }}
-      />
       {/* Native inset adjustment keeps the focused input (search, suggest-price form) above the keyboard. */}
       <FlatList
         data={loading || error ? [] : items}
@@ -149,7 +140,7 @@ export default function PriceGuideScreen() {
         renderItem={({ item: m, index }) => (
           <Pressable
             style={({ pressed }) => [s.row, row, index === 0 && s.rowFirst, index === items.length - 1 && s.rowLast, pressed && s.pressed]}
-            onPress={() => router.push(modelPriceHref(m) as never)}
+            onPress={() => router.navigate(modelPriceHref(m) as never)}
           >
             {({ pressed }) => (
               <>

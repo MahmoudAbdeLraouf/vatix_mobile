@@ -41,7 +41,7 @@ export function ModelSearch() {
 
   function pick(m: ModelOpt) {
     setQ(''); setResults([]); setSearched('')
-    router.push(modelPriceHref({ modelId: m.id }) as never)
+    router.navigate(modelPriceHref({ modelId: m.id }) as never)
   }
 
   return (

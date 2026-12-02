@@ -77,7 +77,7 @@ export function ServiceRail({ guidePhones }: { guidePhones: ModelPrice[] }) {
       pillText: sample ? fmtKRange(sample) : '42K – 56K',
       title: L('دليل الأسعار', 'Price guide'),
       sub: L('السعر العادل لكل موديل', 'The fair price for every model'),
-      onPress: () => router.push('/prices' as never),
+      onPress: () => router.navigate('/prices' as never),
     }
     const store: Service = {
       id: 'store', img: IMG.store, pill: 'vf',

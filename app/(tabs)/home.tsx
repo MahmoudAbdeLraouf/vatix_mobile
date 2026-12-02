@@ -441,12 +441,12 @@ export default function HomeScreen() {
               <Text style={[styles.pgTag, pgDir]}>{locale === 'ar' ? 'سعر استرشادي' : 'Guide price'}</Text>
               <Text style={[styles.pgTitle, pgDir]}>{locale === 'ar' ? 'دليل الأسعار' : 'Price guide'}</Text>
             </View>
-            <TouchableOpacity style={styles.pgOpen} activeOpacity={0.8} onPress={() => router.push('/prices' as never)}>
+            <TouchableOpacity style={styles.pgOpen} activeOpacity={0.8} onPress={() => router.navigate('/prices' as never)}>
               <Text style={styles.pgOpenText}>{locale === 'ar' ? 'افتح الدليل' : 'Open guide'}</Text>
               <Ionicons name={isRtl ? 'chevron-back' : 'chevron-forward'} size={14} color={lightColors.dk} />
             </TouchableOpacity>
           </View>
-          <TouchableOpacity style={styles.pgSearch} activeOpacity={0.8} onPress={() => router.push('/prices' as never)}>
+          <TouchableOpacity style={styles.pgSearch} activeOpacity={0.8} onPress={() => router.navigate('/prices' as never)}>
             <Ionicons name="search" size={16} color="#AEB6C4" />
             <Text style={[styles.pgSearchText, pgDir]} numberOfLines={1}>
               {locale === 'ar' ? 'اكتب موديل جهازك… مثلاً iPhone 13' : 'Type your model… e.g. iPhone 13'}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Stack, router, useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 import { getModelPrice, type ModelPrice } from '@/lib/api'
@@ -43,22 +43,9 @@ export default function ModelPriceScreen() {
   const m = state?.id === modelId ? state.data : null
   const egp = ar ? 'ج' : 'EGP'
 
-  const header = (
-    <Stack.Screen
-      options={{
-        headerShown: true,
-        title: ar ? 'دليل الأسعار' : 'Price guide',
-        headerStyle: { backgroundColor: colors.card },
-        headerTitleStyle: { fontFamily: fonts.black, color: colors.heading },
-        headerTintColor: colors.heading,
-      }}
-    />
-  )
-
   if (loading) {
     return (
       <SafeAreaView edges={['bottom']} style={[s.screen, s.center]}>
-        {header}
         <ActivityIndicator color={colors.heading} />
       </SafeAreaView>
     )
@@ -67,7 +54,6 @@ export default function ModelPriceScreen() {
   if (!m || (!m.used && !m.newPrice)) {
     return (
       <SafeAreaView edges={['bottom']} style={s.screen}>
-        {header}
         <EmptyState
           title={ar ? 'مفيش سعر للموديل ده دلوقتي' : 'No price for this model yet'}
           subtitle={ar ? 'جرّب تدوّر على الإعلانات بنفسك' : 'Try browsing the listings instead'}
@@ -87,7 +73,6 @@ export default function ModelPriceScreen() {
 
   return (
     <SafeAreaView edges={['bottom']} style={s.screen}>
-      {header}
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
         <View style={s.hero}>
           <Text style={[s.heroTitle, dir]}>{ar ? `سعر ${m.name}` : `${m.name} price`}</Text>

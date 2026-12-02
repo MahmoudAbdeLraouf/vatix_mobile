@@ -35,6 +35,7 @@ import { StoreNudgeCard } from '@/components/StoreNudge'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { installGlobalErrorHandler } from '@/lib/globalErrorHandler'
 import { beforeSend } from '@/lib/sentryScrub'
+import { fonts } from '@/constants/theme'
 
 const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN
 if (SENTRY_DSN) {
@@ -166,6 +167,13 @@ export default Sentry.wrap(RootLayout)
 function RootStack() {
   const { locale, isRtl } = useLocale()
   const { isDark, colors } = useTheme()
+  const priceGuideHeader = {
+    headerShown: true,
+    title: isRtl ? 'دليل الأسعار' : 'Price guide',
+    headerStyle: { backgroundColor: colors.card },
+    headerTitleStyle: { fontFamily: fonts.black, color: colors.heading },
+    headerTintColor: colors.heading,
+  }
   return (
     <Stack
       key={locale}
@@ -175,7 +183,13 @@ function RootStack() {
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { direction: isRtl ? 'rtl' : 'ltr', backgroundColor: isDark ? colors.bg : '#1A2540' },
       }}
-    />
+    >
+      {/* Price guide headers are declared here, not via <Stack.Screen> inside the screens: re-applying
+          options on every render (search keystrokes, list loads) swapped the native header mid-tap and
+          the back button intermittently ignored presses. */}
+      <Stack.Screen name="prices/index" options={priceGuideHeader} />
+      <Stack.Screen name="prices/[model]" options={priceGuideHeader} />
+    </Stack>
   )
 }
 

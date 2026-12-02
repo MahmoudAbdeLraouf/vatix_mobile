@@ -283,7 +283,7 @@ export default function MoreScreen() {
           </View>
 
           <Section title={t.settings} dirStyle={dirStyle}>
-            <MoreRow {...rowProps} icon="pricetags-outline" label={ar ? 'دليل الأسعار' : 'Price guide'} onPress={() => router.push('/prices' as never)} />
+            <MoreRow {...rowProps} icon="pricetags-outline" label={ar ? 'دليل الأسعار' : 'Price guide'} onPress={() => router.navigate('/prices' as never)} />
             <MoreRow
               {...rowProps}
               icon="settings-outline"
@@ -649,7 +649,7 @@ function PriceGuideCard({ ar, rowDir, colDir, dirStyle }: DirProps & { ar: boole
   const styles = useStyles()
   return (
     <Pressable
-      onPress={() => router.push('/prices' as never)}
+      onPress={() => router.navigate('/prices' as never)}
       accessibilityRole="button"
       accessibilityLabel={ar ? 'دليل الأسعار' : 'Price guide'}
       style={({ pressed }) => [styles.pg, pressed && { opacity: 0.85 }]}
