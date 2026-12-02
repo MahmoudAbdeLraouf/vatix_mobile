@@ -462,7 +462,11 @@ export default function MoreScreen() {
         )}
 
         {/* Dashboard */}
-        <Section title={ar ? 'لوحة التحكم' : 'Dashboard'} dirStyle={dirStyle}>
+        <Section
+          title={ar ? 'لوحة التحكم' : 'Dashboard'}
+          dirStyle={dirStyle}
+          header={<PriceGuideCard ar={ar} rowDir={rowDir} colDir={colDir} dirStyle={dirStyle} />}
+        >
           {!isStore && !!storeApplication && (
             <MoreRow {...rowProps} icon="document-text-outline" label={ar ? 'طلب المتجر' : 'Store application'} onPress={() => router.push('/dashboard/store-application' as never)} />
           )}
@@ -535,8 +539,7 @@ export default function MoreScreen() {
         {/* Following */}
         <Section title={ar ? 'المتابعة' : 'Following'} dirStyle={dirStyle}>
           <MoreRow {...rowProps} icon="heart-outline" label={t.favorites} onPress={() => router.push('/dashboard/favorites')} />
-          <MoreRow {...rowProps} icon="people-outline" label={t.following} onPress={() => router.push('/dashboard/following')} />
-          <MoreRow {...rowProps} icon="pricetags-outline" label={ar ? 'دليل الأسعار' : 'Price guide'} onPress={() => router.push('/prices' as never)} last />
+          <MoreRow {...rowProps} icon="people-outline" label={t.following} onPress={() => router.push('/dashboard/following')} last />
         </Section>
 
         {/* Payments */}
@@ -618,13 +621,63 @@ export default function MoreScreen() {
 
 type DirProps = ReturnType<typeof useDir>
 
-function Section({ title, dirStyle, children }: { title: string; dirStyle: DirProps['dirStyle']; children: React.ReactNode }) {
+function Section({
+  title,
+  dirStyle,
+  header,
+  children,
+}: {
+  title: string
+  dirStyle: DirProps['dirStyle']
+  header?: React.ReactNode
+  children: React.ReactNode
+}) {
   const styles = useStyles()
   return (
     <View style={styles.section}>
       <Text style={[styles.sectionTitle, dirStyle]}>{title}</Text>
+      {header}
       <View style={styles.group}>{children}</View>
     </View>
+  )
+}
+
+// Featured entry to the price guide, shown to every signed-in user above Analytics.
+// The search field is a visual affordance only — the whole card opens /prices.
+function PriceGuideCard({ ar, rowDir, colDir, dirStyle }: DirProps & { ar: boolean }) {
+  const { colors } = useTheme()
+  const styles = useStyles()
+  return (
+    <Pressable
+      onPress={() => router.push('/prices' as never)}
+      accessibilityRole="button"
+      accessibilityLabel={ar ? 'دليل الأسعار' : 'Price guide'}
+      style={({ pressed }) => [styles.pg, pressed && { opacity: 0.85 }]}
+    >
+      <View style={[styles.pgHead, rowDir]}>
+        <View style={styles.pgIcon}>
+          <Ionicons name="pricetag-outline" size={21} color={colors.dk} />
+        </View>
+        <View style={[styles.pgText, colDir]}>
+          <View style={[styles.pgTitleRow, rowDir]}>
+            <Text style={[styles.pgTitle, dirStyle]}>{ar ? 'دليل الأسعار' : 'Price guide'}</Text>
+            <Text style={styles.pgNew}>{ar ? 'جديد' : 'New'}</Text>
+          </View>
+          <Text style={[styles.pgSub, dirStyle]} numberOfLines={1}>
+            {ar ? 'السعر الاسترشادي قبل ما تبيع أو تشتري' : 'Guide price before you sell or buy'}
+          </Text>
+        </View>
+      </View>
+      <View style={[styles.pgSearch, rowDir]}>
+        <Ionicons name="search" size={16} color={colors.muted} />
+        <Text style={[styles.pgPlaceholder, dirStyle]} numberOfLines={1}>
+          {ar ? 'مثلاً: iPhone 13' : 'e.g. iPhone 13'}
+        </Text>
+        <View style={styles.pgGo}>
+          <Text style={styles.pgGoText}>{ar ? 'شوف السعر' : 'See price'}</Text>
+        </View>
+      </View>
+    </Pressable>
   )
 }
 
@@ -801,6 +854,53 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
     overflow: 'hidden',
     ...(dark ? { borderWidth: 1, borderColor: colors.border } : shadow.ss),
   },
+  pg: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: 14,
+    gap: 12,
+    borderWidth: 1.5,
+    borderColor: dark ? 'rgba(245,184,0,0.35)' : '#FBE3A0',
+    ...(dark ? null : shadow.ss),
+  },
+  pgHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pgIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.y,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pgText: { flex: 1, gap: 1 },
+  pgTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pgTitle: { fontFamily: fonts.black, fontSize: 16, color: colors.heading },
+  pgNew: {
+    fontFamily: fonts.extraBold,
+    fontSize: 10,
+    color: colors.y,
+    backgroundColor: dark ? colors.dk3 : colors.dk,
+    borderRadius: radius.full,
+    paddingHorizontal: 8,
+    overflow: 'hidden',
+    lineHeight: 18,
+  },
+  pgSub: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.muted },
+  pgSearch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: dark ? colors.inputBg : colors.g100,
+    borderWidth: 1,
+    borderColor: dark ? colors.border : colors.g200,
+    borderRadius: radius.md,
+    paddingStart: 12,
+    paddingEnd: 6,
+    paddingVertical: 6,
+  },
+  pgPlaceholder: { flex: 1, fontFamily: fonts.semiBold, fontSize: 13, color: colors.muted },
+  pgGo: { backgroundColor: dark ? colors.y : colors.dk, borderRadius: radius.sm, paddingHorizontal: 12, paddingVertical: 5 },
+  pgGoText: { fontFamily: fonts.extraBold, fontSize: 12, color: dark ? colors.dk : colors.white },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: dark ? colors.border : colors.g100 },
   rowIcon: {
