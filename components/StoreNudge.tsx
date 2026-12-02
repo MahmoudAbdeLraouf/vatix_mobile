@@ -18,7 +18,7 @@ import { goConvertToStore } from '@/components/ConvertToStorePick'
 import { StoreApplicationStatusCard } from '@/components/StoreApplicationStatusCard'
 import { useMyStoreApplication, useMyStoreApplicationAtRoot } from '@/hooks/useMyStoreApplication'
 import { useStoreNudge } from '@/hooks/useStoreNudge'
-import { fmt, svText, useStoreValueParams, type StoreValueParams } from '@/lib/storeValue'
+import { fmt, fmtPrice, svText, useStoreValueParams, type StoreValueParams } from '@/lib/storeValue'
 import type { StoreNudgeTrigger } from '@/lib/storeApplication'
 
 const DISMISS_MS = 7 * 24 * 60 * 60 * 1000
@@ -260,7 +260,17 @@ function StoreRow({ label, value }: { label: string; value?: string }) {
   )
 }
 
-function NudgeSplit({ products, offers, full }: { products: Meter; offers: Meter | null; full: boolean }) {
+function NudgeSplit({
+  products,
+  offers,
+  full,
+  noTrial,
+}: {
+  products: Meter
+  offers: Meter | null
+  full: boolean
+  noTrial?: boolean
+}) {
   const styles = useStyles()
   const { t, locale } = useLocale()
   const { ar, rowDir, colDir, dirStyle } = useDir()
@@ -302,7 +312,7 @@ function NudgeSplit({ products, offers, full }: { products: Meter; offers: Meter
         </View>
       </View>
 
-      {p.trialDays > 0 ? (
+      {p.trialDays > 0 && !noTrial ? (
         <View style={[styles.trial, rowDir]}>
           <View style={styles.trialDot} />
           <Text style={[styles.trialText, dirStyle]}>
@@ -436,10 +446,13 @@ export function StoreAccountCard({
   style?: StyleProp<ViewStyle>
 }) {
   const styles = useStyles()
+  const { colors } = useTheme()
+  const { t, locale } = useLocale()
   const { rowDir, colDir, dirStyle, ar } = useDir()
   const p = useStoreValueParams()
   const { nudge, isClient, loaded } = useStoreNudge()
   const { app, open, loaded: appLoaded } = useMyStoreApplication()
+  const [more, setMore] = useState(false)
 
   useEffect(() => {
     if (!isClient) return
@@ -454,35 +467,90 @@ export function StoreAccountCard({
   const products = nudge?.products ?? { used: 0, cap: p.cap }
   const offers = nudge ? nudge.offers : p.offersOn ? { used: 0, cap: p.offers } : null
   const full = !!nudge?.trigger && isCap(nudge.trigger)
+  const n = (x: number) => fmt(x, locale)
+  const capped = products.used >= products.cap
+  const ratio = products.cap > 0 ? Math.min(1, products.used / products.cap) : 1
+
+  const perks: { icon: keyof typeof Ionicons.glyphMap; label: string; inf?: boolean }[] = [
+    { icon: 'cube-outline', label: ar ? 'منتجات' : 'Products', inf: true },
+    ...(offers ? [{ icon: 'pricetag-outline' as const, label: ar ? 'عروض' : 'Offers', inf: true }] : []),
+    { icon: 'storefront-outline', label: ar ? 'صفحة متجرك' : 'Store page' },
+    { icon: 'shield-checkmark-outline', label: ar ? 'شارة موثّق' : 'Verified' },
+    { icon: 'stats-chart-outline', label: ar ? 'إحصائيات' : 'Analytics' },
+  ]
 
   return (
-    <View style={[styles.card, colDir, style]}>
-      <View style={[styles.head, styles.headNoClose, rowDir]}>
-        <View style={styles.icon}>
-          <Text style={styles.iconText}>🏪</Text>
+    <View style={[styles.card, styles.sac, colDir, style]}>
+      <Text style={[styles.sacTitle, dirStyle]}>
+        {ar ? 'عندك محل؟ ' : 'Have a shop? '}
+        <Text style={styles.sacTitleEm}>{ar ? 'حوّل حسابك لمتجر' : 'Switch to a store'}</Text>
+      </Text>
+
+      <View style={[styles.sacUse, rowDir]}>
+        <View style={styles.sacBar}>
+          <View style={[styles.sacBarFill, capped && styles.barFull, { width: `${Math.round(ratio * 100)}%` }]} />
         </View>
-        <View style={[{ flex: 1 }, colDir]}>
-          <Text style={[styles.title, dirStyle]}>
-            {ar ? 'عندك محل؟ حوّل حسابك لمتجر' : 'Have a shop? Switch your account to a store'}
-          </Text>
-          <Text style={[styles.sub, dirStyle]}>
-            {ar
-              ? 'نفس الحساب ونفس الرقم — منتجاتك وعروضك بتفضل زي ما هي'
-              : 'Same account, same number — your products and offers stay as they are'}
-          </Text>
-        </View>
+        <Text style={[styles.sacUseText, capped && styles.fullText]} numberOfLines={1}>
+          {capped
+            ? ar ? `وصلت للحد · ${n(products.used)} من ${n(products.cap)}` : `Limit reached · ${products.used}/${products.cap}`
+            : ar ? `${n(products.used)} من ${n(products.cap)} منتجات` : `${products.used} of ${products.cap} products`}
+        </Text>
       </View>
 
-      <NudgeSplit products={products} offers={offers} full={full} />
+      <View style={[styles.sacPerks, rowDir]}>
+        {p.giftDays > 0 ? (
+          <View style={[styles.sacPerk, styles.sacGift, rowDir]}>
+            <Ionicons name="rocket-outline" size={12} color={colors.y} />
+            <Text style={styles.sacPerkText}>
+              {ar ? 'ترويج منتج هدية · ' : 'Free product promo · '}
+              <Text style={styles.sacGiftValue}>{ar ? `${n(p.giftValue)} ج.م` : `${p.giftValue} EGP`}</Text>
+            </Text>
+          </View>
+        ) : null}
+        {perks.map((k) => (
+          <View key={k.label} style={[styles.sacPerk, rowDir]}>
+            <Ionicons name={k.icon} size={12} color={colors.y} />
+            <Text style={styles.sacPerkText}>{k.label}</Text>
+            {k.inf ? <Text style={styles.sacInf}>∞</Text> : null}
+          </View>
+        ))}
+      </View>
 
-      <Pressable
-        onPress={disabled ? undefined : onConvert}
-        disabled={disabled}
-        style={[styles.cta, disabled && { opacity: 0.5 }]}
-        accessibilityRole="button"
-      >
-        <Text style={styles.ctaText}>{ar ? 'حوّل لمتجر ‹' : 'Switch to a store ›'}</Text>
-      </Pressable>
+      <View style={[styles.sacBuy, rowDir]}>
+        <View style={[styles.sacPrice, rowDir]}>
+          <Text style={styles.sacPriceNum}>{fmtPrice(p.price)}</Text>
+          <Text style={styles.sacPriceUnit}>{ar ? 'ج.م / شهر' : 'EGP / mo'}</Text>
+          {p.price < p.list ? <Text style={styles.sacWas}>{fmtPrice(p.list)}</Text> : null}
+        </View>
+        <Pressable
+          onPress={disabled ? undefined : onConvert}
+          disabled={disabled}
+          style={[styles.cta, styles.sacGo, disabled && { opacity: 0.5 }]}
+          accessibilityRole="button"
+        >
+          <Text style={styles.ctaText}>{ar ? 'حوّل لمتجر ‹' : 'Switch to a store ›'}</Text>
+        </Pressable>
+      </View>
+
+      <View style={[styles.sacSub, rowDir]}>
+        {p.trialDays > 0 ? (
+          <View style={[styles.trial, rowDir, { flex: 1 }]}>
+            <View style={styles.trialDot} />
+            <Text style={[styles.sacTrialText, dirStyle]} numberOfLines={1}>
+              {svText(t.storeValue, 'trialFirst', p, locale)}
+              {ar ? ' · مش هتدفع دلوقتي' : ' · nothing to pay now'}
+            </Text>
+          </View>
+        ) : (
+          <View style={{ flex: 1 }} />
+        )}
+        <Pressable onPress={() => setMore((m) => !m)} hitSlop={8} style={[styles.sacMore, rowDir]} accessibilityRole="button">
+          <Text style={styles.sacMoreText}>{more ? (ar ? 'إخفاء' : 'Hide') : ar ? 'قارن' : 'Compare'}</Text>
+          <Ionicons name={more ? 'chevron-up' : 'chevron-down'} size={12} color="rgba(255,255,255,0.6)" />
+        </Pressable>
+      </View>
+
+      {more ? <NudgeSplit products={products} offers={offers} full={full} noTrial /> : null}
     </View>
   )
 }
@@ -633,6 +701,52 @@ function makeStyles(c: ThemeColors, isDark: boolean) {
       justifyContent: 'center',
     },
     ctaText: { fontFamily: fonts.black, fontSize: 14, color: c.dk },
+    // Compact dashboard card (StoreAccountCard)
+    sac: { paddingTop: 12, paddingBottom: 12, gap: 9 },
+    sacTitle: { fontFamily: fonts.black, fontSize: 15, color: c.white },
+    sacTitleEm: { color: c.y },
+    sacUse: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    sacBar: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' },
+    sacBarFill: { height: '100%', borderRadius: 3, backgroundColor: c.y },
+    sacUseText: { fontFamily: fonts.bold, fontSize: 11, color: 'rgba(255,255,255,0.7)' },
+    sacPerks: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+    sacPerk: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 999,
+      backgroundColor: 'rgba(245,184,0,0.10)',
+      borderWidth: 1,
+      borderColor: 'rgba(245,184,0,0.28)',
+    },
+    sacPerkText: { fontFamily: fonts.bold, fontSize: 11, color: c.white },
+    sacGift: { backgroundColor: 'rgba(245,184,0,0.22)', borderColor: 'rgba(245,184,0,0.6)' },
+    sacGiftValue: { fontFamily: fonts.black, color: c.y },
+    sacInf: { fontFamily: fonts.black, fontSize: 12, color: c.y, lineHeight: 15 },
+    sacBuy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+    sacPrice: { flexDirection: 'row', alignItems: 'baseline', gap: 5, flexShrink: 1 },
+    sacPriceNum: { fontFamily: fonts.black, fontSize: 22, color: c.white },
+    sacPriceUnit: { fontFamily: fonts.bold, fontSize: 11, color: 'rgba(255,255,255,0.65)' },
+    sacWas: {
+      fontFamily: fonts.bold,
+      fontSize: 12,
+      color: 'rgba(255,255,255,0.45)',
+      textDecorationLine: 'line-through',
+    },
+    sacGo: { flex: 0, paddingHorizontal: 16, paddingVertical: 9 },
+    sacSub: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingTop: 8,
+      borderTopWidth: 1,
+      borderTopColor: 'rgba(255,255,255,0.08)',
+    },
+    sacTrialText: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 11, color: '#8ff0c8' },
+    sacMore: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+    sacMoreText: { fontFamily: fonts.bold, fontSize: 11, color: 'rgba(255,255,255,0.6)' },
     later: {
       borderRadius: 11,
       borderWidth: 1,
