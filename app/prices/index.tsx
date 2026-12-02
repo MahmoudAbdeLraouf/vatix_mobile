@@ -4,16 +4,16 @@ import {
 } from 'react-native'
 import { Stack, router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { Ionicons } from '@expo/vector-icons'
 import {
   getCategories, getModelPrices, localeName, modelPriceHref, type Category, type ModelPrice,
 } from '@/lib/api'
 import { useLocale } from '@/contexts/locale'
 import { useTheme } from '@/contexts/theme'
 import { Button } from '@/components/ui/Button'
-import { SavePill } from '@/components/model-price/PriceRangeBar'
 import { SuggestPrice } from '@/components/model-price/SuggestPrice'
 import { ModelSearch } from '@/components/model-price/ModelSearch'
-import { fmtKRange, fmtPrice, savePct } from '@/components/model-price/format'
+import { fmtKRange, fmtPrice } from '@/components/model-price/format'
 import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
 
 /** Price guide index: every priced model, filterable by category, with the "suggest a price" box at the end. */
@@ -85,11 +85,18 @@ export default function PriceGuideScreen() {
         </ScrollView>
       )}
       {!loading && items.length > 0 && (
-        <View style={[s.thead, row]}>
-          <Text style={[s.th, s.flex, cell]}>{ar ? 'الموديل' : 'Model'}</Text>
-          <Text style={[s.th, s.colNew]}>{ar ? 'جديد' : 'New'}</Text>
-          <Text style={[s.th, s.colUsed]}>{ar ? 'مستعمل' : 'Used'}</Text>
-        </View>
+        <>
+          <View style={[s.hint, row]}>
+            <Ionicons name="hand-left-outline" size={14} color={colors.muted} />
+            <Text style={[s.hintText, cell]}>{ar ? 'اضغط على أي جهاز تشوف تفاصيل سعره' : 'Tap any device to see its price details'}</Text>
+          </View>
+          <View style={[s.thead, row]}>
+            <Text style={[s.th, s.flex, cell]}>{ar ? 'الموديل' : 'Model'}</Text>
+            <Text style={[s.th, s.colNew]}>{ar ? 'جديد' : 'New'}</Text>
+            <Text style={[s.th, s.colUsed]}>{ar ? 'مستعمل' : 'Used'}</Text>
+            <View style={s.chev} />
+          </View>
+        </>
       )}
     </View>
   )
@@ -139,27 +146,31 @@ export default function PriceGuideScreen() {
         automaticallyAdjustKeyboardInsets
         ListHeaderComponent={header}
         ListFooterComponent={footer}
-        renderItem={({ item: m, index }) => {
-          const pct = savePct(m.used, m.newPrice)
-          return (
-            <Pressable
-              style={({ pressed }) => [s.row, row, index === 0 && s.rowFirst, index === items.length - 1 && s.rowLast, pressed && s.pressed]}
-              onPress={() => router.push(modelPriceHref(m) as never)}
-            >
-              <View style={s.flex}>
-                <Text style={[s.name, cell]} numberOfLines={2}>{m.name}</Text>
-                {m.brand ? <Text style={[s.brand, cell]}>{m.brand}</Text> : null}
-                {pct != null && <View style={[s.pill, row]}><SavePill pct={pct} ar={ar} /></View>}
-              </View>
-              <Text style={[s.colNew, m.newPrice != null ? s.nw : s.na]}>
-                {m.newPrice != null ? fmtPrice(m.newPrice) : '—'}
-              </Text>
-              <Text style={[s.colUsed, m.used ? s.us : s.na]}>
-                {m.used ? fmtKRange(m.used) : '—'}
-              </Text>
-            </Pressable>
-          )
-        }}
+        renderItem={({ item: m, index }) => (
+          <Pressable
+            style={({ pressed }) => [s.row, row, index === 0 && s.rowFirst, index === items.length - 1 && s.rowLast, pressed && s.pressed]}
+            onPress={() => router.push(modelPriceHref(m) as never)}
+          >
+            {({ pressed }) => (
+              <>
+                <View style={s.flex}>
+                  <Text style={[s.name, cell]} numberOfLines={2}>{m.name}</Text>
+                  {m.brand ? <Text style={[s.brand, cell]}>{m.brand}</Text> : null}
+                </View>
+                <Text style={[s.colNew, m.newPrice != null ? s.nw : s.na]}>
+                  {m.newPrice != null ? fmtPrice(m.newPrice) : '—'}
+                </Text>
+                <Text style={[s.colUsed, m.used ? s.us : s.na]}>
+                  {m.used ? fmtKRange(m.used) : '—'}
+                </Text>
+                {/* Chevron = "this opens"; it points toward the reading end (left in Arabic) */}
+                <View style={[s.chev, s.chevDot, pressed && s.chevDotOn]}>
+                  <Ionicons name={ar ? 'chevron-back' : 'chevron-forward'} size={14} color={pressed ? lightColors.dk : colors.muted} />
+                </View>
+              </>
+            )}
+          </Pressable>
+        )}
       />
     </SafeAreaView>
   )
@@ -196,12 +207,16 @@ const makeStyles = (colors: ThemeColors, dark = false) => StyleSheet.create({
     ...(dark ? { borderTopWidth: 1, borderTopColor: colors.border } : null),
   },
   rowLast: { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg, marginBottom: spacing.md, ...(dark ? null : shadow.ss) },
-  pressed: { opacity: 0.7 },
+  pressed: { backgroundColor: colors.seeAllBg },
+  hint: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.xs, marginBottom: -spacing.xs },
+  hintText: { fontFamily: fonts.bold, fontSize: 12, color: colors.muted },
+  chev: { width: 24 },
+  chevDot: { height: 24, borderRadius: 12, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  chevDotOn: { backgroundColor: colors.y },
   name: { fontFamily: fonts.black, fontSize: 14, color: colors.heading },
   brand: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.muted },
-  pill: { flexDirection: 'row', marginTop: 4 },
-  colNew: { width: 72, textAlign: 'center', fontSize: 13 },
-  colUsed: { width: 92, textAlign: 'center', fontSize: 13 },
+  colNew: { width: 68, textAlign: 'center', fontSize: 13 },
+  colUsed: { width: 86, textAlign: 'center', fontSize: 13 },
   nw: { fontFamily: fonts.black, color: colors.heading },
   us: { fontFamily: fonts.black, color: colors.yd },
   na: { fontFamily: fonts.bold, color: colors.muted },
