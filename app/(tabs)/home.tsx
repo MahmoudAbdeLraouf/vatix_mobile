@@ -58,7 +58,6 @@ import { MessagesBell } from '@/components/MessagesBell'
 import { GuestNudgeBanner } from '@/components/GuestNudgeBanner'
 import { RateAppDialog } from '@/components/RateAppDialog'
 import { BroEntryCard, useBroEnabled } from '@/components/bro/BroEntryCard'
-import { BaabHomeCard } from '@/components/home/BaabHomeCard'
 import { BroBoardCard } from '@/components/bro/BroBoardCard'
 import { GeekoHeaderButton } from '@/components/geeko/GeekoHeaderButton'
 import { ErrorState } from '@/components/ui/ErrorState'
@@ -536,9 +535,6 @@ export default function HomeScreen() {
   const listFooter = useMemo(
     () => (
       <>
-        {/* Baab (real estate) — opens the website; hidden unless /baab/config is enabled */}
-        <BaabHomeCard />
-
         {/* Crowned (paid-promoted) stores rail — full width, renders nothing when empty */}
         {crowned.length > 0 && (
           <View style={styles.section}>
