@@ -185,6 +185,15 @@ export default function PricingScreen() {
           },
         ]
       : []),
+    ...(svParams.leadsOn
+      ? [
+          {
+            label: tx('رسائل المشترين', 'Buyer messages'),
+            client: tx(`${fmt(svParams.freeLeads)} محادثات جديدة / شهر`, `${svParams.freeLeads} new chats / month`),
+            store: '∞',
+          },
+        ]
+      : []),
     { label: tx('صفحة متجر', 'Store page'), client: false, store: 'vatix.store/yourstore' },
     { label: tx('علامة موثّق', 'Verified badge'), client: false, store: true },
     { label: tx('إحصائيات المتجر', 'Store analytics'), client: false, store: true },

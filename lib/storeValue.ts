@@ -23,7 +23,7 @@ type IconName = keyof typeof Ionicons.glyphMap
 type SvCopy = Translations['storeValue']
 type SvKey = keyof SvCopy
 
-export type StoreValueItemKey = 'products' | 'offers' | 'gift' | 'page' | 'verified' | 'analytics'
+export type StoreValueItemKey = 'products' | 'offers' | 'messages' | 'gift' | 'page' | 'verified' | 'analytics'
 
 export interface StoreValueItem {
   key: StoreValueItemKey
@@ -59,6 +59,17 @@ export const STORE_VALUE_ITEMS: readonly StoreValueItem[] = [
     subShort: 'offersSubShort',
     chip: 'chipOffers',
     chipShort: 'chipOffers',
+    infinity: true,
+    gift: false,
+  },
+  {
+    key: 'messages',
+    icon: 'chatbubbles-outline',
+    title: 'messagesTitle',
+    sub: 'messagesSub',
+    subShort: 'messagesSubShort',
+    chip: 'chipMessages',
+    chipShort: 'chipMessages',
     infinity: true,
     gift: false,
   },
@@ -108,10 +119,16 @@ export const STORE_VALUE_ITEMS: readonly StoreValueItem[] = [
   },
 ] as const
 
-/** Items visible for the current params: offers needs Bro on, gift needs giftDays > 0. */
-export function visibleStoreValueItems(p: { offersOn: boolean; giftDays: number }): StoreValueItem[] {
+/**
+ * Items visible for the current params: offers needs Bro on, messages needs paid
+ * leads on, gift needs giftDays > 0.
+ */
+export function visibleStoreValueItems(p: { offersOn: boolean; leadsOn?: boolean; giftDays: number }): StoreValueItem[] {
   return STORE_VALUE_ITEMS.filter(
-    (i) => (i.key !== 'offers' || p.offersOn) && (i.key !== 'gift' || p.giftDays > 0),
+    (i) =>
+      (i.key !== 'offers' || p.offersOn) &&
+      (i.key !== 'messages' || !!p.leadsOn) &&
+      (i.key !== 'gift' || p.giftDays > 0),
   )
 }
 
@@ -161,6 +178,10 @@ export interface StoreValueParams {
   trialDays: number
   /** Bro offers enabled — controls the offers item. */
   offersOn: boolean
+  /** Paid leads enabled — controls the unlimited-messages item. */
+  leadsOn: boolean
+  /** Free new buyer conversations a client gets each month. */
+  freeLeads: number
   loading: boolean
 }
 
@@ -179,6 +200,8 @@ export function storeValueParamsFrom(
     list: LIST_PRICE,
     trialDays: settings?.trialDays ?? TRIAL_DAYS,
     offersOn,
+    leadsOn: settings?.paidLeadsEnabled === true,
+    freeLeads: settings?.freeLeadsPerMonth ?? 3,
     loading,
   }
 }
@@ -222,6 +245,7 @@ export function storeValueVars(
   const base: Record<string, string> = {
     cap: d(p.cap),
     offers: d(p.offers),
+    leads: d(p.freeLeads),
     giftDays: ar ? toArDigits(gift) : gift,
     giftValue: d(p.giftValue),
     price: d(p.price),

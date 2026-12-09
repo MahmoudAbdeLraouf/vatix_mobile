@@ -228,7 +228,7 @@ function Row({ label, meter, n }: { label: string; meter: Meter; n: (x: number) 
   )
 }
 
-function OffRow({ label }: { label: string }) {
+function OffRow({ label, value }: { label: string; value?: string }) {
   const styles = useStyles()
   const { rowDir, dirStyle } = useDir()
   return (
@@ -236,7 +236,7 @@ function OffRow({ label }: { label: string }) {
       <Text style={[styles.rowLabel, dirStyle]} numberOfLines={1}>
         {label}
       </Text>
-      <Text style={[styles.rowVal, styles.offVal]}>✕</Text>
+      <Text style={[styles.rowVal, !value && styles.offVal]}>{value ?? '✕'}</Text>
     </View>
   )
 }
@@ -288,6 +288,9 @@ function NudgeSplit({
           </Text>
           <Row label={ar ? 'منتجات' : 'Products'} meter={products} n={n} />
           {offers ? <Row label={ar ? 'عروض Bro' : 'Bro offers'} meter={offers} n={n} /> : null}
+          {p.leadsOn ? (
+            <OffRow label={ar ? 'رسائل' : 'Messages'} value={ar ? `${n(p.freeLeads)}/شهر` : `${p.freeLeads}/mo`} />
+          ) : null}
           <OffRow label={ar ? 'صفحة باسم محلك' : 'Page in your name'} />
           {gift ? <OffRow label={ar ? 'ترويج منتج هدية' : 'Free product promo'} /> : null}
         </View>
@@ -307,6 +310,7 @@ function NudgeSplit({
           </View>
           <StoreRow label={ar ? 'منتجات' : 'Products'} value="∞" />
           {offers ? <StoreRow label={ar ? 'عروض Bro' : 'Bro offers'} value="∞" /> : null}
+          {p.leadsOn ? <StoreRow label={ar ? 'رسائل' : 'Messages'} value="∞" /> : null}
           <StoreRow label={ar ? '🔗 صفحة باسم محلك' : '🔗 Page in your name'} />
           {gift ? <StoreRow label={ar ? '🎁 ترويج منتج هدية' : '🎁 Free product promo'} /> : null}
         </View>

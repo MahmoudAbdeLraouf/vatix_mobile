@@ -103,6 +103,7 @@ export function ConvertToStorePick({
   const features = [
     tx('منتجات بلا حدود', 'Unlimited products'),
     ...(p.offersOn ? [tx('عروض بلا حدود', 'Unlimited offers')] : []),
+    ...(p.leadsOn ? [tx('رسائل بلا حدود', 'Unlimited messages')] : []),
     tx('صفحة متجر خاصة بيك', 'Your own store page'),
     tx('علامة التوثيق + إحصائيات', 'Verified badge + analytics'),
   ]

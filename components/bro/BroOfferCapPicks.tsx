@@ -14,7 +14,7 @@ import { IS_IOS, PAID_UI_ENABLED } from '@/lib/platform'
 import { getClientOfferPacks, type ClientOfferPack } from '@/lib/api'
 import { fmtPrice, svText, useStoreValueParams, type StoreValueItemKey } from '@/lib/storeValue'
 
-const STORE_KEYS: readonly StoreValueItemKey[] = ['offers', 'products', 'gift', 'page', 'verified', 'analytics']
+const STORE_KEYS: readonly StoreValueItemKey[] = ['offers', 'products', 'messages', 'gift', 'page', 'verified', 'analytics']
 
 /** iOS sells only the packs that have an IAP SKU (same rule as buy-offers). */
 const iosSellable = (n: number) => n === 50 || n === 100

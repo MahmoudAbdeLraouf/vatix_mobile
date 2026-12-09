@@ -424,6 +424,7 @@ function Receipt({
     { key: 'products', label: s('productsTitle'), value: s('rcProductsVal') },
   ]
   if (p.offersOn) rows.push({ key: 'offers', label: s('offersTitle'), value: s('rcOffersVal') })
+  if (p.leadsOn) rows.push({ key: 'messages', label: s('messagesTitle'), value: s('rcMessagesVal') })
   if (p.giftDays > 0) rows.push({ key: 'gift', label: s('rcGift'), value: s('rcGiftVal'), gift: true })
   rows.push({
     key: 'page',
@@ -503,6 +504,7 @@ function Loss({ p, slug, style, lossKind = 'expire', count = 0, title }: Inner) 
       ? [
           ...(count > 0 ? [{ key: 'products', text: s('convListings') }] : []),
           ...(p.offersOn ? [{ key: 'offers', text: s('convOffers') }] : []),
+          ...(p.leadsOn ? [{ key: 'messages', text: s('convMessages') }] : []),
           { key: 'page', text: s('convPage'), url: true },
           { key: 'verified', text: s('convVerified'), seal: true },
           { key: 'analytics', text: s('convAnalytics') },
@@ -510,6 +512,7 @@ function Loss({ p, slug, style, lossKind = 'expire', count = 0, title }: Inner) 
       : [
           { key: 'products', text: s('lossProducts') },
           ...(p.offersOn ? [{ key: 'offers', text: s('lossOffers') }] : []),
+          ...(p.leadsOn ? [{ key: 'messages', text: s('lossMessages') }] : []),
           { key: 'page', text: s('lossPage'), url: true },
           { key: 'verified', text: s('lossVerified'), seal: true },
           { key: 'analytics', text: s('lossAnalytics') },

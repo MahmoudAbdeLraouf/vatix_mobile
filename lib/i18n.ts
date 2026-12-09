@@ -1658,6 +1658,9 @@ export interface Translations {
     offersTitle: string
     offersSub: string
     offersSubShort: string
+    messagesTitle: string
+    messagesSub: string
+    messagesSubShort: string
     giftTitle: string
     giftSub: string
     giftSubShort: string
@@ -1670,6 +1673,7 @@ export interface Translations {
     analyticsSubShort: string
     chipProducts: string
     chipOffers: string
+    chipMessages: string
     chipGift: string
     chipGiftShort: string
     chipPage: string
@@ -1680,6 +1684,7 @@ export interface Translations {
     receiptTitle: string
     rcProductsVal: string
     rcOffersVal: string
+    rcMessagesVal: string
     rcGift: string
     rcGiftVal: string
     rcPage: string
@@ -1692,6 +1697,7 @@ export interface Translations {
     lossTitle: string
     lossProducts: string
     lossOffers: string
+    lossMessages: string
     lossPage: string
     lossVerified: string
     lossAnalytics: string
@@ -1745,6 +1751,7 @@ export interface Translations {
     convLose: string
     convListings: string
     convOffers: string
+    convMessages: string
     convPage: string
     convVerified: string
     convAnalytics: string
@@ -3266,6 +3273,9 @@ export const translations: Record<Locale, Translations> = {
       offersTitle: "عروض بلا حدود",
       offersSub: "رد على كل طلبات المشترين",
       offersSubShort: "بدل {offers} في الشهر",
+      messagesTitle: "رسائل بلا حدود",
+      messagesSub: "اقرا ورد على كل رسائل المشترين",
+      messagesSubShort: "بدل {leads} في الشهر",
       giftTitle: "ترويج منتج هدية",
       giftSub: "{giftDays} مع كل دفعة · قيمته {giftValue} ج.م",
       giftSubShort: "{giftDays} مع كل دفعة · {giftValue} ج.م",
@@ -3278,6 +3288,7 @@ export const translations: Record<Locale, Translations> = {
       analyticsSubShort: "اتصالات صفحة متجرك + أداء كل منتج",
       chipProducts: "منتجات ∞",
       chipOffers: "عروض ∞",
+      chipMessages: "رسائل ∞",
       chipGift: "ترويج منتج هدية",
       chipGiftShort: "ترويج هدية",
       chipPage: "صفحة متجرك",
@@ -3288,6 +3299,7 @@ export const translations: Record<Locale, Translations> = {
       receiptTitle: "اشتراكك يشمل",
       rcProductsVal: "بدل {cap}",
       rcOffersVal: "بدل {offers} / شهر",
+      rcMessagesVal: "بدل {leads} / شهر",
       rcGift: "ترويج منتج {giftDays}",
       rcGiftVal: "هدية · {giftValue} ج.م",
       rcPage: "صفحة {url}",
@@ -3300,6 +3312,7 @@ export const translations: Record<Locale, Translations> = {
       lossTitle: "لو اشتراكك وقف، هتخسر:",
       lossProducts: "إعلاناتك فوق الـ{cap} هتتقفل",
       lossOffers: "العروض ترجع {offers} بس في الشهر",
+      lossMessages: "رسائل المشترين الجديدة ترجع {leads} بس في الشهر",
       lossPage: "صفحة {url} هتختفي",
       lossVerified: "شارة موثّق هتتشال",
       lossAnalytics: "إحصائيات صفحة متجرك هتختفي",
@@ -3353,6 +3366,7 @@ export const translations: Record<Locale, Translations> = {
       convLose: "هتخسر:",
       convListings: "{count} من إعلاناتك هيتقفلوا (الحد {cap})",
       convOffers: "العروض ترجع {offers} في الشهر",
+      convMessages: "رسائل المشترين الجديدة ترجع {leads} في الشهر",
       convPage: "صفحة {url}",
       convVerified: "شارة موثّق — وهتحتاج توثّق من الأول",
       convAnalytics: "إحصائيات صفحة متجرك",
@@ -4873,6 +4887,9 @@ export const translations: Record<Locale, Translations> = {
       offersTitle: "Unlimited offers",
       offersSub: "Reply to every buyer request",
       offersSubShort: "Instead of {offers} a month",
+      messagesTitle: "Unlimited messages",
+      messagesSub: "Read and answer every buyer message",
+      messagesSubShort: "Instead of {leads} a month",
       giftTitle: "Free product promotion",
       giftSub: "{giftDays} with every payment · worth {giftValue} EGP",
       giftSubShort: "{giftDays} with every payment · {giftValue} EGP",
@@ -4885,6 +4902,7 @@ export const translations: Record<Locale, Translations> = {
       analyticsSubShort: "Store-page contacts + every product's performance",
       chipProducts: "Products ∞",
       chipOffers: "Offers ∞",
+      chipMessages: "Messages ∞",
       chipGift: "Free promotion",
       chipGiftShort: "Free promo",
       chipPage: "Store page",
@@ -4895,6 +4913,7 @@ export const translations: Record<Locale, Translations> = {
       receiptTitle: "Your subscription includes",
       rcProductsVal: "Instead of {cap}",
       rcOffersVal: "Instead of {offers} / month",
+      rcMessagesVal: "Instead of {leads} / month",
       rcGift: "{giftDays} product promotion",
       rcGiftVal: "Gift · {giftValue} EGP",
       rcPage: "Page {url}",
@@ -4907,6 +4926,7 @@ export const translations: Record<Locale, Translations> = {
       lossTitle: "If your subscription stops, you lose:",
       lossProducts: "Your listings above {cap} get deactivated",
       lossOffers: "Offers drop back to {offers} a month",
+      lossMessages: "New buyer messages drop back to {leads} a month",
       lossPage: "The {url} page disappears",
       lossVerified: "The verified badge is removed",
       lossAnalytics: "Your store-page analytics disappear",
@@ -4960,6 +4980,7 @@ export const translations: Record<Locale, Translations> = {
       convLose: "You'll lose:",
       convListings: "{count} of your listings get deactivated (limit {cap})",
       convOffers: "Offers drop to {offers} a month",
+      convMessages: "New buyer messages drop to {leads} a month",
       convPage: "The {url} page",
       convVerified: "Verified badge — you'll need to verify again",
       convAnalytics: "Your store-page analytics",
