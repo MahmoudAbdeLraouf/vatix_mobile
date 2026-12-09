@@ -30,6 +30,8 @@ import {
   localeName,
 } from '@/lib/api'
 import { authErrorMessage, authPatch } from '@/lib/auth'
+import { containsPhone, phoneInAdMessage } from '@/lib/phone-text'
+import { useChatOnlyContact } from '@/hooks/useSiteSettings'
 import { fonts, radius, spacing, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
 
@@ -60,6 +62,9 @@ export default function EditProductScreen() {
   const [locationId, setLocationId] = useState<number | null>(null)
   const [images, setImages] = useState<ImageItem[]>([])
   const [showPhone, setShowPhone] = useState(true)
+  // Chat is the only contact channel: hide the phone toggle and block phones typed into the ad text.
+  const chatOnly = useChatOnlyContact()
+  const textHasPhone = chatOnly && (containsPhone(title) || containsPhone(description))
 
   const [categories, setCategories] = useState<Category[]>([])
   const [brands, setBrands] = useState<Brand[]>([])
@@ -133,6 +138,10 @@ export default function EditProductScreen() {
       setError(t.requiredField)
       return
     }
+    if (textHasPhone) {
+      setError(phoneInAdMessage(ar))
+      return
+    }
     const numPrice = parseFloat(price)
     if (!price || isNaN(numPrice) || numPrice <= 0) {
       setError(t.requiredField)
@@ -176,7 +185,7 @@ export default function EditProductScreen() {
     } finally {
       setSubmitting(false)
     }
-  }, [ar, categoryId, condition, description, images, locationId, pick, price, productId, showPhone, t, title, uploading])
+  }, [ar, categoryId, condition, description, images, locationId, pick, price, productId, showPhone, t, textHasPhone, title, uploading])
 
   const conditions: { key: string; label: string }[] = [
     { key: 'new', label: t.conditionNew },
@@ -308,7 +317,11 @@ export default function EditProductScreen() {
             />
           </View>
 
-          <View style={[styles.switchRow, rowDir]}>
+          {textHasPhone && !error ? (
+            <Text style={[styles.error, dirStyle]}>{phoneInAdMessage(ar)}</Text>
+          ) : null}
+
+          {!chatOnly && <View style={[styles.switchRow, rowDir]}>
             <Text style={[styles.switchLabel, dirStyle]}>
               {t.showPhone}
             </Text>
@@ -318,7 +331,7 @@ export default function EditProductScreen() {
               trackColor={{ false: colors.dot, true: colors.y }}
               thumbColor={colors.white}
             />
-          </View>
+          </View>}
 
           {error ? (
             <Text style={[styles.error, dirStyle]}>{error}</Text>

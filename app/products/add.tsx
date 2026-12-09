@@ -38,6 +38,8 @@ import {
   localeName,
 } from '@/lib/api'
 import { authErrorMessage, authFetch, authPost } from '@/lib/auth'
+import { containsPhone, phoneInAdMessage } from '@/lib/phone-text'
+import { useChatOnlyContact } from '@/hooks/useSiteSettings'
 import { track } from '@/lib/analytics'
 import { PROMOTION_UI_ENABLED } from '@/lib/platform'
 import { bumpEngagement } from '@/lib/rate-app-engagement'
@@ -92,6 +94,10 @@ export default function AddProductScreen() {
   const [locationId, setLocationId] = useState<number | null>(null)
   const [images, setImages] = useState<ImageItem[]>([])
   const [showPhone, setShowPhone] = useState(true)
+  // Chat is the only contact channel: hide the phone toggle and block phones typed into the ad text.
+  const chatOnly = useChatOnlyContact()
+  const titleHasPhone = chatOnly && containsPhone(title)
+  const descriptionHasPhone = chatOnly && containsPhone(description)
 
   const [categories, setCategories] = useState<Category[]>([])
   const [brands, setBrands] = useState<Brand[]>([])
@@ -264,6 +270,10 @@ export default function AddProductScreen() {
       setError(t.requiredField)
       return
     }
+    if (titleHasPhone || descriptionHasPhone) {
+      setError(phoneInAdMessage(ar))
+      return
+    }
     const numPrice = parseFloat(price)
     if (!price || isNaN(numPrice) || numPrice <= 0) {
       setError(t.requiredField)
@@ -333,7 +343,7 @@ export default function AddProductScreen() {
     } finally {
       setSubmitting(false)
     }
-  }, [ar, categoryId, condition, description, images, locationId, pick, price, showPhone, t, title, uploading])
+  }, [ar, categoryId, condition, description, descriptionHasPhone, images, locationId, pick, price, showPhone, t, title, titleHasPhone, uploading])
 
   const goPromote = useCallback(() => {
     const id = publishedId
@@ -436,6 +446,7 @@ export default function AddProductScreen() {
               onChangeText={(v) => { titleTouched.current = true; setTitle(v) }}
               placeholder={t.productTitle}
               maxLength={120}
+              error={titleHasPhone ? phoneInAdMessage(ar) : undefined}
             />
 
             {/* Price with EGP badge */}
@@ -587,14 +598,15 @@ export default function AddProductScreen() {
               multiline
               numberOfLines={5}
               maxLength={2000}
+              error={descriptionHasPhone ? phoneInAdMessage(ar) : undefined}
             />
             <Text style={[styles.charCount, dirStyle]}>
               {description.length} / 2000
             </Text>
           </View>
 
-          {/* Contact preferences */}
-          <View style={styles.card}>
+          {/* Contact preferences — meaningless while chat is the only channel */}
+          {!chatOnly && <View style={styles.card}>
             <SectionHeader
               icon="call-outline"
               title={ar ? 'التواصل' : 'Contact'}
@@ -622,7 +634,7 @@ export default function AddProductScreen() {
                 ios_backgroundColor={colors.dot}
               />
             </View>
-          </View>
+          </View>}
 
           {/* Error banner */}
           {error ? (
