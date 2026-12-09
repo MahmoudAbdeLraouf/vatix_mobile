@@ -6,6 +6,7 @@ export const DEFAULT_QUICK_REPLIES: QuickReply[] = [
   { ar: 'آخر سعر كام؟', en: "What's your best price?" },
   { ar: 'الاستلام منين؟', en: 'Where can I pick it up?' },
   { ar: 'عليه ضمان؟', en: 'Does it have a warranty?' },
+  { ar: 'ممكن تبعتلي رقمك؟', en: 'Can you send me your number?' },
 ]
 
 /** Admin-provided chips, cleaned; a missing language falls back to the other one. */

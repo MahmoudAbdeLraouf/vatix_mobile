@@ -172,7 +172,7 @@ export function storeValueParamsFrom(
 ): StoreValueParams {
   return {
     cap: settings?.maxProductsPerClient ?? 10,
-    offers: settings?.broClientOffersPerMonth ?? 10,
+    offers: settings?.broClientOffersPerMonth ?? 50,
     giftDays: settings?.subscriptionGiftDays ?? 7,
     giftValue: GIFT_VALUE,
     price: storePriceFromPlans(plans),

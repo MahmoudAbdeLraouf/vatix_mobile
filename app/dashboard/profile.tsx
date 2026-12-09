@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
+import { useChatOnlyContact } from '@/hooks/useSiteSettings'
 
 type Msg = { ok: boolean; text: string } | null
 
@@ -25,6 +26,7 @@ export default function ProfileScreen() {
   const { colors } = useTheme()
   const styles = useStyles()
   const ar = locale === 'ar'
+  const chatOnly = useChatOnlyContact()
 
   const dirStyle = {
     textAlign: ar ? ('right' as const) : ('left' as const),
@@ -246,9 +248,13 @@ export default function ProfileScreen() {
                 />
                 <View style={styles.hintRow}>
                   <Text style={[styles.hint, dirStyle]}>
-                    {ar
-                      ? 'الرقم الذي يظهر للمشترين في أزرار الاتصال والواتساب على إعلاناتك.'
-                      : 'The number shown to buyers on the Call and WhatsApp buttons on your listings.'}
+                    {chatOnly
+                      ? ar
+                        ? 'المشترين بيكلّموك على الشات في Vatix، والرقم ده مش بيظهر على إعلاناتك.'
+                        : 'Buyers reach you through Vatix chat; this number is not shown on your listings.'
+                      : ar
+                        ? 'الرقم الذي يظهر للمشترين في أزرار الاتصال والواتساب على إعلاناتك.'
+                        : 'The number shown to buyers on the Call and WhatsApp buttons on your listings.'}
                   </Text>
                 </View>
               </View>

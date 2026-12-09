@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -13,10 +14,11 @@ import {
 } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
+import * as SecureStore from 'expo-secure-store'
 import { DashboardLayout } from '@/components/DashboardLayout'
 import { useLocale } from '@/contexts/locale'
 import { useAuth } from '@/contexts/auth'
-import { imgUrl } from '@/lib/api'
+import { getLeadsMe, imgUrl, type LeadsMe } from '@/lib/api'
 import { authFetch } from '@/lib/auth'
 import { useChatEvents, useFallbackPoll } from '@/lib/chatSocket'
 import { appendPage, applyLiveUpdate, markRowRead, refreshFirstPage } from '@/lib/chat/inbox'
@@ -28,7 +30,10 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
 
-type Filter = 'all' | 'unread' | 'stores' | 'people'
+type Filter = 'all' | 'unread' | 'stores' | 'people' | 'locked'
+
+/** Set once the seller has seen the paid-leads intro sheet. */
+const LEADS_INTRO_KEY = 'vatix_leads_intro_seen'
 
 const PAGE_SIZE = 30
 const SEARCH_DEBOUNCE_MS = 300
@@ -41,6 +46,11 @@ function inboxPath(q: string, cursor: string | null): string {
   if (q) path += `&q=${encodeURIComponent(q)}`
   if (cursor) path += `&cursor=${encodeURIComponent(cursor)}`
   return path
+}
+
+/** A paid-leads conversation the seller hasn't unlocked yet. */
+function isLockedRow(c: InboxItem): boolean {
+  return c.lead?.status === 'locked' || !!c.lastMessage?.locked
 }
 
 function timeLabel(iso: string, ar: boolean): string {
@@ -170,6 +180,9 @@ export default function MessagesScreen() {
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+  // Paid leads: monthly free/credit counter (null until loaded or when the feature is off).
+  const [leads, setLeads] = useState<LeadsMe | null>(null)
+  const [introOpen, setIntroOpen] = useState(false)
   // conversationId -> the other user is typing (any kind) right now.
   const [typing, setTyping] = useState<Record<number, true>>({})
   const searchRef = useRef<TextInput>(null)
@@ -276,6 +289,30 @@ export default function MessagesScreen() {
 
   useFallbackPoll(() => { void refreshSilently() }, FALLBACK_POLL_MS)
 
+  // Leads counter: refreshed on every focus (an unlock or a pack purchase changes it).
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false
+      getLeadsMe()
+        .then((data) => {
+          if (cancelled) return
+          setLeads(data?.enabled ? data : null)
+          if (data?.enabled) {
+            SecureStore.getItemAsync(LEADS_INTRO_KEY)
+              .then((seen) => { if (!seen && !cancelled) setIntroOpen(true) })
+              .catch(() => {})
+          }
+        })
+        .catch(() => { if (!cancelled) setLeads(null) })
+      return () => { cancelled = true }
+    }, []),
+  )
+
+  const closeIntro = useCallback(() => {
+    setIntroOpen(false)
+    SecureStore.setItemAsync(LEADS_INTRO_KEY, '1').catch(() => {})
+  }, [])
+
   const clearTyping = useCallback((conversationId: number) => {
     const timer = typingTimers.current.get(conversationId)
     if (timer) clearTimeout(timer)
@@ -330,12 +367,14 @@ export default function MessagesScreen() {
     let unread = 0
     let stores = 0
     let people = 0
+    let locked = 0
     for (const c of list) {
+      if (isLockedRow(c)) locked++
       if ((c.unreadCount ?? 0) > 0) unread++
       if (c.otherUser?.isStore) stores++
       else people++
     }
-    return { all: list.length, unread, stores, people }
+    return { all: list.length, unread, stores, people, locked }
   }, [conversations])
 
   // Chips are client-side filters over the loaded rows; text search is server-side.
@@ -345,6 +384,7 @@ export default function MessagesScreen() {
       if (filter === 'unread' && !(c.unreadCount ?? 0)) return false
       if (filter === 'stores' && !c.otherUser?.isStore) return false
       if (filter === 'people' && c.otherUser?.isStore) return false
+      if (filter === 'locked' && !isLockedRow(c)) return false
       return true
     })
   }, [conversations, filter])
@@ -401,6 +441,53 @@ export default function MessagesScreen() {
             </Text>
           ) : null}
         </View>
+
+        {/* Paid leads counter */}
+        {leads ? (
+          <Pressable
+            onPress={() => router.push('/dashboard/buy-leads')}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.leadsCard, pressed && styles.itemPressed]}
+          >
+            <Ionicons name="mail-unread-outline" size={20} color={colors.yd} />
+            <View style={styles.leadsCardText}>
+              <Text style={[styles.leadsCardTitle, dirStyle]}>
+                {t.leads.counter
+                  .replace('{free}', String(leads.freeLeft))
+                  .replace('{total}', String(leads.freePerMonth))
+                  .replace('{credits}', String(leads.credits))}
+              </Text>
+              {leads.resetsAt ? (
+                <Text style={[styles.leadsCardSub, dirStyle]}>
+                  {t.leads.resetsOn.replace(
+                    '{date}',
+                    new Date(leads.resetsAt).toLocaleDateString(ar ? 'ar-EG' : 'en-US', { day: 'numeric', month: 'long' }),
+                  )}
+                </Text>
+              ) : null}
+            </View>
+            <Text style={styles.leadsCardCta}>{t.leads.buyPack}</Text>
+          </Pressable>
+        ) : null}
+
+        <Modal visible={introOpen} transparent animationType="fade" onRequestClose={closeIntro}>
+          <View style={styles.introBackdrop}>
+            <View style={styles.introCard}>
+              <Text style={styles.introIcon}>🔒</Text>
+              <Text style={[styles.introTitle, dirStyle]}>{t.leads.introTitle}</Text>
+              <Text style={[styles.introBody, dirStyle]}>
+                {t.leads.introBody.replace('{total}', String(leads?.freePerMonth ?? 0))}
+              </Text>
+              <Pressable
+                onPress={closeIntro}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.introBtn, pressed && styles.itemPressed]}
+              >
+                <Text style={styles.introBtnText}>{t.leads.introOk}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
 
         {/* Toolbar: search + filter chips */}
         {showToolbar ? (
@@ -459,6 +546,15 @@ export default function MessagesScreen() {
                 active={filter === 'people'}
                 onPress={() => setFilter('people')}
               />
+              {counts.locked > 0 || filter === 'locked' ? (
+                <FilterChip
+                  label={t.leads.filterLocked}
+                  count={counts.locked}
+                  active={filter === 'locked'}
+                  tone="warn"
+                  onPress={() => setFilter('locked')}
+                />
+              ) : null}
             </ScrollView>
           </View>
         ) : null}
@@ -527,8 +623,11 @@ export default function MessagesScreen() {
               const isOwnLast = item.lastMessage?.senderId === user?.id
               const rawPreview = item.lastMessage?.content ?? ''
               const isTyping = !!typing[item.id]
+              const locked = isLockedRow(item)
               const preview = isTyping
                 ? (ar ? 'يكتب…' : 'typing…')
+                : locked
+                ? `🔒 ${t.leads.newBuyer}`
                 : rawPreview
                 ? isOwnLast
                   ? `${t.you}: ${rawPreview}`
@@ -642,6 +741,7 @@ export default function MessagesScreen() {
                           styles.preview,
                           unread > 0 && styles.previewUnread,
                           isTyping && styles.previewTyping,
+                          locked && styles.previewLocked,
                           dirStyle,
                         ]}
                       >
@@ -710,6 +810,53 @@ const makeStyles = (colors: ThemeColors, dark = false) => StyleSheet.create({
     fontSize: 12,
     color: colors.muted,
   },
+
+  leadsCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: radius.md,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  leadsCardText: { flex: 1 },
+  leadsCardTitle: { fontFamily: fonts.semiBold, fontSize: 12, lineHeight: 18, color: colors.text },
+  leadsCardSub: { fontFamily: fonts.regular, fontSize: 11, color: colors.muted, marginTop: 2 },
+  leadsCardCta: { fontFamily: fonts.bold, fontSize: 12, color: colors.yd },
+  previewLocked: { fontFamily: fonts.bold, color: colors.text },
+  introBackdrop: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.lg,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  introCard: {
+    width: '100%',
+    maxWidth: 380,
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.card,
+  },
+  introIcon: { fontSize: 32 },
+  introTitle: { fontFamily: fonts.bold, fontSize: 17, color: colors.text, textAlign: 'center' },
+  introBody: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 22, color: colors.muted, textAlign: 'center' },
+  introBtn: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    marginTop: spacing.sm,
+    paddingVertical: 12,
+    borderRadius: radius.md,
+    backgroundColor: colors.y,
+  },
+  introBtnText: { fontFamily: fonts.bold, fontSize: 15, color: colors.dk },
 
   toolbar: {
     paddingHorizontal: spacing.md,

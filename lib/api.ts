@@ -1,10 +1,10 @@
 import { Platform } from 'react-native'
 import type { PublicSalesRecord, SalesCounts, SaleVerificationStatus } from '@/lib/salesRecord'
 import * as Sentry from '@sentry/react-native'
-import { AUTH_ERR, getToken, normalizeUserType } from '@/lib/auth'
+import { AUTH_ERR, authFetch, authPost, authRawRequest, getToken, normalizeUserType } from '@/lib/auth'
 import { getOrCreateVisitorId, visitorIdHeader } from '@/lib/visitor-id'
 import type { BroMessageMeta } from '@/lib/bro'
-import type { QuickReply } from '@/lib/chat/types'
+import type { LeadInfo, QuickReply } from '@/lib/chat/types'
 
 const BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3005'
 const MINIO_PUBLIC = process.env.EXPO_PUBLIC_MINIO_URL ?? 'http://localhost:9000'
@@ -1000,6 +1000,11 @@ export interface SiteSettings {
   androidStoreUrl: string | null
   maxProductsPerClient: number
   broClientOffersPerMonth?: number
+  /** Buyer messages to non-store sellers lock after the free monthly quota. */
+  paidLeadsEnabled?: boolean
+  /** Hide call / WhatsApp buttons everywhere; contact goes through chat only. */
+  chatOnlyContact?: boolean
+  freeLeadsPerMonth?: number
   storePromotionPrice: number
   storePromotionDays: number
   storePromotionAppleProductId: string | null
@@ -1058,6 +1063,65 @@ export interface ClientOfferPack {
 /** Active packs. The API orders by `offerCount` ASC; callers sort as they need. */
 export function getClientOfferPacks(): Promise<ClientOfferPack[]> {
   return cachedFetch('/client-offer-packs', () => apiFetch('/client-offer-packs'))
+}
+
+// ── Paid leads (seller unlocks buyer messages) ───────────────────────────────
+
+export interface LeadPack {
+  id: number
+  name: string
+  count: number
+  /** MySQL decimal: may arrive as a string ("50.00"). Coerce with Number(). */
+  price: number | string
+  isActive: boolean
+  appleProductId: string | null
+}
+
+export interface LeadsMe {
+  enabled: boolean
+  freeLeft: number
+  freePerMonth: number
+  credits: number
+  /** ISO date the free quota renews (start of next Cairo month). */
+  resetsAt: string
+  lockedCount: number
+}
+
+export function getLeadPacks(): Promise<LeadPack[]> {
+  return cachedFetch('/lead-packs', () => apiFetch('/lead-packs'))
+}
+
+export function getLeadsMe(): Promise<LeadsMe | null> {
+  return authFetch<LeadsMe>('/leads/me')
+}
+
+export type UnlockLeadResult =
+  | { ok: true; lead: LeadInfo }
+  | { ok: false; noCredits: boolean; message: string | null }
+
+/** `authPost` drops error bodies, so read the 402 `LEAD_NO_CREDITS` via `authRawRequest`. */
+export async function unlockLead(conversationId: number): Promise<UnlockLeadResult> {
+  const res = await authRawRequest(`/conversations/${conversationId}/unlock`, { method: 'POST' })
+  if (res.status >= 200 && res.status < 300) {
+    return { ok: true, lead: res.body?.lead }
+  }
+  const code = typeof res.body?.code === 'string' ? res.body.code : res.body?.message?.code
+  const message = typeof res.body?.message === 'string' ? res.body.message : null
+  return { ok: false, noCredits: res.status === 402 || code === 'LEAD_NO_CREDITS', message }
+}
+
+export function payLeadPackWallet(packId: number, conversationId?: number) {
+  return authPost<{ status: string; newBalance: number }>('/payments/lead-packs/wallet', {
+    packId,
+    ...(conversationId ? { conversationId } : {}),
+  })
+}
+
+export function payLeadPackTransfer(
+  method: 'instapay' | 'mobile-wallet',
+  body: { packId: number; screenshotKey: string; buyerPhone: string; conversationId?: number },
+) {
+  return authPost(`/payments/lead-packs/${method}`, body)
 }
 
 export function getSiteSettings(): Promise<SiteSettings> {

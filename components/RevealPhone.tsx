@@ -13,6 +13,7 @@ import { track, trackProductPhoneClick, trackProductWhatsappClick } from '@/lib/
 import { bumpEngagement } from '@/lib/rate-app-engagement'
 import { colors, darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
+import { useChatOnlyContact } from '@/hooks/useSiteSettings'
 
 const WA_GREEN = '#25D366'
 
@@ -33,8 +34,10 @@ export function RevealPhone({ productId, phone, waLink, showPhone, style }: Reve
   const showPhoneLabel = ar ? 'عرض الرقم' : 'Show phone'
   const showWhatsappLabel = ar ? 'عرض واتساب' : 'Show WhatsApp'
 
-  const hasPhoneBtn = showPhone && !!phone
-  const hasWaBtn = !!waLink
+  // chatOnlyContact (paid leads): no call/WhatsApp, fall through to the messages-only row.
+  const chatOnly = useChatOnlyContact()
+  const hasPhoneBtn = showPhone && !!phone && !chatOnly
+  const hasWaBtn = !!waLink && !chatOnly
 
   const handlePhonePress = () => {
     if (!revealed) {

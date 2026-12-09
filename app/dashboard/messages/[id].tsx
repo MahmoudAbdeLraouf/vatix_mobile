@@ -20,7 +20,7 @@ import { DashboardLayout } from '@/components/DashboardLayout'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { useLocale } from '@/contexts/locale'
 import { useAuth } from '@/contexts/auth'
-import { getSiteSettings, imgUrl, type SiteSettings } from '@/lib/api'
+import { getLeadsMe, getSiteSettings, imgUrl, unlockLead, type SiteSettings } from '@/lib/api'
 import { authFetch, authPatch, authPost } from '@/lib/auth'
 import { BroAvatar, BroBadge } from '@/components/bro/BroAvatar'
 import { MessageBubble } from '@/components/chat/MessageBubble'
@@ -141,6 +141,9 @@ export default function ConversationScreen() {
   const [otherTyping, setOtherTyping] = useState<TypingKind | null>(null)
   const [online, setOnline] = useState(false)
   const [keyboardOpen, setKeyboardOpen] = useState(false)
+  // Paid leads: unlock in flight, and the one-line result shown after an unlock.
+  const [unlocking, setUnlocking] = useState(false)
+  const [leadNotice, setLeadNotice] = useState<{ text: string; error: boolean } | null>(null)
 
   const listRef = useRef<FlatList<Row>>(null)
   const composerRef = useRef<TextInput>(null)
@@ -559,6 +562,50 @@ export default function ConversationScreen() {
     [post, deliverVoice],
   )
 
+  // ── Paid leads ────────────────────────────────────────────────────────────
+  const openBuyLeads = useCallback(() => {
+    router.push(`/dashboard/buy-leads?conversationId=${conversationId}`)
+  }, [conversationId])
+
+  const onUnlock = useCallback(async () => {
+    if (!conversationId || unlocking) return
+    setUnlocking(true)
+    setLeadNotice(null)
+    try {
+      const res = await unlockLead(conversationId)
+      if (res.ok) {
+        const lead = res.lead
+        if (lead?.unlockSource === 'free') {
+          const stats = await getLeadsMe().catch(() => null)
+          const total = stats?.freePerMonth ?? settingsRef.current?.freeLeadsPerMonth ?? 0
+          setLeadNotice({
+            text: t.leads.openedFree.replace('{left}', String(lead.freeLeft ?? 0)).replace('{total}', String(total)),
+            error: false,
+          })
+        } else if (lead?.unlockSource === 'credit') {
+          setLeadNotice({ text: t.leads.openedCredit.replace('{n}', String(lead.creditsLeft ?? 0)), error: false })
+        }
+        if (lead) setConversation((c) => (c ? { ...c, lead } : c))
+        await load()
+      } else if (res.noCredits) {
+        openBuyLeads()
+      } else {
+        setLeadNotice({ text: res.message || t.leads.unlockFailed, error: true })
+      }
+    } catch {
+      setLeadNotice({ text: t.leads.unlockFailed, error: true })
+    } finally {
+      setUnlocking(false)
+    }
+  }, [conversationId, unlocking, load, openBuyLeads, t])
+
+  // The "opened free / with a credit" line fades out on its own.
+  useEffect(() => {
+    if (!leadNotice || leadNotice.error) return
+    const timer = setTimeout(() => setLeadNotice(null), 8_000)
+    return () => clearTimeout(timer)
+  }, [leadNotice])
+
   const openStore = useCallback(() => {
     try {
       const s = settingsRef.current
@@ -621,6 +668,8 @@ export default function ConversationScreen() {
         ? t.store
         : t.user
   const sublineLive = !!otherTyping || online
+  const lead = conversation?.lead ?? null
+  const locked = lead?.status === 'locked'
   // Bro's details form takes text input itself; composer text is ignored by Bro until it's submitted.
   const broFormOpen = !!messages[messages.length - 1]?.meta?.bro?.actions?.includes('details')
   const showChips =
@@ -765,6 +814,14 @@ export default function ConversationScreen() {
             </Pressable>
           </View>
         ) : null}
+
+        {leadNotice ? (
+          <View style={[styles.leadNotice, leadNotice.error && styles.leadNoticeError]}>
+            <Text style={[styles.leadNoticeText, leadNotice.error && styles.leadNoticeTextError, dirStyle]}>
+              {leadNotice.text}
+            </Text>
+          </View>
+        ) : null}
     </>
   )
 
@@ -826,7 +883,29 @@ export default function ConversationScreen() {
           },
         ]}
       >
-        {broFormOpen ? (
+        {locked ? (
+          // Locked lead: no composer until the seller unlocks the chat.
+          <View style={styles.lockBanner}>
+            <Text style={[styles.lockTitle, dirStyle]}>🔒 {t.leads.bannerTitle}</Text>
+            <Text style={[styles.lockSub, dirStyle]}>
+              {(lead?.freeLeft ?? 0) > 0
+                ? t.leads.bannerFree.replace('{n}', String(lead?.freeLeft ?? 0))
+                : t.leads.bannerCredits.replace('{n}', String(lead?.creditsLeft ?? 0))}
+            </Text>
+            <Pressable
+              onPress={() => { void onUnlock() }}
+              disabled={unlocking}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.unlockBtn, (pressed || unlocking) && styles.pressedDim]}
+            >
+              {unlocking ? <ActivityIndicator color={colors.dk} size="small" /> : null}
+              <Text style={styles.unlockBtnText}>{unlocking ? t.leads.unlocking : t.leads.unlock}</Text>
+            </Pressable>
+            <Pressable onPress={openBuyLeads} accessibilityRole="link" hitSlop={8}>
+              <Text style={styles.buyPackLink}>{t.leads.buyPack}</Text>
+            </Pressable>
+          </View>
+        ) : broFormOpen ? (
           <Text style={styles.broFormHint}>{t.bro.formComposerHint}</Text>
         ) : tray.open ? (
           <ImageTray tray={tray} onSend={sendImages} />
@@ -853,6 +932,43 @@ export default function ConversationScreen() {
 const makeStyles = (colors: ThemeColors, dark = false) =>
   StyleSheet.create({
   flex: { flex: 1 },
+  leadNotice: {
+    marginHorizontal: spacing.md,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: dark ? 'rgba(34,197,94,0.15)' : '#ECFDF3',
+  },
+  leadNoticeError: { backgroundColor: dark ? 'rgba(239,68,68,0.15)' : '#FEF2F2' },
+  leadNoticeText: { fontFamily: fonts.semiBold, fontSize: 13, color: dark ? '#86EFAC' : '#166534' },
+  leadNoticeTextError: { color: colors.red },
+  lockBanner: {
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  lockTitle: { fontFamily: fonts.bold, fontSize: 14, color: colors.text, textAlign: 'center' },
+  lockSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, textAlign: 'center' },
+  unlockBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    alignSelf: 'stretch',
+    marginTop: 4,
+    paddingVertical: 12,
+    borderRadius: radius.md,
+    backgroundColor: colors.y,
+  },
+  unlockBtnText: { fontFamily: fonts.bold, fontSize: 15, color: colors.dk },
+  pressedDim: { opacity: 0.7 },
+  buyPackLink: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.yd, textDecorationLine: 'underline', paddingVertical: 4 },
   center: {
     flex: 1,
     alignItems: 'center',

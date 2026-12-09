@@ -30,8 +30,18 @@ export type ChatMessage = {
   clientMsgId: string | null
   isRead: boolean
   meta: { bro: { inquiryId: number; step: BroStep; actions: string[] } } | null
+  /** Buyer message the seller hasn't unlocked yet: content is a server placeholder, attachments stripped. */
+  locked?: boolean
   /** ISO string over JSON. */
   createdAt: string
+}
+
+/** Paid-leads state of a conversation, as seen by the viewer (null status = not a lead / legacy / free). */
+export type LeadInfo = {
+  status: 'locked' | 'unlocked' | null
+  unlockSource: 'free' | 'credit' | 'store' | 'promoted' | null
+  creditsLeft: number
+  freeLeft: number
 }
 
 /**
@@ -85,8 +95,10 @@ export type InboxItem = {
     senderId: number
     createdAt: string
     isRead: boolean
+    locked?: boolean
   } | null
   unreadCount: number
+  lead?: LeadInfo | null
 }
 
 export type InboxPage = { items: InboxItem[]; nextCursor: string | null }
@@ -105,6 +117,7 @@ export type ChatConversation = {
   updatedAt: string
   product: ChatProductSummary | null
   otherUser: ChatOtherUser
+  lead?: LeadInfo | null
 }
 
 export type QuickReply = { ar: string; en: string }

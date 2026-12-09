@@ -355,6 +355,7 @@ const HIDDEN_PREFIXES = [
   '/dashboard/promote-store',
   '/dashboard/buy-offers',
   '/dashboard/buy-slots',
+  '/dashboard/buy-leads',
   '/dashboard/messages/',
   '/store/',
   '/products/',

@@ -126,7 +126,7 @@ export default function PricingScreen() {
   const perDay = Math.round(price / 30)
   const giftDays = settings?.subscriptionGiftDays ?? 7
   const clientMax = settings?.maxProductsPerClient ?? 10
-  const clientOffers = settings?.broClientOffersPerMonth ?? 10
+  const clientOffers = settings?.broClientOffersPerMonth ?? 50
 
   const slotTiles = useMemo(
     () => toTiles(slotBundles.filter((b) => b.isActive), (b) => b.slotCount),
@@ -234,7 +234,7 @@ export default function PricingScreen() {
           {
             q: tx('يعني إيه “عروض بلا حدود”؟', 'What does “unlimited offers” mean?'),
             a: tx(
-              `لما مشتري ينزّل طلب بالجهاز اللي بيدوّر عليه، تقدر تبعتله عرض بسعرك. العميل ليه ${fmt(clientOffers)} عروض مجانية في الشهر، وبعدها يشتري باقة: ${packsLine}. المتجر يبعت على كل الطلبات من غير حد ومن غير باقات.`,
+              `لما مشتري ينزّل طلب بالجهاز اللي بيدوّر عليه، تقدر تبعتله عرض بسعرك. العميل ليه ${fmt(clientOffers)} ${clientOffers >= 3 && clientOffers <= 10 ? 'عروض مجانية' : 'عرض مجاني'} في الشهر، وبعدها يشتري باقة: ${packsLine}. المتجر يبعت على كل الطلبات من غير حد ومن غير باقات.`,
               `When a buyer posts a request for a device, you can send them an offer with your price. Clients get ${clientOffers} free offers a month, then buy a pack: ${packsLine}. Stores reply to every request with no limit and no packs.`,
             ),
           },

@@ -9,6 +9,7 @@ import { track, trackCardContactView, trackProductPhoneClick, trackProductWhatsa
 import { bumpEngagement } from '@/lib/rate-app-engagement'
 import { buildWaLink } from '@/lib/whatsapp'
 import { StartChatButton } from '@/components/StartChatButton'
+import { useChatOnlyContact } from '@/hooks/useSiteSettings'
 import { darkColors, fonts, lightColors, radius, type ThemeColors } from '@/constants/theme'
 
 const WA_GREEN = '#25D366'
@@ -33,12 +34,14 @@ export function CardContact({ product, iconOnly = false, variant = 'pill', style
   const { mode, colors } = useTheme()
   const styles = themedStyles[mode]
   const ar = locale === 'ar'
+  const chatOnly = useChatOnlyContact()
 
   const owner = product.owner
   if (!owner?.id || user?.id === owner.id) return null
 
   const isOwnerExpired = owner.type === 'store' && !!owner.subscriptionExpired
-  const phone = product.showPhone && !isOwnerExpired ? (owner.contactPhone ?? null) : null
+  // chatOnlyContact (paid leads) hides call + WhatsApp; chat stays.
+  const phone = product.showPhone && !isOwnerExpired && !chatOnly ? (owner.contactPhone ?? null) : null
   const waLink = buildWaLink(phone, product.title, product.price, product.slug ?? product.id, ar)
 
   const callLabel = ar ? 'اتصال' : 'Call'

@@ -12,6 +12,7 @@ import { StoreApplicationStatusCard } from '@/components/StoreApplicationStatusC
 import { useMyStoreApplication } from '@/hooks/useMyStoreApplication'
 import { SUBSCRIPTION_UI_ENABLED } from '@/lib/platform'
 import { authFetch } from '@/lib/auth'
+import { useChatOnlyContact } from '@/hooks/useSiteSettings'
 import { fonts, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
 
 interface ProductRow {
@@ -93,6 +94,8 @@ export default function AnalyticsScreen() {
 
   const [data, setData] = useState<Analytics | null>(null)
   const promotedOnly = data?.scope === 'promoted'
+  // Chat-only contact: call/WhatsApp buttons are gone, so hide their click cards.
+  const chatOnly = useChatOnlyContact()
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [range, setRange] = useState<7 | 14 | 30>(30)
@@ -276,6 +279,8 @@ export default function AnalyticsScreen() {
                 {t.totalContact}
               </Text>
               <View style={styles.breakdownRow}>
+                {!chatOnly && (
+                <>
                 <View style={styles.breakdownItem}>
                   <Ionicons name="call-outline" size={16} color={colors.green} />
                   <Text style={[styles.breakdownValue, { color: colors.green }]}>
@@ -292,6 +297,8 @@ export default function AnalyticsScreen() {
                     {t.totalWhatsappClicks}
                   </Text>
                 </View>
+                </>
+                )}
                 <View style={styles.breakdownItem}>
                   <Ionicons
                     name="chatbubbles-outline"
@@ -342,7 +349,7 @@ export default function AnalyticsScreen() {
                 </View>
               </View>
               <View style={[styles.lockStats, rowDir]}>
-                {(['call-outline', 'logo-whatsapp', 'chatbubbles-outline'] as const).map((icon) => (
+                {(['call-outline', 'logo-whatsapp', 'chatbubbles-outline'] as const).filter((icon) => !chatOnly || icon === 'chatbubbles-outline').map((icon) => (
                   <View key={icon} style={styles.lockStat}>
                     <Ionicons name={icon} size={16} color={colors.subtle} />
                     <Text style={styles.lockStatValue}>••</Text>
@@ -633,6 +640,8 @@ export default function AnalyticsScreen() {
                             {fmt(p.views)}
                           </Text>
                         </View>
+                        {!chatOnly && (
+                        <>
                         <View style={styles.pStat}>
                           <Ionicons
                             name="call-outline"
@@ -660,6 +669,8 @@ export default function AnalyticsScreen() {
                             {fmt(p.whatsappClicks ?? 0)}
                           </Text>
                         </View>
+                        </>
+                        )}
                         <View style={styles.pStat}>
                           <Ionicons
                             name="chatbubbles-outline"

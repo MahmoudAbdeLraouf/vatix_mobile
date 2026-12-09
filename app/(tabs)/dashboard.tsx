@@ -12,6 +12,7 @@ import { NotificationBell } from '@/components/NotificationBell'
 import { SalesRecordCard } from '@/components/SalesRecordCard'
 import { BroAvatar } from '@/components/bro/BroAvatar'
 import { useBroEnabled } from '@/components/bro/BroEntryCard'
+import { useSiteSettings } from '@/hooks/useSiteSettings'
 import { useMyOfferCounts } from '@/components/bro/useMyOfferCounts'
 import { getSupportUnreadCount, useAssistantStatus } from '@/lib/assistant'
 import { useAuth } from '@/contexts/auth'
@@ -84,6 +85,7 @@ export default function MoreScreen() {
   const { user, isAuthenticated, loading, logout } = useAuth()
   const ar = locale === 'ar'
   const broEnabled = useBroEnabled()
+  const leadsEnabled = useSiteSettings()?.paidLeadsEnabled === true
   const assistantOn = !!useAssistantStatus()?.enabled
   const offerCounts = useMyOfferCounts(broEnabled)
   const insets = useSafeAreaInsets()
@@ -494,7 +496,7 @@ export default function MoreScreen() {
         )}
 
         {/* My activity — "My ads" lives in the quick cards above, not here. */}
-        {(broEnabled || PROMOTION_UI_ENABLED || isClient) && (
+        {(broEnabled || PROMOTION_UI_ENABLED || isClient || leadsEnabled) && (
         <Section title={ar ? 'نشاطي' : 'My activity'} dirStyle={dirStyle}>
           {broEnabled && (
             <MoreRow
@@ -514,7 +516,7 @@ export default function MoreScreen() {
               trailing={offerCounts?.active ? String(offerCounts.active) : undefined}
               badge={offerCounts?.connected ? t.bro.connectedBadge.replace('{n}', String(offerCounts.connected)) : undefined}
               onPress={() => router.push('/bro/offers' as never)}
-              last={!PROMOTION_UI_ENABLED && !isClient}
+              last={!PROMOTION_UI_ENABLED && !isClient && !leadsEnabled}
             />
           )}
           {PROMOTION_UI_ENABLED && (
@@ -524,14 +526,17 @@ export default function MoreScreen() {
               label={ar ? 'باقات ترويج الإعلانات' : 'Ad promotion bundles'}
               trailing={promoError ? '—' : promoCredits != null ? String(promoCredits) : undefined}
               onPress={() => router.push('/dashboard/promote')}
-              last={!isClient}
+              last={!isClient && !leadsEnabled}
             />
           )}
           {isClient && (
-            <MoreRow {...rowProps} icon="ticket-outline" label={t.buySlotsNav} onPress={() => router.push('/dashboard/buy-slots')} last={!broEnabled} />
+            <MoreRow {...rowProps} icon="ticket-outline" label={t.buySlotsNav} onPress={() => router.push('/dashboard/buy-slots')} last={!broEnabled && !leadsEnabled} />
           )}
           {isClient && broEnabled && (
-            <MoreRow {...rowProps} icon="chatbubbles-outline" label={t.buyOffersNav} onPress={() => router.push('/dashboard/buy-offers' as never)} last />
+            <MoreRow {...rowProps} icon="chatbubbles-outline" label={t.buyOffersNav} onPress={() => router.push('/dashboard/buy-offers' as never)} last={!leadsEnabled} />
+          )}
+          {leadsEnabled && (
+            <MoreRow {...rowProps} icon="mail-unread-outline" label={t.leads.menu} onPress={() => router.push('/dashboard/buy-leads' as never)} last />
           )}
         </Section>
         )}

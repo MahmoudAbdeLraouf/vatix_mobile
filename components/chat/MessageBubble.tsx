@@ -62,7 +62,17 @@ export const MessageBubble = memo(function MessageBubble({ message: m, mine, onR
   const textColor = mine ? styles.textMine : styles.textTheirs
 
   let body: React.ReactNode
-  if (m.type === 'voice' && VoicePlayer && voice) {
+  if (m.locked) {
+    // Locked lead: the server sends no content. Show blurred filler and a lock label.
+    body = (
+      <View>
+        <Text style={[styles.text, styles.lockedFiller]} accessibilityElementsHidden importantForAccessibility="no">
+          {ar ? 'أهلاً، المنتج لسه متاح؟ ممكن أعرف السعر' : 'Hi, is this still available? What is the price'}
+        </Text>
+        <Text style={[styles.lockedLabel, textColor, dirStyle]}>🔒 {t.leads.lockedMessage}</Text>
+      </View>
+    )
+  } else if (m.type === 'voice' && VoicePlayer && voice) {
     body = <VoicePlayer url={voice.url} durationMs={voice.durationMs} waveform={voice.waveform} mine={mine} />
   } else if (m.type === 'voice') {
     body = (
@@ -174,6 +184,19 @@ const makeStyles = (colors: ThemeColors, dark = false) =>
       lineHeight: 17,
       opacity: 0.85,
       textDecorationLine: 'underline',
+    },
+    lockedFiller: {
+      // No native blur on Text: transparent glyphs with a soft shadow read as blurred text.
+      color: 'transparent',
+      textShadowColor: dark ? 'rgba(255,255,255,0.55)' : 'rgba(26,37,64,0.5)',
+      textShadowOffset: { width: 0, height: 0 },
+      textShadowRadius: 8,
+    },
+    lockedLabel: {
+      fontFamily: fonts.bold,
+      fontSize: 13,
+      lineHeight: 19,
+      marginTop: 2,
     },
     pressed: { opacity: 0.7 },
     time: {

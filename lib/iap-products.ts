@@ -11,6 +11,9 @@ export const SKU_SLOTS_5 = 'com.vatix.slots.5'
 export const SKU_SLOTS_10 = 'com.vatix.slots.10'
 export const SKU_OFFERS_50 = 'com.vatix.offers.50'
 export const SKU_OFFERS_100 = 'com.vatix.offers.100'
+export const SKU_LEADS_4 = 'com.vatix.leads.4'
+export const SKU_LEADS_10 = 'com.vatix.leads.10'
+export const SKU_LEADS_20 = 'com.vatix.leads.20'
 
 // Backend PaymentType values (mirrors PaymentType in vatix_backend
 // src/payments/entities/payment.entity.ts). The verify endpoint keys off these
@@ -23,6 +26,7 @@ export type BackendPaymentType =
   | 'client_slot_bundle'
   | 'client_offer_pack'
   | 'promotion_store'
+  | 'lead_pack'
 
 export type IapProduct = {
   sku: string
@@ -88,6 +92,24 @@ export const IAP_PRODUCTS: Record<string, IapProduct> = {
     paymentType: 'client_offer_pack',
     isConsumable: true,
   },
+  [SKU_LEADS_4]: {
+    sku: SKU_LEADS_4,
+    type: 'in-app',
+    paymentType: 'lead_pack',
+    isConsumable: true,
+  },
+  [SKU_LEADS_10]: {
+    sku: SKU_LEADS_10,
+    type: 'in-app',
+    paymentType: 'lead_pack',
+    isConsumable: true,
+  },
+  [SKU_LEADS_20]: {
+    sku: SKU_LEADS_20,
+    type: 'in-app',
+    paymentType: 'lead_pack',
+    isConsumable: true,
+  },
 }
 
 export const SUBSCRIPTION_SKUS: string[] = [
@@ -109,6 +131,12 @@ export const SLOT_SKUS: string[] = [
 export const OFFER_SKUS: string[] = [
   SKU_OFFERS_50,
   SKU_OFFERS_100,
+]
+
+export const LEAD_SKUS: string[] = [
+  SKU_LEADS_4,
+  SKU_LEADS_10,
+  SKU_LEADS_20,
 ]
 
 export function getIapProduct(sku: string): IapProduct | undefined {
@@ -154,6 +182,10 @@ export const IOS_FALLBACK_PRICE_EGP: Record<string, number> = {
   [SKU_SLOTS_10]: 250,
   [SKU_OFFERS_50]: 200,
   [SKU_OFFERS_100]: 300,
+  // Lead packs: backend 50/100/150 EGP ÷ 0.7456.
+  [SKU_LEADS_4]: 69.99,
+  [SKU_LEADS_10]: 139.99,
+  [SKU_LEADS_20]: 199.99,
 }
 
 export function iosFallbackDisplayPrice(sku: string): string | undefined {

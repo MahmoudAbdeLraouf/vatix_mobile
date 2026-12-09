@@ -45,6 +45,7 @@ import { GeekoHeaderButton } from '@/components/geeko/GeekoHeaderButton'
 import { BroEntryCard } from '@/components/bro/BroEntryCard'
 import { RevealPhone } from '@/components/RevealPhone'
 import { buildWaLink } from '@/lib/whatsapp'
+import { useChatOnlyContact } from '@/hooks/useSiteSettings'
 import { StartChatButton } from '@/components/StartChatButton'
 import { StarRating } from '@/components/StarRating'
 import { RatingSection } from '@/components/RatingSection'
@@ -116,6 +117,7 @@ export default function ProductDetailScreen() {
   const { requireLogin } = useLoginGate()
   const insets = useSafeAreaInsets()
   const screenFocused = useScreenFocused()
+  const chatOnly = useChatOnlyContact()
   const [product, setProduct] = useState<Product | ExpiredResource | null>(null)
   const [loading, setLoading] = useState(true)
   const [imgIndex, setImgIndex] = useState(0)
@@ -310,7 +312,8 @@ export default function ProductDetailScreen() {
   // hidden so buyers are routed exclusively through in-app chat (which forces
   // login → paywall). Chat still fires a notification via the existing pipeline.
   const isOwnerExpired = isStore && !!owner?.subscriptionExpired
-  const ownerContact = isOwnerExpired ? null : (owner?.contactPhone ?? null)
+  // chatOnlyContact (paid leads): call/WhatsApp hidden for every listing, chat only.
+  const ownerContact = isOwnerExpired || chatOnly ? null : (owner?.contactPhone ?? null)
   const waSource = product.showPhone && !isOwnerExpired ? ownerContact : null
   const waLink = buildWaLink(
     waSource,

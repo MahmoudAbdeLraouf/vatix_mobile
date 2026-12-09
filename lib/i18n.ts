@@ -731,6 +731,46 @@ export interface Translations {
     pauseVoice: string
     playbackSpeed: string
   }
+  leads: {
+    lockedMessage: string
+    lockedHint: string
+    newBuyer: string
+    bannerTitle: string
+    bannerFree: string
+    bannerCredits: string
+    unlock: string
+    unlocking: string
+    buyPack: string
+    openedFree: string
+    openedCredit: string
+    unlockFailed: string
+    filterLocked: string
+    filterAll: string
+    counter: string
+    resetsOn: string
+    pageTitle: string
+    pageIntro: string
+    owned: string
+    freeLeft: string
+    perLead: string
+    never: string
+    none: string
+    loadFailed: string
+    leadsWord: string
+    pendingBody: string
+    walletBody: string
+    unlockedAfterBuy: string
+    backToChat: string
+    backToInbox: string
+    storeUpgradeTitle: string
+    storeUpgradeBody: string
+    storeUpgradeCta: string
+    menu: string
+    introTitle: string
+    introBody: string
+    introOk: string
+    dailyCap: string
+  }
   buySlots: {
     navLabel: string
     heading: string
@@ -2247,7 +2287,7 @@ export const translations: Record<Locale, Translations> = {
       },
       slide2: {
         title: 'انشر إعلانك في دقائق',
-        desc: 'صوّر منتجك، اكتب تفاصيله، وابدأ في استقبال المشترين مباشرة عبر الواتساب أو الشات.',
+        desc: 'صوّر منتجك، اكتب تفاصيله، وابدأ في استقبال رسايل المشترين مباشرة على الشات.',
       },
       slide3: {
         title: 'تواصل بأمان',
@@ -2452,6 +2492,46 @@ export const translations: Record<Locale, Translations> = {
       playVoice: 'شغّل',
       pauseVoice: 'وقّف مؤقتًا',
       playbackSpeed: 'سرعة التشغيل',
+    },
+    leads: {
+      lockedMessage: 'رسالة من مشتري جديد',
+      lockedHint: 'افتح المحادثة عشان تقرأها',
+      newBuyer: 'مشتري جديد',
+      bannerTitle: 'رسالة من مشتري جديد — افتحها برصيد واحد',
+      bannerFree: 'عندك {n} رسايل مجانية الشهر ده',
+      bannerCredits: 'رصيدك: {n}',
+      unlock: 'افتح المحادثة',
+      unlocking: 'جاري الفتح...',
+      buyPack: 'اشتري باقة رسايل',
+      openedFree: 'اتفتحت مجانًا — فاضلك {left} من {total} الشهر ده',
+      openedCredit: 'اتفتحت برصيد واحد — فاضلك {n}',
+      unlockFailed: 'تعذر فتح المحادثة، حاول تاني',
+      filterLocked: 'مقفولة',
+      filterAll: 'الكل',
+      counter: 'عندك {free} من {total} رسايل مجانية الشهر ده + {credits} رصيد',
+      resetsOn: 'الرسايل المجانية بتتجدد {date}',
+      pageTitle: 'باقات الرسايل',
+      pageIntro: 'كل رسالة من مشتري جديد بتتفتح برصيد واحد. الرصيد مبيخلصش.',
+      owned: 'رصيد الرسايل',
+      freeLeft: 'مجاني الشهر ده',
+      perLead: '{n} ج.م للرسالة',
+      never: 'مبيخلصش',
+      none: 'مفيش باقات متاحة دلوقتي.',
+      loadFailed: 'تعذر تحميل الباقات.',
+      leadsWord: 'رسالة',
+      pendingBody: 'هنراجع التحويل ونضيف الرصيد لحسابك خلال 24 ساعة.',
+      walletBody: 'الرصيد اتضاف لحسابك.',
+      unlockedAfterBuy: 'والمحادثة اتفتحت.',
+      backToChat: 'ارجع للمحادثة',
+      backToInbox: 'ارجع للرسايل',
+      storeUpgradeTitle: 'عندك محل؟',
+      storeUpgradeBody: 'المحلات بتستقبل رسايل المشترين من غير رصيد. حوّل حسابك لمحل.',
+      storeUpgradeCta: 'حوّل لمحل',
+      menu: 'باقات الرسايل',
+      introTitle: 'رسايل المشترين الجداد',
+      introBody: 'كل شهر عندك {total} رسايل مجانية من مشترين جداد. بعدها تقدر تفتح أي رسالة برصيد واحد من باقة الرسايل. المحادثات القديمة مفتوحة زي ما هي.',
+      introOk: 'تمام',
+      dailyCap: 'وصلت للحد اليومي لمحادثات جديدة، جرّب بكرة',
     },
     buySlots: {
       navLabel: 'إعلانات إضافية',
@@ -3194,7 +3274,7 @@ export const translations: Record<Locale, Translations> = {
       verifiedSub: "مجاناً — ثقة أكتر من المشتري",
       verifiedSubShort: "مجاناً",
       analyticsTitle: "إحصائيات متجرك",
-      analyticsSub: "اتصالات وواتساب صفحة متجرك + أداء كل منتج",
+      analyticsSub: "مين كلّمك من صفحة متجرك + أداء كل منتج",
       analyticsSubShort: "اتصالات صفحة متجرك + أداء كل منتج",
       chipProducts: "منتجات ∞",
       chipOffers: "عروض ∞",
@@ -3249,8 +3329,8 @@ export const translations: Record<Locale, Translations> = {
       offerCapPacksNote: "مش بتنتهي — بتفضل معاك لحد ما تستخدمها.",
       offerCapPacksBuy: "اشتري عروض",
       offerCapConvertCta: "حوّل لمتجر — عروض بلا حدود ←",
-      offerCapCompare: "💡 بتبعت أكتر من {offers} عروض في الشهر؟ المتجر = عروض ومنتجات بلا حدود بـ {price} ج.م.",
-      offerCapCompareTrial: "💡 بتبعت أكتر من {offers} عروض في الشهر؟ المتجر = عروض ومنتجات بلا حدود بـ {price} ج.م، وأول {trialDays} يوم مجاناً.",
+      offerCapCompare: "💡 بتبعت أكتر من {offers} عرض في الشهر؟ المتجر = عروض ومنتجات بلا حدود بـ {price} ج.م.",
+      offerCapCompareTrial: "💡 بتبعت أكتر من {offers} عرض في الشهر؟ المتجر = عروض ومنتجات بلا حدود بـ {price} ج.م، وأول {trialDays} يوم مجاناً.",
       bannerTitle: "بقيت بتبيع كتير 💪",
       bannerBody: "حوّل لمتجر وكمّل من غير حد.",
       bannerOpenTitle: "افتح متجرك",
@@ -3279,7 +3359,7 @@ export const translations: Record<Locale, Translations> = {
       convKeep: "لا، خلّيني متجر ←",
       convConfirm: "أيوه، حوّلني لحساب عادي",
       analyticsLockTitle: "إحصائيات صفحة متجرك",
-      analyticsLockBody: "مين اتصل بيك أو كلّمك واتساب أو شات من صفحة متجرك — متاحة للمتاجر بس.",
+      analyticsLockBody: "مين كلّمك وبعتلك رسايل من صفحة متجرك — متاحة للمتاجر بس.",
       analyticsLockCta: "حوّل لمتجر ←",
       buySlotsStoreHint: "أو حوّل لمتجر: منتجات بلا حدود بـ {price} ج.م/شهر.",
       buySlotsStoreHintIos: "أو حوّل لمتجر: منتجات بلا حدود.",
@@ -3814,7 +3894,7 @@ export const translations: Record<Locale, Translations> = {
       },
       slide2: {
         title: 'Post your ad in minutes',
-        desc: 'Snap your product, add details, and start hearing from buyers directly via WhatsApp or chat.',
+        desc: 'Snap your product, add details, and start getting buyer messages directly in chat.',
       },
       slide3: {
         title: 'Connect with confidence',
@@ -4019,6 +4099,46 @@ export const translations: Record<Locale, Translations> = {
       playVoice: 'Play',
       pauseVoice: 'Pause',
       playbackSpeed: 'Playback speed',
+    },
+    leads: {
+      lockedMessage: 'Message from a new buyer',
+      lockedHint: 'Unlock the chat to read it',
+      newBuyer: 'New buyer',
+      bannerTitle: 'Message from a new buyer — unlock it for 1 credit',
+      bannerFree: 'You have {n} free messages this month',
+      bannerCredits: 'Credits: {n}',
+      unlock: 'Unlock chat',
+      unlocking: 'Unlocking...',
+      buyPack: 'Buy a message pack',
+      openedFree: 'Unlocked for free — {left} of {total} left this month',
+      openedCredit: 'Unlocked with 1 credit — {n} left',
+      unlockFailed: "Couldn't unlock the chat, try again",
+      filterLocked: 'Locked',
+      filterAll: 'All',
+      counter: 'You have {free} of {total} free messages this month + {credits} credits',
+      resetsOn: 'Free messages renew on {date}',
+      pageTitle: 'Message packs',
+      pageIntro: 'Each message from a new buyer unlocks for 1 credit. Credits never expire.',
+      owned: 'Message credits',
+      freeLeft: 'Free this month',
+      perLead: '{n} EGP per message',
+      never: 'Never expire',
+      none: 'No packs available right now.',
+      loadFailed: "Couldn't load packs.",
+      leadsWord: 'messages',
+      pendingBody: "We'll review the transfer and add the credits to your account within 24 hours.",
+      walletBody: 'Credits were added to your account.',
+      unlockedAfterBuy: 'The chat is unlocked.',
+      backToChat: 'Back to the chat',
+      backToInbox: 'Back to messages',
+      storeUpgradeTitle: 'Own a shop?',
+      storeUpgradeBody: 'Stores receive buyer messages without credits. Convert your account to a store.',
+      storeUpgradeCta: 'Convert to store',
+      menu: 'Message packs',
+      introTitle: 'Messages from new buyers',
+      introBody: 'Every month you get {total} free messages from new buyers. After that, unlock any message for 1 credit from a message pack. Existing chats stay open.',
+      introOk: 'Got it',
+      dailyCap: "You've hit today's limit for new chats, try tomorrow",
     },
     buySlots: {
       navLabel: 'Extra Ad Slots',
@@ -4761,7 +4881,7 @@ export const translations: Record<Locale, Translations> = {
       verifiedSub: "Free — more trust from buyers",
       verifiedSubShort: "Free",
       analyticsTitle: "Store analytics",
-      analyticsSub: "Store-page calls and WhatsApp + every product's performance",
+      analyticsSub: "Who reached you from your store page + every product's performance",
       analyticsSubShort: "Store-page contacts + every product's performance",
       chipProducts: "Products ∞",
       chipOffers: "Offers ∞",
@@ -4846,7 +4966,7 @@ export const translations: Record<Locale, Translations> = {
       convKeep: "No, keep me a store →",
       convConfirm: "Yes, switch me to a regular account",
       analyticsLockTitle: "Your store-page analytics",
-      analyticsLockBody: "Who called, messaged on WhatsApp or chatted from your store page — stores only.",
+      analyticsLockBody: "Who reached out and messaged you from your store page — stores only.",
       analyticsLockCta: "Switch to a store →",
       buySlotsStoreHint: "Or switch to a store: unlimited products for {price} EGP/mo.",
       buySlotsStoreHintIos: "Or switch to a store: unlimited products.",

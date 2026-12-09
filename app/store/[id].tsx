@@ -46,6 +46,7 @@ import { BottomTabBar } from '@/components/BottomTabBar'
 import { tabBarHeight } from '@/components/AnimatedTabBar'
 import { fonts, radius, spacing, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
+import { useChatOnlyContact } from '@/hooks/useSiteSettings'
 
 const COVER_HEIGHT = 180
 const LOGO_SIZE = 76
@@ -99,6 +100,7 @@ export default function StoreDetailScreen() {
   const { t, locale, isRtl, setLocale } = useLocale()
   const { requireLogin } = useLoginGate()
   const insets = useSafeAreaInsets()
+  const chatOnly = useChatOnlyContact()
   const { colors, isDark } = useTheme()
   const styles = useMemo(() => makeStyles(colors, isDark), [colors, isDark])
   const screenFocused = useScreenFocused()
@@ -271,17 +273,21 @@ export default function StoreDetailScreen() {
 
   // Consolidated phone list drives both the "Call" bottom sheet and the About
   // tab list. Main phone leads, then labeled general lines, then branch lines.
-  const storeContactPhone = store.contactPhone ?? null
+  // chatOnlyContact (paid leads): no phones at all, so Call/WhatsApp pills, the
+  // About phone list and branch call buttons all disappear; chat stays.
+  const storeContactPhone = chatOnly ? null : (store.contactPhone ?? null)
   const phoneEntries: PhoneEntry[] = []
   if (storeContactPhone) {
     phoneEntries.push({ key: 'main', label: t.mainPhone, phone: storeContactPhone })
   }
-  generals.forEach(g => {
-    if (g.phone) phoneEntries.push({ key: `g-${g.id}`, label: g.name ?? t.phone, phone: g.phone })
-  })
-  branchList.forEach(b => {
-    if (b.phone) phoneEntries.push({ key: `b-${b.id}`, label: b.name ?? t.branches, phone: b.phone })
-  })
+  if (!chatOnly) {
+    generals.forEach(g => {
+      if (g.phone) phoneEntries.push({ key: `g-${g.id}`, label: g.name ?? t.phone, phone: g.phone })
+    })
+    branchList.forEach(b => {
+      if (b.phone) phoneEntries.push({ key: `b-${b.id}`, label: b.name ?? t.branches, phone: b.phone })
+    })
+  }
 
   const rawPhone = storeContactPhone?.replace(/\s+/g, '') ?? null
   const waPhone = rawPhone
@@ -790,14 +796,14 @@ export default function StoreDetailScreen() {
                             <Text style={[styles.branchPhone, dir]} numberOfLines={1}>{location}</Text>
                           </View>
                         )}
-                        {!!branch.phone && (
+                        {!!branch.phone && !chatOnly && (
                           <View style={styles.branchMetaRow}>
                             <Ionicons name="call-outline" size={11} color={colors.muted} />
                             <Text style={[styles.branchPhone, dir]} numberOfLines={1}>{branch.phone}</Text>
                           </View>
                         )}
                       </View>
-                      {!!branch.phone && (
+                      {!!branch.phone && !chatOnly && (
                         <Pressable
                           style={styles.branchCallBtn}
                           onPress={() => Linking.openURL(`tel:${branch.phone}`)}

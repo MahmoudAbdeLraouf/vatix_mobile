@@ -88,6 +88,10 @@ export function authErrorMessage(err: unknown, t: Translations): string {
       return t.otpCodeExpired
     case 'تم تجاوز عدد المحاولات المسموح بها، يرجى طلب رمز جديد':
       return t.otpTooManyAttempts
+    // 429 BUYER_DAILY_CHATS_CAP from POST /conversations (paid leads anti-spam).
+    case 'وصلت للحد اليومي لمحادثات جديدة، جرّب بكرة':
+    case 'BUYER_DAILY_CHATS_CAP':
+      return t.leads.dailyCap
     default:
       return err.message || t.serverError
   }
