@@ -69,7 +69,7 @@ export const MessageBubble = memo(function MessageBubble({ message: m, mine, onR
         <Text style={[styles.text, styles.lockedFiller]} accessibilityElementsHidden importantForAccessibility="no">
           {ar ? 'أهلاً، المنتج لسه متاح؟ ممكن أعرف السعر' : 'Hi, is this still available? What is the price'}
         </Text>
-        <Text style={[styles.lockedLabel, textColor, dirStyle]}>🔒 {t.leads.lockedMessage}</Text>
+        <Text style={[styles.lockedLabel, textColor, dirStyle]}>🔥 {t.leads.lockedMessage}</Text>
       </View>
     )
   } else if (m.type === 'voice' && VoicePlayer && voice) {

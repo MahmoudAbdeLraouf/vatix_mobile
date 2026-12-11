@@ -473,7 +473,7 @@ export default function MessagesScreen() {
         <Modal visible={introOpen} transparent animationType="fade" onRequestClose={closeIntro}>
           <View style={styles.introBackdrop}>
             <View style={styles.introCard}>
-              <Text style={styles.introIcon}>🔒</Text>
+              <Text style={styles.introIcon}>🔥</Text>
               <Text style={[styles.introTitle, dirStyle]}>{t.leads.introTitle}</Text>
               <Text style={[styles.introBody, dirStyle]}>
                 {t.leads.introBody.replace('{total}', String(leads?.freePerMonth ?? 0))}
@@ -627,7 +627,7 @@ export default function MessagesScreen() {
               const preview = isTyping
                 ? (ar ? 'يكتب…' : 'typing…')
                 : locked
-                ? `🔒 ${t.leads.newBuyer}`
+                ? `🔥 ${t.leads.lockedMessage}`
                 : rawPreview
                 ? isOwnLast
                   ? `${t.you}: ${rawPreview}`

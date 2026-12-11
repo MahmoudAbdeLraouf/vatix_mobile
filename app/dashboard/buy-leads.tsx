@@ -158,11 +158,6 @@ export default function BuyLeadsScreen() {
     return `${Number(p.price)} ${egp}`
   }
 
-  function perLead(p: LeadPack): string {
-    const per = p.count > 0 ? Number(p.price) / p.count : 0
-    return L.perLead.replace('{n}', per % 1 === 0 ? String(per) : per.toFixed(1))
-  }
-
   async function refreshAfterPaid() {
     const profile = await finalizePaymentSuccess()
     if (profile) await updateStoredUser(profile)
@@ -305,7 +300,7 @@ export default function BuyLeadsScreen() {
     <View style={[styles.summaryBox, colDir]}>
       <Text style={[styles.summaryLabel, dirStyle]}>{ar ? 'الباقة' : 'Pack'}</Text>
       <Text style={[styles.summaryValue, dirStyle]}>
-        {selected.count} {L.leadsWord} · {displayPrice(selected)}
+        {buyersLabel(selected.count, ar)} · {displayPrice(selected)}
       </Text>
     </View>
   ) : null
@@ -370,18 +365,12 @@ export default function BuyLeadsScreen() {
               >
                 <View style={[styles.packTop, rowDir]}>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.packName, dirStyle]}>{p.name}</Text>
-                    <Text style={[styles.packDesc, dirStyle]}>{L.never}</Text>
-                  </View>
-                  <View style={styles.countPill}>
-                    <Text style={styles.countPillText}>
-                      {p.count} {L.leadsWord}
-                    </Text>
+                    <Text style={[styles.packName, dirStyle]}>{buyersLabel(p.count, ar)}</Text>
+                    <Text style={[styles.packDesc, dirStyle]}>{L.packSub} · {L.never}</Text>
                   </View>
                 </View>
                 <View style={[styles.priceRow, rowDir]}>
                   <Text style={[styles.price, dirStyle]}>{displayPrice(p)}</Text>
-                  <Text style={[styles.perLead, dirStyle]}>{perLead(p)}</Text>
                 </View>
               </Pressable>
             )
@@ -636,11 +625,8 @@ const makeStyles = (colors: ThemeColors, dark?: boolean) => StyleSheet.create({
   packTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, marginBottom: spacing.sm },
   packName: { fontFamily: fonts.semiBold, fontSize: 16, color: colors.heading, marginBottom: 2 },
   packDesc: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, lineHeight: 18 },
-  countPill: { backgroundColor: colors.fab, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  countPillText: { fontFamily: fonts.bold, fontSize: 13, color: colors.y },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   price: { fontFamily: fonts.bold, fontSize: 18, color: colors.price },
-  perLead: { fontFamily: fonts.regular, fontSize: 11, color: colors.muted },
   primaryCta: {
     marginTop: spacing.md,
     backgroundColor: colors.y,
@@ -719,4 +705,12 @@ const makeStyles = (colors: ThemeColors, dark?: boolean) => StyleSheet.create({
 const themedStyles = { light: makeStyles(lightColors), dark: makeStyles(darkColors, true) }
 function useStyles() {
   return themedStyles[useTheme().mode]
+}
+
+/** "4 زباين" / "20 زبون" / "4 buyers" — one credit opens one buyer's whole chat. */
+function buyersLabel(n: number, ar: boolean): string {
+  if (!ar) return `${n} ${n === 1 ? 'buyer' : 'buyers'}`
+  if (n === 1) return 'زبون واحد'
+  if (n === 2) return 'زبونين'
+  return n >= 3 && n <= 10 ? `${n} زباين` : `${n} زبون`
 }

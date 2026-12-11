@@ -886,7 +886,7 @@ export default function ConversationScreen() {
         {locked ? (
           // Locked lead: no composer until the seller unlocks the chat.
           <View style={styles.lockBanner}>
-            <Text style={[styles.lockTitle, dirStyle]}>🔒 {t.leads.bannerTitle}</Text>
+            <Text style={[styles.lockTitle, dirStyle]}>🔥 {t.leads.bannerTitle}</Text>
             <Text style={[styles.lockSub, dirStyle]}>
               {(lead?.freeLeft ?? 0) > 0
                 ? t.leads.bannerFree.replace('{n}', String(lead?.freeLeft ?? 0))
