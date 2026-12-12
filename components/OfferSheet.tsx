@@ -21,7 +21,8 @@ import { authErrorMessage } from '@/lib/auth'
 import { uuidv4 } from '@/lib/chat/thread'
 import { rememberOffer } from '@/lib/offers'
 
-const CHIPS = [5, 10, 20]
+// 0 = the full asking price: a ready buyer shouldn't have to haggle to send an offer.
+const CHIPS = [0, 5, 10, 20]
 
 /** «اعرض سعرك» bottom sheet. The server re-checks the 60% floor and the one-offer-per-product rule. */
 export function OfferSheet({
@@ -60,7 +61,10 @@ function SheetBody({
   const styles = themedStyles[mode]
   const insets = useSafeAreaInsets()
   const ar = locale === 'ar'
-  const dirStyle = { writingDirection: ar ? ('rtl' as const) : ('ltr' as const), textAlign: ar ? ('right' as const) : ('left' as const) }
+  // Under the sheet's own `direction`, textAlign 'right' double-flips to the left;
+  // 'auto' aligns to the start edge instead (same as WalletTopupModal's useDir).
+  const dirStyle = { writingDirection: ar ? ('rtl' as const) : ('ltr' as const), textAlign: 'auto' as const }
+  const inputAlign = { textAlign: ar ? ('right' as const) : ('left' as const) }
   const fmt = (n: number) => n.toLocaleString(ar ? 'ar-EG' : 'en-US')
 
   const min = minOffer(price)
@@ -74,7 +78,7 @@ function SheetBody({
     ? ''
     : amount < min
       ? t.offer.tooLow.replace('{min}', fmt(min))
-      : amount >= price
+      : amount > price
         ? t.offer.tooHigh
         : ''
 
@@ -125,7 +129,7 @@ function SheetBody({
             keyboardType="number-pad"
             autoFocus
             maxLength={9}
-            style={[styles.input, dirStyle]}
+            style={[styles.input, inputAlign]}
             placeholderTextColor={colors.subtle}
           />
           <Text style={styles.unit}>{t.egp}</Text>
@@ -142,7 +146,7 @@ function SheetBody({
                 style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}
                 accessibilityRole="button"
               >
-                <Text style={[styles.chipText, on && styles.chipTextOn]}>-{pct}%</Text>
+                <Text style={[styles.chipText, on && styles.chipTextOn]}>{pct ? `-${pct}%` : t.offer.askingChip}</Text>
               </Pressable>
             )
           })}

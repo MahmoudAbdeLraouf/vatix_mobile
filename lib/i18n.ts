@@ -742,6 +742,7 @@ export interface Translations {
     hint: string
     tooLow: string
     tooHigh: string
+    askingChip: string
     exists: string
     bubbleTitle: string
     locked: string
@@ -2525,7 +2526,8 @@ export const translations: Record<Locale, Translations> = {
       send: 'ابعت العرض',
       hint: 'العرض بيوصل للبياع في المحادثة، وتقدروا تتفقوا بعدها.',
       tooLow: 'أقل عرض مسموح {min} ج',
-      tooHigh: 'العرض لازم يكون أقل من السعر',
+      tooHigh: 'العرض ميزيدش عن السعر المطلوب',
+      askingChip: 'بالسعر',
       exists: 'إنت عرضت {amount} ج على الإعلان ده قبل كده',
       bubbleTitle: 'عرض سعر',
       locked: '💰 زبون جاهز يشتري وبعتلك عرض سعر — افتح المحادثة وشوف المبلغ 🔒',
@@ -4154,7 +4156,8 @@ export const translations: Record<Locale, Translations> = {
       send: 'Send offer',
       hint: 'Your offer goes to the seller in chat — you can agree on the rest there.',
       tooLow: 'Lowest allowed offer: {min} EGP',
-      tooHigh: 'Your offer must be below the asking price',
+      tooHigh: 'Your offer can’t be above the asking price',
+      askingChip: 'Full price',
       exists: 'You already offered {amount} EGP on this listing',
       bubbleTitle: 'Price offer',
       locked: '💰 A ready buyer sent you a price offer — open the chat to see the amount 🔒',
