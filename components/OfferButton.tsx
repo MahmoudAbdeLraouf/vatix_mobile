@@ -16,7 +16,8 @@ import { darkColors, fonts, lightColors, radius, type ThemeColors } from '@/cons
 interface OfferButtonProps {
   product: Product
   // 'row': full-width pill under the card contact row. 'round': 44px icon for
-  // the row-card footer. 'bar': taller full-width button on the details page.
+  // 'round': 44px-tall filled yellow pill with the label, for the row-card footer.
+  // 'bar': taller full-width button on the details page.
   variant?: 'row' | 'round' | 'bar'
   style?: ViewStyle
   onSent?: () => void
@@ -41,6 +42,7 @@ export function OfferButton({ product, variant = 'row', style, onSent }: OfferBu
   const fmt = (n: number) => n.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US')
   const label = offered != null ? t.offer.offered.replace('{amount}', fmt(offered)) : t.offer.button
   const round = variant === 'round'
+  const done = offered != null
 
   const onPress = () => {
     if (offered != null) return
@@ -64,7 +66,7 @@ export function OfferButton({ product, variant = 'row', style, onSent }: OfferBu
         style={({ pressed }) => [
           round ? styles.round : styles.btn,
           variant === 'bar' && styles.bar,
-          offered != null && styles.done,
+          done && (round ? styles.roundDone : styles.done),
           style,
           pressed && styles.pressed,
         ]}
@@ -75,17 +77,20 @@ export function OfferButton({ product, variant = 'row', style, onSent }: OfferBu
       >
         <Ionicons
           name={offered != null ? 'checkmark-circle' : 'pricetag-outline'}
-          size={round ? 20 : variant === 'bar' ? 18 : 15}
-          color={offered != null ? colors.green : mode === 'dark' ? colors.y : colors.dk}
+          size={round ? 18 : variant === 'bar' ? 18 : 15}
+          color={done ? colors.green : round ? colors.dk : mode === 'dark' ? colors.y : colors.dk}
         />
-        {round ? null : (
-          <Text
-            style={[styles.label, variant === 'bar' && styles.labelBar, offered != null && styles.labelDone]}
-            numberOfLines={1}
-          >
-            {label}
-          </Text>
-        )}
+        <Text
+          style={[
+            styles.label,
+            variant === 'bar' && styles.labelBar,
+            round && styles.labelRound,
+            done && styles.labelDone,
+          ]}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
       </Pressable>
       <OfferSheet
         visible={open}
@@ -118,14 +123,27 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
     borderRadius: radius.lg,
   },
   round: {
-    width: ROUND,
     height: ROUND,
     borderRadius: ROUND / 2,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.yellowBg,
+    gap: 6,
+    paddingHorizontal: 14,
+    flexShrink: 1,
+    backgroundColor: colors.y,
+    shadowColor: colors.y,
+    shadowOpacity: 0.45,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  roundDone: {
+    backgroundColor: colors.greenBg,
     borderWidth: 1.5,
-    borderColor: colors.y,
+    borderColor: colors.green,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   done: {
     backgroundColor: colors.greenBg,
@@ -142,6 +160,10 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
   },
   labelBar: {
     fontSize: 15,
+  },
+  labelRound: {
+    fontSize: 14,
+    color: colors.dk,
   },
   labelDone: {
     color: colors.green,

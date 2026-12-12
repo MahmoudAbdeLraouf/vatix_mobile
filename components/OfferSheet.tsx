@@ -104,8 +104,9 @@ function SheetBody({
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" />
-      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.sm }]}>
-        <View style={[styles.head, ar && styles.rowRev]}>
+      {/* The Modal sits outside the locale root view, so it needs its own direction. */}
+      <View style={[styles.sheet, { direction: ar ? 'rtl' : 'ltr', paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.sm }]}>
+        <View style={styles.head}>
           <Text style={[styles.title, dirStyle]}>💰 {t.offer.title}</Text>
           <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button">
             <Ionicons name="close" size={22} color={colors.muted} />
@@ -117,7 +118,7 @@ function SheetBody({
         </Text>
 
         <Text style={[styles.label, dirStyle]}>{t.offer.yourPrice}</Text>
-        <View style={[styles.inputRow, ar && styles.rowRev, !!invalid && styles.inputBad]}>
+        <View style={[styles.inputRow, !!invalid && styles.inputBad]}>
           <TextInput
             value={value}
             onChangeText={v => setValue(v.replace(/[^\d]/g, ''))}
@@ -130,7 +131,7 @@ function SheetBody({
           <Text style={styles.unit}>{t.egp}</Text>
         </View>
 
-        <View style={[styles.chips, ar && styles.rowRev]}>
+        <View style={styles.chips}>
           {CHIPS.map(pct => {
             const v = Math.max(min, Math.round(price * (1 - pct / 100)))
             const on = amount === v
@@ -166,7 +167,7 @@ function SheetBody({
             <Text style={styles.sendText}>{t.offer.send}</Text>
           )}
         </Pressable>
-        <Text style={[styles.hint, dirStyle]}>{t.offer.hint}</Text>
+        <Text style={[dirStyle, styles.hint]}>{t.offer.hint}</Text>
       </View>
     </KeyboardAvoidingView>
   )
@@ -183,7 +184,6 @@ const makeStyles = (colors: ThemeColors, dark: boolean) =>
       paddingTop: spacing.md,
     },
     head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
-    rowRev: { flexDirection: 'row-reverse' },
     title: { fontFamily: fonts.bold, fontSize: 18, color: colors.text },
     listPrice: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted, marginBottom: spacing.md },
     bold: { fontFamily: fonts.bold, color: colors.text },
@@ -211,7 +211,7 @@ const makeStyles = (colors: ThemeColors, dark: boolean) =>
       backgroundColor: colors.card,
     },
     chipOn: { backgroundColor: colors.yellowBg, borderColor: colors.y },
-    chipText: { fontFamily: fonts.bold, fontSize: 13, color: colors.text },
+    chipText: { fontFamily: fonts.bold, fontSize: 13, color: colors.text, writingDirection: 'ltr' },
     chipTextOn: { color: dark ? colors.y : colors.dk },
     min: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, marginTop: spacing.sm },
     err: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.red, marginTop: 4 },
