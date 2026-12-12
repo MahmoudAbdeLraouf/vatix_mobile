@@ -13,7 +13,7 @@ export type ChatAttachment = {
   position: number
 }
 
-export type ChatMessageType = 'text' | 'image' | 'voice'
+export type ChatMessageType = 'text' | 'image' | 'voice' | 'offer'
 
 export type BroStep = 'ask' | 'form' | 'thanks' | 'sold_confirm' | 'price_update'
 
@@ -29,7 +29,11 @@ export type ChatMessage = {
   attachments: ChatAttachment[]
   clientMsgId: string | null
   isRead: boolean
-  meta: { bro: { inquiryId: number; step: BroStep; actions: string[] } } | null
+  meta: {
+    bro?: { inquiryId: number; step: BroStep; actions: string[] }
+    /** «اعرض سعرك» offer; null on a locked offer (amount hidden until the seller unlocks). */
+    offer?: { amount: number; listPrice: number }
+  } | null
   /** Buyer message the seller hasn't unlocked yet: content is a server placeholder, attachments stripped. */
   locked?: boolean
   /** ISO string over JSON. */

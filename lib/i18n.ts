@@ -731,6 +731,21 @@ export interface Translations {
     pauseVoice: string
     playbackSpeed: string
   }
+  offer: {
+    button: string
+    offered: string
+    title: string
+    listPrice: string
+    yourPrice: string
+    minLine: string
+    send: string
+    hint: string
+    tooLow: string
+    tooHigh: string
+    exists: string
+    bubbleTitle: string
+    locked: string
+  }
   leads: {
     lockedMessage: string
     lockedHint: string
@@ -2500,6 +2515,21 @@ export const translations: Record<Locale, Translations> = {
       pauseVoice: 'وقّف مؤقتًا',
       playbackSpeed: 'سرعة التشغيل',
     },
+    offer: {
+      button: 'اعرض سعرك',
+      offered: 'عرضت {amount} ج ✓',
+      title: 'اعرض سعرك',
+      listPrice: 'السعر المطلوب',
+      yourPrice: 'سعرك',
+      minLine: 'أقل عرض مسموح {min} ج',
+      send: 'ابعت العرض',
+      hint: 'العرض بيوصل للبياع في المحادثة، وتقدروا تتفقوا بعدها.',
+      tooLow: 'أقل عرض مسموح {min} ج',
+      tooHigh: 'العرض لازم يكون أقل من السعر',
+      exists: 'إنت عرضت {amount} ج على الإعلان ده قبل كده',
+      bubbleTitle: 'عرض سعر',
+      locked: '💰 زبون جاهز يشتري وبعتلك عرض سعر — افتح المحادثة وشوف المبلغ 🔒',
+    },
     leads: {
       lockedMessage: 'زبون جديد مهتم بإعلانك',
       lockedHint: 'افتح المحادثة وكلّمه براحتك، من غير حد رسايل',
@@ -4113,6 +4143,21 @@ export const translations: Record<Locale, Translations> = {
       playVoice: 'Play',
       pauseVoice: 'Pause',
       playbackSpeed: 'Playback speed',
+    },
+    offer: {
+      button: 'Make an offer',
+      offered: 'Offered {amount} EGP ✓',
+      title: 'Make an offer',
+      listPrice: 'Asking price',
+      yourPrice: 'Your price',
+      minLine: 'Lowest allowed offer: {min} EGP',
+      send: 'Send offer',
+      hint: 'Your offer goes to the seller in chat — you can agree on the rest there.',
+      tooLow: 'Lowest allowed offer: {min} EGP',
+      tooHigh: 'Your offer must be below the asking price',
+      exists: 'You already offered {amount} EGP on this listing',
+      bubbleTitle: 'Price offer',
+      locked: '💰 A ready buyer sent you a price offer — open the chat to see the amount 🔒',
     },
     leads: {
       lockedMessage: 'A new buyer is interested in your ad',

@@ -627,7 +627,9 @@ export default function MessagesScreen() {
               const preview = isTyping
                 ? (ar ? 'يكتب…' : 'typing…')
                 : locked
-                ? `🔥 ${t.leads.lockedMessage}`
+                ? item.lastMessage?.type === 'offer'
+                  ? t.offer.locked
+                  : `🔥 ${t.leads.lockedMessage}`
                 : rawPreview
                 ? isOwnLast
                   ? `${t.you}: ${rawPreview}`

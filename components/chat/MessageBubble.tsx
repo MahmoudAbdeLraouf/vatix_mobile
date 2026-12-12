@@ -51,7 +51,7 @@ export const MessageBubble = memo(function MessageBubble({ message: m, mine, onR
   if (m.meta?.bro) {
     return (
       <BroMessage
-        message={{ id: m.id, content: m.content, meta: m.meta, createdAt: m.createdAt }}
+        message={{ id: m.id, content: m.content, meta: { bro: m.meta.bro }, createdAt: m.createdAt }}
         onAnswered={onBroAnswered}
       />
     )
@@ -62,14 +62,32 @@ export const MessageBubble = memo(function MessageBubble({ message: m, mine, onR
   const textColor = mine ? styles.textMine : styles.textTheirs
 
   let body: React.ReactNode
+  const fmt = (n: number) => n.toLocaleString(ar ? 'ar-EG' : 'en-US')
   if (m.locked) {
-    // Locked lead: the server sends no content. Show blurred filler and a lock label.
+    // Locked lead: the server sends no content (an offer hides its amount). Show blurred filler and a lock label.
+    const offer = m.type === 'offer'
     body = (
       <View>
         <Text style={[styles.text, styles.lockedFiller]} accessibilityElementsHidden importantForAccessibility="no">
-          {ar ? 'أهلاً، المنتج لسه متاح؟ ممكن أعرف السعر' : 'Hi, is this still available? What is the price'}
+          {offer
+            ? ar ? 'عرض سعر ٠٠٠٠ ج' : 'Offer 0000 EGP'
+            : ar ? 'أهلاً، المنتج لسه متاح؟ ممكن أعرف السعر' : 'Hi, is this still available? What is the price'}
         </Text>
-        <Text style={[styles.lockedLabel, textColor, dirStyle]}>🔥 {t.leads.lockedMessage}</Text>
+        <Text style={[styles.lockedLabel, textColor, dirStyle]}>
+          {offer ? t.offer.locked : `🔥 ${t.leads.lockedMessage}`}
+        </Text>
+      </View>
+    )
+  } else if (m.type === 'offer' && m.meta?.offer) {
+    body = (
+      <View>
+        <Text style={[styles.offerTitle, textColor, dirStyle]}>💰 {t.offer.bubbleTitle}</Text>
+        <Text style={[styles.offerAmount, textColor, dirStyle]}>
+          {fmt(m.meta.offer.amount)} {t.egp}
+        </Text>
+        <Text style={[styles.offerList, textColor, dirStyle]}>
+          {t.offer.listPrice}: {fmt(m.meta.offer.listPrice)} {t.egp}
+        </Text>
       </View>
     )
   } else if (m.type === 'voice' && VoicePlayer && voice) {
@@ -191,6 +209,22 @@ const makeStyles = (colors: ThemeColors, dark = false) =>
       textShadowColor: dark ? 'rgba(255,255,255,0.55)' : 'rgba(26,37,64,0.5)',
       textShadowOffset: { width: 0, height: 0 },
       textShadowRadius: 8,
+    },
+    offerTitle: {
+      fontFamily: fonts.semiBold,
+      fontSize: 13,
+      lineHeight: 19,
+    },
+    offerAmount: {
+      fontFamily: fonts.bold,
+      fontSize: 22,
+      lineHeight: 32,
+    },
+    offerList: {
+      fontFamily: fonts.regular,
+      fontSize: 12,
+      lineHeight: 17,
+      opacity: 0.8,
     },
     lockedLabel: {
       fontFamily: fonts.bold,

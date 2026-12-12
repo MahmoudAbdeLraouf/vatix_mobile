@@ -4,7 +4,7 @@ import * as Sentry from '@sentry/react-native'
 import { AUTH_ERR, authFetch, authPost, authRawRequest, getToken, normalizeUserType } from '@/lib/auth'
 import { getOrCreateVisitorId, visitorIdHeader } from '@/lib/visitor-id'
 import type { BroMessageMeta } from '@/lib/bro'
-import type { LeadInfo, QuickReply } from '@/lib/chat/types'
+import type { ChatMessage, LeadInfo, QuickReply } from '@/lib/chat/types'
 
 const BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3005'
 const MINIO_PUBLIC = process.env.EXPO_PUBLIC_MINIO_URL ?? 'http://localhost:9000'
@@ -1108,6 +1108,54 @@ export async function unlockLead(conversationId: number): Promise<UnlockLeadResu
   const code = typeof res.body?.code === 'string' ? res.body.code : res.body?.message?.code
   const message = typeof res.body?.message === 'string' ? res.body.message : null
   return { ok: false, noCredits: res.status === 402 || code === 'LEAD_NO_CREDITS', message }
+}
+
+/** Lowest offer the server accepts on a listing (60% of the price, rounded up). */
+export function minOffer(price: number): number {
+  return Math.ceil(price * 0.6)
+}
+
+/** Rejected offer: `code` is OFFER_EXISTS / OFFER_IN_FLIGHT / BUYER_DAILY_CHATS_CAP; `amount` + `conversationId` come with OFFER_EXISTS. */
+export class OfferError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code: string | null,
+    readonly amount: number | null,
+    readonly conversationId: number | null,
+  ) {
+    super(message)
+  }
+}
+
+/** `authPost` drops error bodies, so read the 409 `OFFER_EXISTS` payload via `authRawRequest`. */
+export async function sendOffer(
+  productId: number,
+  amount: number,
+  clientMsgId?: string,
+): Promise<{ conversationId: number; message: ChatMessage }> {
+  const res = await authRawRequest('/conversations/offer', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ productId, amount, ...(clientMsgId ? { clientMsgId } : {}) }),
+  })
+  if (res.status >= 200 && res.status < 300) return res.body
+  const b = res.body ?? {}
+  const inner = typeof b.message === 'object' && b.message ? b.message : b
+  const code = typeof inner.code === 'string' ? inner.code : null
+  const message = typeof inner.message === 'string' ? inner.message : code ?? 'Request failed'
+  throw new OfferError(
+    message,
+    res.status,
+    code,
+    typeof inner.amount === 'number' ? inner.amount : null,
+    typeof inner.conversationId === 'number' ? inner.conversationId : null,
+  )
+}
+
+/** The viewer's offers as `{ productId: amount }`. */
+export function getMyOffers() {
+  return authFetch<Record<string, number>>('/conversations/my-offers')
 }
 
 export function payLeadPackWallet(packId: number, conversationId?: number) {

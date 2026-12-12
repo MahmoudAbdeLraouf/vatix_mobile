@@ -47,6 +47,7 @@ import { RevealPhone } from '@/components/RevealPhone'
 import { buildWaLink } from '@/lib/whatsapp'
 import { useChatOnlyContact } from '@/hooks/useSiteSettings'
 import { StartChatButton } from '@/components/StartChatButton'
+import { OfferButton } from '@/components/OfferButton'
 import { StarRating } from '@/components/StarRating'
 import { RatingSection } from '@/components/RatingSection'
 import { ModelPriceCard } from '@/components/model-price/ModelPriceCard'
@@ -956,6 +957,7 @@ export default function ProductDetailScreen() {
             { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.md },
           ]}
         >
+          <OfferButton product={product} variant="bar" style={styles.offerBar} />
           <View style={styles.actionRow}>
             {owner?.id ? (
               hasPhoneReveal ? (
@@ -1725,6 +1727,9 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
   },
 
   // ── Sticky action bar ──
+  offerBar: {
+    marginBottom: spacing.sm,
+  },
   actionBar: {
     position: 'absolute',
     bottom: 0,

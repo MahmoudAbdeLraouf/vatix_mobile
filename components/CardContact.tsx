@@ -9,6 +9,7 @@ import { track, trackCardContactView, trackProductPhoneClick, trackProductWhatsa
 import { bumpEngagement } from '@/lib/rate-app-engagement'
 import { buildWaLink } from '@/lib/whatsapp'
 import { StartChatButton } from '@/components/StartChatButton'
+import { OfferButton } from '@/components/OfferButton'
 import { useChatOnlyContact } from '@/hooks/useSiteSettings'
 import { darkColors, fonts, lightColors, radius, type ThemeColors } from '@/constants/theme'
 
@@ -97,49 +98,53 @@ export function CardContact({ product, iconOnly = false, variant = 'pill', style
           iconColor={mode === 'dark' ? colors.text : colors.dk}
           style={styles.roundChat}
         />
+        <OfferButton product={product} variant="round" onSent={() => trackCardContactView(product.id)} />
       </View>
     )
   }
 
   return (
-    <View style={[styles.row, style]}>
-      {phone ? (
-        <Pressable
-          onPress={onCall}
-          style={({ pressed }) => [styles.btn, styles.callBtn, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={callLabel}
-          hitSlop={4}
-        >
-          <Ionicons name="call" size={16} color={colors.dk} />
-          {iconOnly ? null : (
-            <Text style={[styles.label, styles.callLabel]} numberOfLines={1}>{callLabel}</Text>
-          )}
-        </Pressable>
-      ) : null}
-      {waLink ? (
-        <Pressable
-          onPress={onWhatsapp}
-          style={({ pressed }) => [styles.btn, styles.waBtn, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={waLabel}
-          hitSlop={4}
-        >
-          <Ionicons name="logo-whatsapp" size={17} color="#fff" />
-          {iconOnly ? null : (
-            <Text style={[styles.label, styles.waLabel]} numberOfLines={1}>{waLabel}</Text>
-          )}
-        </Pressable>
-      ) : null}
-      {/* Chat alone keeps its label even on grid cards — there's room for it. */}
-      <StartChatButton
-        recipientId={owner.id}
-        productId={product.id}
-        onStarted={() => trackCardContactView(product.id)}
-        size="sm"
-        iconOnly={iconOnly && !!phone}
-        style={styles.chatBtn}
-      />
+    <View style={[styles.col, style]}>
+      <View style={styles.row}>
+        {phone ? (
+          <Pressable
+            onPress={onCall}
+            style={({ pressed }) => [styles.btn, styles.callBtn, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={callLabel}
+            hitSlop={4}
+          >
+            <Ionicons name="call" size={16} color={colors.dk} />
+            {iconOnly ? null : (
+              <Text style={[styles.label, styles.callLabel]} numberOfLines={1}>{callLabel}</Text>
+            )}
+          </Pressable>
+        ) : null}
+        {waLink ? (
+          <Pressable
+            onPress={onWhatsapp}
+            style={({ pressed }) => [styles.btn, styles.waBtn, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={waLabel}
+            hitSlop={4}
+          >
+            <Ionicons name="logo-whatsapp" size={17} color="#fff" />
+            {iconOnly ? null : (
+              <Text style={[styles.label, styles.waLabel]} numberOfLines={1}>{waLabel}</Text>
+            )}
+          </Pressable>
+        ) : null}
+        {/* Chat alone keeps its label even on grid cards — there's room for it. */}
+        <StartChatButton
+          recipientId={owner.id}
+          productId={product.id}
+          onStarted={() => trackCardContactView(product.id)}
+          size="sm"
+          iconOnly={iconOnly && !!phone}
+          style={styles.chatBtn}
+        />
+      </View>
+      <OfferButton product={product} onSent={() => trackCardContactView(product.id)} />
     </View>
   )
 }
@@ -174,6 +179,9 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
     borderColor: dark ? colors.text : colors.dk,
     shadowOpacity: 0,
     elevation: 0,
+  },
+  col: {
+    gap: 6,
   },
   row: {
     flexDirection: 'row',
