@@ -2,7 +2,8 @@
 // app/dashboard/pro/page.tsx. Android pays by wallet / InstaPay / mobile wallet;
 // iOS sells the monthly auto-renewing subscription through Apple only.
 import React, { useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from 'react-native'
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native'
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { DashboardLayout } from '@/components/DashboardLayout'
@@ -39,6 +40,7 @@ import {
 import type { EventSubscription, Purchase, PurchaseError } from 'react-native-iap'
 import { SKU_PRO_MONTHLY, iosFallbackDisplayPrice, proIapProduct } from '@/lib/iap-products'
 import { Button } from '@/components/ui/Button'
+import { ProBolt } from '@/components/ProBolt'
 import { Input } from '@/components/ui/Input'
 import { PaymentScreenshotUpload } from '@/components/ui/PaymentScreenshotUpload'
 import { InstapayQrCard } from '@/components/InstapayQrCard'
@@ -307,12 +309,17 @@ export default function ProScreen() {
     </Pressable>
   )
 
+  const cycleName = (c: ProCycle) => (c === 'yearly' ? tx('سنوي', 'Yearly') : tx('شهري', 'Monthly'))
+
   const summary = offer ? (
-    <View style={[styles.summaryBox, colDir]}>
-      <Text style={[styles.summaryLabel, dirStyle]}>👑 {tx('فاتكس برو', 'Vatix Pro')}</Text>
-      <Text style={[styles.summaryValue, dirStyle]}>
-        {offer.cycle === 'yearly' ? tx('سنوي', 'Yearly') : tx('شهري', 'Monthly')} · {offerPrice(offer)}
-      </Text>
+    <View style={[styles.summaryBox, rowDir]}>
+      <View style={styles.boltBadge}>
+        <ProBolt size={16} color={NAVY} />
+      </View>
+      <View style={[{ flex: 1, gap: 2 }, colDir]}>
+        <Text style={[styles.summaryLabel, dirStyle]}>{tx('فاتكس برو', 'Vatix Pro')} · {cycleName(offer.cycle)}</Text>
+        <Text style={[styles.summaryValue, dirStyle]}>{offerPrice(offer) || '—'}</Text>
+      </View>
     </View>
   ) : null
 
@@ -357,137 +364,303 @@ export default function ProScreen() {
   // iOS can only sell Pro when App Store returned the subscription.
   const iosUnavailable = IS_IOS && iosPrice === null
 
-  const statusCard = (
-    <View style={[styles.statusCard, colDir]}>
-      <Text style={[styles.statusTitle, dirStyle]}>
-        {active
-          ? `👑 ${tx('برو حتى', 'Pro until')} ${fmtDate(status.proUntil, locale)}`
-          : tx('مش مشترك', 'Not subscribed')}
-      </Text>
-      {active ? (
-        status.iap ? (
-          <Text style={[styles.statusNote, dirStyle]}>
-            {tx('بيتجدد تلقائي من App Store — تقدر تلغيه من إعدادات اشتراكات Apple.', 'Renews through the App Store — manage it in your Apple subscriptions.')}
-          </Text>
-        ) : (
-          <View style={[styles.renewRow, rowDir]}>
-            <Text style={[styles.statusNote, dirStyle, { flex: 1 }]}>{tx('تجديد تلقائي من المحفظة', 'Auto-renew from wallet')}</Text>
-            <Switch
-              value={status.autoRenew}
-              onValueChange={toggleAutoRenew}
-              disabled={renewSaving}
-              trackColor={{ true: colors.y, false: 'rgba(255,255,255,0.25)' }}
-            />
+  const now = Date.now()
+  const untilMs = status.proUntil ? new Date(status.proUntil).getTime() : 0
+  const daysLeft = active && untilMs ? Math.max(0, Math.ceil((untilMs - now) / DAY)) : 0
+  const regularMonthly = settings?.proMonthlyPrice ?? 250
+  const yearlySave = regularMonthly * 12 - Number(status.offers.yearly.price)
+  const extendTo = offer ? new Date(Math.max(untilMs, now) + offer.days * DAY).toISOString() : null
+  const nextMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toLocaleDateString(
+    ar ? 'ar-EG' : 'en-GB',
+    { day: 'numeric', month: 'long' },
+  )
+
+  const benefits = [
+    tx(`${fmt(activeCap, locale)} إعلان نشط في نفس الوقت`, `${activeCap} active listings at once`),
+    tx(`${fmt(offersCap, locale)} عرض على الطلبات كل شهر`, `${offersCap} offers on requests every month`),
+    tx(`${fmt(leadsCap, locale)} مشتري مهتم كل شهر`, `${leadsCap} interested buyers every month`),
+    tx('علامة برو على حسابك', 'A Pro badge on your account'),
+  ]
+
+  const benefitList = (
+    <View style={styles.benefitList}>
+      {benefits.map((b) => (
+        <View key={b} style={[styles.benefitRow, rowDir]}>
+          <View style={styles.benefitTick}>
+            <Ionicons name="checkmark" size={13} color={OK} />
           </View>
-        )
-      ) : null}
-      {!IS_IOS ? (
-        <Text style={[styles.statusNote, dirStyle]}>
-          {B.walletBalance}: {wallet ? `${fmtPrice(Number(wallet.balance))} ${egp}` : '—'}
-        </Text>
-      ) : null}
+          <Text style={[styles.benefitText, dirStyle]}>{b}</Text>
+        </View>
+      ))}
     </View>
   )
+
+  // Navy pitch card shown before subscribing.
+  const pitchCard = (
+    <View style={[styles.navyCard, colDir]}>
+      <View style={[styles.brandRow, rowDir]}>
+        <View style={styles.boltBadge}>
+          <ProBolt size={16} color={NAVY} />
+        </View>
+        <Text style={styles.brandText}>{tx('فاتكس برو', 'Vatix Pro')}</Text>
+      </View>
+      <Text style={[styles.pitchHead, dirStyle]}>{tx('بيع أكتر، من غير متجر.', 'Sell more, without a store.')}</Text>
+      <View style={[styles.statsRow, rowDir]}>
+        {[
+          [activeCap, tx('إعلان نشط', 'active ads')],
+          [offersCap, tx('عرض / شهر', 'offers / mo')],
+          [leadsCap, tx('مشتري / شهر', 'buyers / mo')],
+        ].map(([n, l]) => (
+          <View key={String(l)} style={styles.statTile}>
+            <Text style={styles.statNum}>{fmt(Number(n), locale)}</Text>
+            <Text style={styles.statLabel}>{l}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  )
+
+  const membershipCard = (
+    <View style={[styles.navyCard, styles.memberCard, rowDir]}>
+      <View style={[{ flex: 1, gap: 6 }, colDir]}>
+        <View style={[styles.brandRow, rowDir]}>
+          <View style={styles.boltBadge}>
+            <ProBolt size={16} color={NAVY} />
+          </View>
+          <Text style={styles.brandText}>{tx('فاتكس برو', 'Vatix Pro')}</Text>
+        </View>
+        {user?.displayName ? <Text style={[styles.memberName, dirStyle]} numberOfLines={1}>{user.displayName}</Text> : null}
+        <Text style={[styles.memberUntil, dirStyle]}>
+          {status.iap ? tx('بيتجدد', 'Renews') : tx('برو لحد', 'Pro until')} {fmtDate(status.proUntil, locale)}
+        </Text>
+      </View>
+      <DaysRing days={daysLeft} label={tx('يوم', 'days')} locale={locale} />
+    </View>
+  )
+
+  const expiringBanner = active && !status.iap && !status.autoRenew && daysLeft <= 3 ? (
+    <View style={[styles.banner, styles.bannerWarn, rowDir]}>
+      <Ionicons name="time-outline" size={18} color={WARN} />
+      <Text style={[styles.bannerText, { color: WARN }, dirStyle]}>
+        {tx(
+          `برو هيخلص بعد ${fmt(daysLeft, locale)} يوم — مدّ دلوقتي عشان إعلاناتك متقفش.`,
+          `Pro ends in ${daysLeft} days — extend now so your listings stay live.`,
+        )}
+      </Text>
+    </View>
+  ) : null
+
+  const shortBalance = active && !IS_IOS && !status.iap && status.autoRenew && wallet !== null
+    && Number(wallet.balance) < Number(status.offers.monthly.price)
+
+  const renewCard = active && !IS_IOS && !status.iap ? (
+    <View style={[styles.card, colDir]}>
+      <View style={[styles.renewRow, rowDir]}>
+        <View style={[{ flex: 1, gap: 2 }, colDir]}>
+          <Text style={[styles.cardTitle, dirStyle]}>{tx('تجديد تلقائي من المحفظة', 'Auto-renew from wallet')}</Text>
+          <Text style={[styles.mutedText, dirStyle]}>
+            {B.walletBalance}: {wallet ? `${fmtPrice(Number(wallet.balance))} ${egp}` : '—'}
+          </Text>
+        </View>
+        <Switch
+          value={status.autoRenew}
+          onValueChange={toggleAutoRenew}
+          disabled={renewSaving}
+          trackColor={{ true: colors.y, false: colors.dot }}
+        />
+      </View>
+      {shortBalance ? (
+        <Pressable onPress={() => router.push('/dashboard/wallet' as never)} style={[styles.banner, styles.bannerBad, rowDir]}>
+          <Ionicons name="alert-circle-outline" size={18} color={BAD} />
+          <Text style={[styles.bannerText, { color: BAD }, dirStyle]}>
+            {tx('رصيدك مش هيكفي التجديد الجاي — اشحن المحفظة.', 'Your balance won’t cover the next renewal — top up your wallet.')}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  ) : null
 
   const usageCard = active && limits ? (
     <View style={[styles.card, colDir]}>
       <Text style={[styles.cardTitle, dirStyle]}>{tx('استهلاكك', 'Your usage')}</Text>
       {limits.products ? (
-        <UsageRow label={`📦 ${tx('إعلانات نشطة', 'Active listings')}`} value={`${fmt(limits.products.used, locale)}/${fmt(limits.products.cap, locale)}`} />
+        <UsageRow label={tx('إعلانات نشطة', 'Active listings')} used={limits.products.used} cap={limits.products.cap} />
       ) : null}
       {limits.offers ? (
-        <UsageRow label={`🤝 ${tx('عروض الشهر ده', 'Offers this month')}`} value={`${fmt(limits.offers.used, locale)}/${fmt(limits.offers.cap, locale)}`} />
+        <UsageRow label={tx('عروض الشهر ده', 'Offers this month')} used={limits.offers.used} cap={limits.offers.cap} />
       ) : null}
       {limits.leads ? (
         <UsageRow
-          label={`👥 ${tx('مشترين متبقيين الشهر ده', 'Buyers left this month')}`}
-          value={`${fmt(limits.leads.freeLeft, locale)}/${fmt(limits.leads.freePerMonth, locale)}`}
+          label={tx('مشترين الشهر ده', 'Buyers this month')}
+          used={limits.leads.freePerMonth - limits.leads.freeLeft}
+          cap={limits.leads.freePerMonth}
         />
+      ) : null}
+      <Text style={[styles.fine, dirStyle]}>
+        {tx(`العروض والمشترين بيتجددوا ${nextMonth}`, `Offers and buyers reset on ${nextMonth}`)}
+      </Text>
+    </View>
+  ) : null
+
+  // Android: monthly/yearly segmented control + big price.
+  const segmented = (
+    <View style={[styles.segment, rowDir]}>
+      {(['monthly', 'yearly'] as ProCycle[]).map((c) => {
+        const sel = cycle === c
+        return (
+          <Pressable
+            key={c}
+            onPress={() => setCycle(c)}
+            style={[styles.segBtn, sel && styles.segBtnOn]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: sel }}
+          >
+            <Text style={[styles.segText, sel && styles.segTextOn]}>{cycleName(c)}</Text>
+            {c === 'yearly' && yearlySave > 0 ? (
+              <Text style={styles.segSave}>{tx(`وفّر ${fmtPrice(yearlySave)}`, `Save ${yearlySave}`)}</Text>
+            ) : null}
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+
+  const priceBlock = offer ? (
+    <View style={[{ gap: 6 }, colDir]}>
+      <View style={[styles.priceRow, rowDir]}>
+        <Text style={styles.priceBig}>{fmtPrice(price)}</Text>
+        <Text style={styles.pricePer}>
+          {egp} / {cycle === 'yearly' ? tx('السنة', 'year') : tx('الشهر', 'month')}
+        </Text>
+      </View>
+      {cycle === 'monthly' && offer.launch ? (
+        <View style={[styles.priceRow, rowDir]}>
+          <Text style={styles.priceStruck}>{fmtPrice(regularMonthly)} {egp}</Text>
+          <View style={[styles.pill, styles.pillGold]}>
+            <Text style={styles.pillGoldText}>{tx('أول شهر بس', 'First month only')}</Text>
+          </View>
+        </View>
+      ) : cycle === 'yearly' ? (
+        <View style={[styles.priceRow, rowDir]}>
+          <Text style={[styles.mutedText, dirStyle]}>
+            {tx(`${fmtPrice(Math.round(price / 12))} ج.م في الشهر`, `${Math.round(price / 12)} EGP a month`)}
+          </Text>
+          <View style={[styles.pill, styles.pillOk]}>
+            <Text style={styles.pillOkText}>{tx('شهرين ببلاش', '2 months free')}</Text>
+          </View>
+        </View>
       ) : null}
     </View>
   ) : null
 
-  const cycles: ProCycle[] = IS_IOS ? ['monthly'] : ['monthly', 'yearly']
-
-  const offerCard = (
-    <View style={[styles.offerCard, colDir]}>
-      <Text style={[styles.offerTitle, dirStyle]}>👑 {tx('فاتكس برو', 'Vatix Pro')}</Text>
-      <View style={[styles.cycleRow, rowDir]}>
-        {cycles.map((c) => {
-          const o = status.offers[c]
-          const sel = (IS_IOS ? 'monthly' : cycle) === c
-          return (
-            <Pressable
-              key={c}
-              onPress={() => setCycle(c)}
-              style={[styles.cycleBtn, sel && styles.cycleBtnOn]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: sel }}
-            >
-              <Text style={[styles.cycleName, dirStyle]}>{c === 'yearly' ? tx('سنوي', 'Yearly') : tx('شهري', 'Monthly')}</Text>
-              {offerPrice(o) ? (
-                <Text style={[styles.cyclePrice, dirStyle]}>
-                  {offerPrice(o)}
-                  <Text style={styles.cyclePer}> / {c === 'yearly' ? tx('السنة', 'year') : tx('الشهر', 'month')}</Text>
-                </Text>
-              ) : null}
-              {!IS_IOS && o.launch ? (
-                <Text style={[styles.cycleTag, styles.launchTag, dirStyle]}>🔥 {tx('سعر الإطلاق — أول شهر بس', 'Launch price — first month only')}</Text>
-              ) : c === 'yearly' ? (
-                <Text style={[styles.cycleTag, dirStyle]}>{tx('شهرين ببلاش', '2 months free')}</Text>
-              ) : null}
-            </Pressable>
-          )
-        })}
-      </View>
-      {[
-        tx(`${fmt(activeCap, locale)} إعلان نشط في نفس الوقت (بدل حد الـ 10 مدى الحياة)`, `${activeCap} active listings at once (instead of the 10 lifetime cap)`),
-        tx(`${fmt(offersCap, locale)} عرض على الطلبات كل شهر`, `${offersCap} offers on requests every month`),
-        tx(`${fmt(leadsCap, locale)} مشتري مهتم كل شهر`, `${leadsCap} interested buyers every month`),
-        tx('علامة "برو" على حسابك', 'A "Pro" badge on your account'),
-      ].map((b) => (
-        <View key={b} style={[styles.benefitRow, rowDir]}>
-          <Ionicons name="checkmark-circle" size={18} color={colors.green ?? colors.y} />
-          <Text style={[styles.benefitText, dirStyle]}>{b}</Text>
-        </View>
-      ))}
+  const planCard = !IS_IOS ? (
+    <View style={[styles.card, colDir]}>
       {active ? (
-        <Text style={[styles.mutedText, dirStyle, { marginTop: spacing.xs }]}>
-          {tx('الشراء دلوقتي بيضيف المدة على اشتراكك الحالي.', 'Buying now adds the time to your current subscription.')}
-        </Text>
+        <Text style={[styles.cardTitle, dirStyle]}>{tx('مدّ اشتراكك', 'Extend your plan')}</Text>
       ) : null}
-      {iosUnavailable ? (
-        <Text style={[styles.mutedText, dirStyle, { marginTop: spacing.sm }]}>
-          {tx('الاشتراك مش متاح على App Store دلوقتي. جرّب تاني بعدين.', 'The subscription isn’t available on the App Store right now. Try again later.')}
+      {segmented}
+      {priceBlock}
+      {active ? (
+        <Text style={[styles.mutedText, dirStyle]}>
+          {tx('هيمتد لحد', 'Extends to')} <Text style={styles.strong}>{fmtDate(extendTo, locale)}</Text>
         </Text>
-      ) : IS_IOS && active && status.iap ? null : (
-        <Pressable style={styles.primaryCta} onPress={goToMethod} accessibilityRole="button">
-          <Text style={styles.primaryCtaText}>{active ? tx('جدّد برو', 'Renew Pro') : tx('اشترك في برو', 'Get Pro')}</Text>
-          <Ionicons name={ar ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.dk} />
-        </Pressable>
+      ) : (
+        benefitList
       )}
     </View>
-  )
+  ) : null
+
+  // iOS: single monthly subscription sold through Apple.
+  const iosOffer = IS_IOS && !(active && status.iap) ? (
+    <View style={[styles.card, colDir]}>
+      <View style={[styles.priceRow, rowDir]}>
+        <Text style={styles.priceBig}>{iosPrice || '—'}</Text>
+        <Text style={styles.pricePer}>/ {tx('شهر', 'month')}</Text>
+      </View>
+      {benefitList}
+      {iosUnavailable ? (
+        <Text style={[styles.mutedText, dirStyle]}>
+          {tx('الاشتراك مش متاح على App Store دلوقتي. جرّب تاني بعدين.', 'The subscription isn’t available on the App Store right now. Try again later.')}
+        </Text>
+      ) : (
+        <>
+          {errorBanner}
+          <Pressable style={styles.appleCta} onPress={handleApple} disabled={submitting} accessibilityRole="button">
+            <ProBolt size={18} color={colors.y} />
+            <Text style={styles.appleCtaText}>{tx(`اشترك — ${iosPrice} / شهر`, `Subscribe — ${iosPrice} / month`)}</Text>
+          </Pressable>
+          <Text style={[styles.fine, dirStyle, { textAlign: 'center' }]}>
+            {tx('بيتجدد كل شهر لحد ما تلغيه من إعدادات أبل.', 'Renews monthly until you cancel in Apple settings.')}
+          </Text>
+          <LegalLinks />
+        </>
+      )}
+    </View>
+  ) : null
+
+  const manageApple = IS_IOS && active && status.iap ? (
+    <Pressable
+      onPress={() => Linking.openURL('https://apps.apple.com/account/subscriptions')}
+      style={[styles.card, styles.linkRow, rowDir]}
+      accessibilityRole="link"
+    >
+      <Text style={[styles.cardTitle, dirStyle, { flex: 1 }]}>{tx('إدارة الاشتراك', 'Manage subscription')}</Text>
+      <Ionicons name={ar ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.muted} />
+    </Pressable>
+  ) : null
+
+  const dock = step === 'pick' && !IS_IOS && offer ? (
+    <View style={[styles.dock, rowDir]}>
+      {!active ? (
+        <View style={[{ flex: 1 }, colDir]}>
+          <Text style={[styles.dockLabel, dirStyle]}>{tx('الإجمالي', 'Total')}</Text>
+          <Text style={[styles.dockValue, dirStyle]}>{fmtPrice(price)} {egp}</Text>
+        </View>
+      ) : null}
+      <Pressable onPress={goToMethod} style={[styles.goldCta, active && { flex: 1 }]} accessibilityRole="button">
+        <GoldFill />
+        <ProBolt size={16} color={NAVY} />
+        <Text style={styles.goldCtaText}>
+          {active
+            ? tx(
+              `مدّ ${cycle === 'yearly' ? 'سنة' : 'شهر'} — ${fmtPrice(price)} ج.م`,
+              `Extend a ${cycle === 'yearly' ? 'year' : 'month'} — ${price} EGP`,
+            )
+            : tx('فعّل برو', 'Get Pro')}
+        </Text>
+      </Pressable>
+    </View>
+  ) : null
 
   return (
-    <DashboardLayout title={title}>
+    <DashboardLayout title={title} bottomBar={dock}>
       {step === 'pick' ? (
         <View style={styles.block}>
-          {statusCard}
-          {usageCard}
-          {offerCard}
+          {active ? (
+            <>
+              {expiringBanner}
+              {membershipCard}
+              {renewCard}
+              {usageCard}
+              {manageApple}
+            </>
+          ) : (
+            pitchCard
+          )}
+          {planCard}
+          {iosOffer}
         </View>
       ) : step === 'method' ? (
         IS_IOS ? (
           <View style={styles.block}>
             {summary}
             {errorBanner}
-            <Pressable style={styles.primaryCta} onPress={handleApple} accessibilityRole="button">
-              <Ionicons name="logo-apple" size={18} color={colors.dk} />
-              <Text style={styles.primaryCtaText}>{B.applePayCta}</Text>
+            <Pressable style={styles.appleCta} onPress={handleApple} accessibilityRole="button">
+              <ProBolt size={18} color={colors.y} />
+              <Text style={styles.appleCtaText}>{B.applePayCta}</Text>
             </Pressable>
-            <Text style={[styles.mutedText, dirStyle, { textAlign: 'center' }]}>
-              {tx('اشتراك شهري بيتجدد تلقائي. تقدر تلغيه في أي وقت من إعدادات App Store.', 'Monthly subscription, renews automatically. Cancel anytime in App Store settings.')}
+            <Text style={[styles.fine, dirStyle, { textAlign: 'center' }]}>
+              {tx('بيتجدد كل شهر لحد ما تلغيه من إعدادات أبل.', 'Renews monthly until you cancel in Apple settings.')}
             </Text>
             <LegalLinks />
             {backLink(() => setStep('pick'))}
@@ -496,33 +669,43 @@ export default function ProScreen() {
           <View style={styles.block}>
             {summary}
             <Text style={[styles.sectionTitle, dirStyle]}>{B.choosePaymentMethod}</Text>
-            <MethodCard
-              title={B.payWithWallet}
-              note={`${B.walletBalance} · ${wallet ? `${fmtPrice(Number(wallet.balance))} ${egp}` : '—'}`}
-              warn={!canWallet ? B.insufficientWallet : null}
-              selected={method === 'wallet'}
-              disabled={!canWallet}
-              onPress={() => setMethod('wallet')}
-            />
-            {instapayEnabled ? (
+            <View style={[styles.card, { gap: 0, padding: 4 }]}>
               <MethodCard
-                title="InstaPay"
-                note={B.instantTransfer}
-                selected={method === 'instapay'}
-                onPress={() => setMethod('instapay')}
+                icon="wallet-outline"
+                title={B.payWithWallet}
+                note={`${B.walletBalance} · ${wallet ? `${fmtPrice(Number(wallet.balance))} ${egp}` : '—'}`}
+                warn={!canWallet ? B.insufficientWallet : null}
+                selected={method === 'wallet'}
+                disabled={!canWallet}
+                onPress={() => setMethod('wallet')}
               />
-            ) : null}
-            {mobileWalletEnabled ? (
-              <MethodCard
-                title={B.mobileWallet}
-                note={B.walletsListed}
-                selected={method === 'mobile-wallet'}
-                onPress={() => setMethod('mobile-wallet')}
-              />
+              {instapayEnabled ? (
+                <MethodCard
+                  icon="business-outline"
+                  title="InstaPay"
+                  note={B.instantTransfer}
+                  selected={method === 'instapay'}
+                  onPress={() => setMethod('instapay')}
+                />
+              ) : null}
+              {mobileWalletEnabled ? (
+                <MethodCard
+                  icon="phone-portrait-outline"
+                  title={B.mobileWallet}
+                  note={B.walletsListed}
+                  selected={method === 'mobile-wallet'}
+                  onPress={() => setMethod('mobile-wallet')}
+                />
+              ) : null}
+            </View>
+            {!canWallet ? (
+              <Pressable onPress={() => router.push('/dashboard/wallet' as never)} hitSlop={6}>
+                <Text style={[styles.linkText, dirStyle]}>{tx('اشحن المحفظة', 'Top up wallet')}</Text>
+              </Pressable>
             ) : null}
             {errorBanner}
             <Pressable
-              style={[styles.primaryCta, method === 'wallet' && !canWallet && styles.primaryCtaDisabled]}
+              style={[styles.goldCta, styles.fullCta, method === 'wallet' && !canWallet && styles.ctaDisabled]}
               disabled={method === 'wallet' && !canWallet}
               onPress={() => {
                 setSubmitError(null)
@@ -530,8 +713,8 @@ export default function ProScreen() {
               }}
               accessibilityRole="button"
             >
-              <Text style={styles.primaryCtaText}>{B.buyArrow}</Text>
-              <Ionicons name={ar ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.dk} />
+              <GoldFill />
+              <Text style={styles.goldCtaText}>{B.buyArrow}</Text>
             </Pressable>
             {backLink(() => setStep('pick'))}
           </View>
@@ -550,18 +733,27 @@ export default function ProScreen() {
       ) : step === 'wallet' ? (
         <View style={styles.block}>
           {summary}
-          <View style={[styles.summaryBox, colDir]}>
-            <Text style={[styles.summaryLabel, dirStyle]}>{B.walletBalance}</Text>
-            <Text style={[styles.summaryValue, dirStyle]}>
-              {wallet ? `${fmtPrice(Number(wallet.balance))} ${egp}` : '—'}
-            </Text>
+          <View style={[styles.card, colDir]}>
+            <View style={[styles.renewRow, rowDir]}>
+              <Text style={[styles.mutedText, dirStyle, { flex: 1 }]}>{B.walletBalance}</Text>
+              <Text style={styles.strong}>{wallet ? `${fmtPrice(Number(wallet.balance))} ${egp}` : '—'}</Text>
+            </View>
+            <View style={[styles.renewRow, rowDir]}>
+              <Text style={[styles.mutedText, dirStyle, { flex: 1 }]}>{tx('بعد الدفع', 'After payment')}</Text>
+              <Text style={styles.strong}>{wallet ? `${fmtPrice(Number(wallet.balance) - price)} ${egp}` : '—'}</Text>
+            </View>
           </View>
           {errorBanner}
-          <Button label={B.payWithWallet} onPress={handleWallet} loading={submitting} disabled={submitting} fullWidth />
+          <Pressable style={[styles.goldCta, styles.fullCta, submitting && styles.ctaDisabled]} onPress={handleWallet} disabled={submitting} accessibilityRole="button">
+            <GoldFill />
+            {submitting ? <ActivityIndicator color={NAVY} /> : <ProBolt size={16} color={NAVY} />}
+            <Text style={styles.goldCtaText}>{B.payWithWallet}</Text>
+          </Pressable>
           {backLink(backToMethod)}
         </View>
       ) : step === 'instapay' || step === 'mobile-wallet' ? (
         <View style={styles.block}>
+          {summary}
           <Text style={[styles.sectionTitle, dirStyle]}>{step === 'instapay' ? 'InstaPay' : B.mobileWallet}</Text>
           {step === 'instapay' ? (
             <InstapayQrCard amount={price} />
@@ -599,10 +791,13 @@ export default function ProScreen() {
         </View>
       ) : step === 'paid-done' ? (
         <View style={styles.donePanel}>
-          <Text style={styles.doneIcon}>👑</Text>
-          <Text style={[styles.doneTitle, dirStyle]}>{tx('مبروك! إنت دلوقتي برو 👑', 'Congrats! You’re Pro now 👑')}</Text>
+          <View style={styles.doneBadge}>
+            <GoldFill />
+            <ProBolt size={34} color={NAVY} />
+          </View>
+          <Text style={[styles.doneTitle, dirStyle]}>{tx('مبروك! إنت دلوقتي برو', 'Congrats! You’re Pro now')}</Text>
           <Text style={[styles.doneBody, dirStyle]}>
-            {tx('برو حتى', 'Pro until')}: {fmtDate(paidUntil ?? status.proUntil, locale)}
+            {tx('برو لحد', 'Pro until')} {fmtDate(paidUntil ?? status.proUntil, locale)}
           </Text>
           {!IS_IOS && wallet ? (
             <Text style={[styles.doneBody, dirStyle]}>
@@ -610,17 +805,30 @@ export default function ProScreen() {
             </Text>
           ) : null}
           <View style={styles.doneCtaRow}>
-            <Button label={`➕ ${tx('أضف إعلان', 'Add a listing')}`} variant="primary" onPress={() => router.replace('/products/add' as never)} />
-            <Button label={tx('رجوع لبرو', 'Back to Pro')} variant="outline" onPress={() => setStep('pick')} />
+            <Button label={tx('أضف إعلان', 'Add a listing')} variant="primary" onPress={() => router.replace('/products/add' as never)} />
+            <Button label={tx('شوف استهلاكك', 'See your usage')} variant="outline" onPress={() => setStep('pick')} />
           </View>
         </View>
       ) : step === 'transfer-done' ? (
         <View style={styles.donePanel}>
-          <Text style={styles.doneIcon}>✅</Text>
+          <View style={[styles.doneBadge, { backgroundColor: INFO_BG }]}>
+            <Ionicons name="time-outline" size={34} color={INFO} />
+          </View>
           <Text style={[styles.doneTitle, dirStyle]}>{tx('تم استلام طلبك!', 'Request received!')}</Text>
-          <Text style={[styles.doneBody, dirStyle]}>
-            {tx('طلبك قيد المراجعة، وهيتفعّل برو أول ما نأكد التحويل خلال 24 ساعة.', 'Your request is under review. Pro turns on once we confirm the transfer, within 24 hours.')}
-          </Text>
+          <View style={[styles.card, styles.timeline, colDir]}>
+            {[
+              [tx('استلمنا صورة التحويل', 'We got your receipt'), true],
+              [tx('بنراجع التحويل — خلال 24 ساعة', 'Reviewing the transfer — within 24 hours'), false],
+              [tx('برو يتفعّل ونبعتلك إشعار', 'Pro turns on and we notify you'), false],
+            ].map(([label, done], i) => (
+              <View key={i} style={[styles.timelineRow, rowDir]}>
+                <View style={[styles.timelineDot, done ? styles.timelineDotOn : null]}>
+                  {done ? <Ionicons name="checkmark" size={12} color="#fff" /> : <Text style={styles.timelineNum}>{i + 1}</Text>}
+                </View>
+                <Text style={[styles.benefitText, dirStyle]}>{label as string}</Text>
+              </View>
+            ))}
+          </View>
           <View style={styles.doneCtaRow}>
             <Button label={tx('رجوع للوحة التحكم', 'Back to dashboard')} variant="primary" onPress={() => router.replace('/dashboard' as never)} />
           </View>
@@ -630,18 +838,84 @@ export default function ProScreen() {
   )
 }
 
-function UsageRow({ label, value }: { label: string; value: string }) {
-  const { rowDir, dirStyle } = useDir()
-  const styles = useStyles()
+const DAY = 86_400_000
+const NAVY = '#111a30'
+const OK = '#12B886'
+const OK_BG = '#E7F8F1'
+const WARN = '#F08C00'
+const WARN_BG = '#FFF4E0'
+const BAD = '#E03131'
+const BAD_BG = '#FDECEC'
+const INFO = '#3B6FE0'
+const INFO_BG = '#EDF2FF'
+
+// Gold gradient fill; parent needs overflow: 'hidden' + a borderRadius.
+function GoldFill() {
   return (
-    <View style={[styles.usageRow, rowDir]}>
-      <Text style={[styles.usageLabel, dirStyle]}>{label}</Text>
-      <Text style={styles.usageValue}>{value}</Text>
+    <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
+      <Defs>
+        <LinearGradient id="proGold" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#FFD54A" />
+          <Stop offset="0.45" stopColor="#F5B800" />
+          <Stop offset="1" stopColor="#C98F00" />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100" height="100" fill="url(#proGold)" />
+    </Svg>
+  )
+}
+
+// Days-left ring on the membership card; a full ring is one month (or a year for longer plans).
+function DaysRing({ days, label, locale }: { days: number; label: string; locale: string }) {
+  const size = 62
+  const stroke = 5
+  const r = (size - stroke) / 2
+  const c = 2 * Math.PI * r
+  const span = days > 31 ? 365 : 30
+  const frac = Math.min(1, days / span)
+  const color = days <= 3 ? WARN : '#F5B800'
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.14)" strokeWidth={stroke} fill="none" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={color}
+          strokeWidth={stroke}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${c * frac} ${c}`}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </Svg>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: '#fff', lineHeight: 22 }}>{fmt(days, locale)}</Text>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 10, color: 'rgba(255,255,255,0.7)', lineHeight: 12 }}>{label}</Text>
+    </View>
+  )
+}
+
+function UsageRow({ label, used, cap }: { label: string; used: number; cap: number }) {
+  const { locale, rowDir, dirStyle } = useDir()
+  const styles = useStyles()
+  const pct = cap ? Math.min(1, used / cap) : 0
+  const color = pct >= 1 ? BAD : pct >= 0.8 ? WARN : OK
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={[styles.usageRow, rowDir]}>
+        <Text style={[styles.usageLabel, dirStyle]}>{label}</Text>
+        <Text style={styles.usageValue}>{fmt(used, locale)} / {fmt(cap, locale)}</Text>
+      </View>
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: color }]} />
+      </View>
     </View>
   )
 }
 
 function MethodCard(props: {
+  icon: React.ComponentProps<typeof Ionicons>['name']
   title: string
   note: string
   warn?: string | null
@@ -649,22 +923,28 @@ function MethodCard(props: {
   disabled?: boolean
   onPress: () => void
 }) {
-  const { rowDir, dirStyle } = useDir()
+  const { rowDir, colDir, dirStyle } = useDir()
+  const { colors } = useTheme()
   const styles = useStyles()
   return (
     <Pressable
       onPress={props.onPress}
       disabled={props.disabled}
-      style={[styles.methodCard, props.selected && styles.methodCardOn, props.disabled && styles.methodCardDisabled]}
+      style={[styles.methodCard, rowDir, props.selected && styles.methodCardOn, props.disabled && styles.methodCardDisabled]}
       accessibilityRole="radio"
       accessibilityState={{ selected: props.selected, disabled: props.disabled }}
     >
-      <View style={[styles.methodHeader, rowDir]}>
-        <View style={[styles.radioDot, props.selected && styles.radioDotOn]} />
-        <Text style={[styles.methodTitle, dirStyle]}>{props.title}</Text>
+      <View style={styles.methodIcon}>
+        <Ionicons name={props.icon} size={18} color={colors.heading} />
       </View>
-      <Text style={[styles.methodNote, dirStyle]}>{props.note}</Text>
-      {props.warn ? <Text style={[styles.methodWarn, dirStyle]}>{props.warn}</Text> : null}
+      <View style={[{ flex: 1, gap: 2 }, colDir]}>
+        <Text style={[styles.methodTitle, dirStyle]}>{props.title}</Text>
+        <Text style={[styles.methodNote, dirStyle]}>{props.note}</Text>
+        {props.warn ? <Text style={[styles.methodWarn, dirStyle]}>{props.warn}</Text> : null}
+      </View>
+      <View style={[styles.radioDot, props.selected && styles.radioDotOn]}>
+        {props.selected ? <View style={styles.radioInner} /> : null}
+      </View>
     </Pressable>
   )
 }
@@ -685,122 +965,237 @@ function LegalLinks() {
   )
 }
 
-const GOLD = '#E9C46A'
-
 const makeStyles = (colors: ThemeColors, dark?: boolean) => StyleSheet.create({
   loadingBox: { paddingVertical: spacing.xl, alignItems: 'center', gap: spacing.sm },
   mutedText: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, lineHeight: 20 },
-  block: { gap: spacing.sm },
-  statusCard: {
-    backgroundColor: '#1A2540',
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    gap: 6,
-  },
-  statusTitle: { fontFamily: fonts.bold, fontSize: 17, color: '#FFFFFF' },
-  statusNote: { fontFamily: fonts.regular, fontSize: 13, color: 'rgba(255,255,255,0.8)', lineHeight: 19 },
-  renewRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  fine: { fontFamily: fonts.regular, fontSize: 12, color: colors.subtle, lineHeight: 18 },
+  strong: { fontFamily: fonts.bold, color: colors.heading, fontVariant: ['tabular-nums'] },
+  linkText: { fontFamily: fonts.semiBold, fontSize: 13, color: INFO },
+  block: { gap: 12 },
   card: {
     backgroundColor: colors.card,
-    borderRadius: radius.lg,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.md,
-    gap: 8,
+    gap: 12,
   },
   cardTitle: { fontFamily: fonts.bold, fontSize: 15, color: colors.heading },
-  usageRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  usageLabel: { fontFamily: fonts.regular, fontSize: 13.5, color: colors.text ?? colors.heading, flex: 1 },
-  usageValue: { fontFamily: fonts.bold, fontSize: 14, color: colors.heading },
-  offerCard: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 2,
-    borderColor: GOLD,
+  navyCard: {
+    backgroundColor: NAVY,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(245,184,0,0.35)',
     padding: spacing.md,
-    gap: 8,
+    gap: 12,
+    overflow: 'hidden',
   },
-  offerTitle: { fontFamily: fonts.bold, fontSize: 18, color: colors.heading },
-  cycleRow: { flexDirection: 'row', gap: spacing.sm },
-  cycleBtn: {
+  memberCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  boltBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: '#F5B800',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandText: { fontFamily: fonts.bold, fontSize: 15, color: '#F5B800' },
+  pitchHead: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 34, color: '#FFFFFF' },
+  statsRow: { flexDirection: 'row', gap: 8 },
+  statTile: {
     flex: 1,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    padding: spacing.sm,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+    borderRadius: 14,
+    paddingVertical: 10,
+    alignItems: 'center',
     gap: 2,
   },
-  cycleBtnOn: { borderColor: colors.y, backgroundColor: colors.yellowBg },
-  cycleName: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.muted },
-  cyclePrice: { fontFamily: fonts.bold, fontSize: 17, color: colors.heading },
-  cyclePer: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
-  cycleTag: { fontFamily: fonts.semiBold, fontSize: 11, color: dark ? GOLD : '#8A5A00', marginTop: 2 },
-  launchTag: { color: dark ? '#FF8A5C' : '#B4380B' },
-  benefitRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  benefitText: { flex: 1, fontFamily: fonts.regular, fontSize: 13.5, color: colors.heading, lineHeight: 20 },
-  primaryCta: {
-    marginTop: spacing.sm,
-    backgroundColor: colors.y,
-    borderRadius: radius.md,
-    paddingVertical: 14,
+  statNum: { fontFamily: fonts.bold, fontSize: 20, color: '#FFFFFF', fontVariant: ['tabular-nums'] },
+  statLabel: { fontFamily: fonts.regular, fontSize: 11, color: 'rgba(255,255,255,0.7)' },
+  memberName: { fontFamily: fonts.bold, fontSize: 17, color: '#FFFFFF' },
+  memberUntil: { fontFamily: fonts.regular, fontSize: 13, color: 'rgba(255,255,255,0.75)' },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  bannerWarn: { backgroundColor: dark ? 'rgba(240,140,0,0.14)' : WARN_BG },
+  bannerBad: { backgroundColor: dark ? 'rgba(224,49,49,0.14)' : BAD_BG },
+  bannerText: { flex: 1, fontFamily: fonts.semiBold, fontSize: 13, lineHeight: 19 },
+  renewRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  linkRow: { flexDirection: 'row', alignItems: 'center' },
+  usageRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  usageLabel: { fontFamily: fonts.regular, fontSize: 13.5, color: colors.text ?? colors.heading, flex: 1 },
+  usageValue: { fontFamily: fonts.bold, fontSize: 14, color: colors.heading, fontVariant: ['tabular-nums'] },
+  track: { height: 6, borderRadius: 999, backgroundColor: dark ? 'rgba(255,255,255,0.08)' : colors.g100, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 999 },
+  segment: {
+    flexDirection: 'row',
+    backgroundColor: dark ? 'rgba(255,255,255,0.06)' : colors.g100,
+    borderRadius: 14,
+    padding: 4,
+    gap: 4,
+  },
+  segBtn: {
+    flex: 1,
+    borderRadius: 11,
+    paddingVertical: 9,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  primaryCtaDisabled: { opacity: 0.45 },
-  primaryCtaText: { fontFamily: fonts.bold, fontSize: 15, color: colors.dk },
+  segBtnOn: { backgroundColor: colors.card, ...(dark ? {} : { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 }) },
+  segText: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.muted },
+  segTextOn: { color: colors.heading },
+  segSave: { fontFamily: fonts.bold, fontSize: 11, color: OK },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' },
+  priceBig: { fontFamily: fonts.bold, fontSize: 38, lineHeight: 46, color: colors.heading, fontVariant: ['tabular-nums'] },
+  pricePer: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted },
+  priceStruck: { fontFamily: fonts.regular, fontSize: 14, color: colors.subtle, textDecorationLine: 'line-through' },
+  pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  pillGold: { backgroundColor: colors.yellowBg },
+  pillGoldText: { fontFamily: fonts.bold, fontSize: 11, color: colors.yellowText },
+  pillOk: { backgroundColor: dark ? 'rgba(18,184,134,0.14)' : OK_BG },
+  pillOkText: { fontFamily: fonts.bold, fontSize: 11, color: OK },
+  benefitList: { gap: 10 },
+  benefitRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  benefitTick: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: dark ? 'rgba(18,184,134,0.14)' : OK_BG,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  benefitText: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.heading, lineHeight: 20 },
+  dock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+    backgroundColor: colors.card,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  dockLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
+  dockValue: { fontFamily: fonts.bold, fontSize: 18, color: colors.heading, fontVariant: ['tabular-nums'] },
+  goldCta: {
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 22,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    overflow: 'hidden',
+    backgroundColor: '#F5B800',
+  },
+  fullCta: { alignSelf: 'stretch' },
+  ctaDisabled: { opacity: 0.45 },
+  goldCtaText: { fontFamily: fonts.bold, fontSize: 15, color: NAVY },
+  appleCta: {
+    borderRadius: 14,
+    paddingVertical: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#000000',
+    borderWidth: dark ? 1 : 0,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  appleCtaText: { fontFamily: fonts.bold, fontSize: 15, color: '#FFFFFF' },
   sectionTitle: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.heading, marginTop: spacing.xs },
   summaryBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     backgroundColor: colors.card,
-    borderRadius: radius.md,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.md,
-    gap: 4,
   },
   summaryLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
-  summaryValue: { fontFamily: fonts.bold, fontSize: 17, color: colors.heading },
+  summaryValue: { fontFamily: fonts.bold, fontSize: 17, color: colors.heading, fontVariant: ['tabular-nums'] },
   methodCard: {
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 16,
     borderWidth: 1.5,
-    borderColor: colors.border,
-    padding: spacing.md,
+    borderColor: 'transparent',
+    padding: 12,
   },
   methodCardOn: { borderColor: colors.y, backgroundColor: colors.yellowBg },
   methodCardDisabled: { opacity: 0.55 },
-  methodHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
+  methodIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: dark ? 'rgba(255,255,255,0.06)' : colors.g100,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   methodNote: { fontFamily: fonts.regular, fontSize: 12, color: colors.muted, lineHeight: 18 },
   radioDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     borderWidth: 2,
     borderColor: colors.dot,
-    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  radioDotOn: { borderColor: colors.y, backgroundColor: colors.y },
+  radioDotOn: { borderColor: colors.y },
+  radioInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.y },
   methodTitle: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.heading },
-  methodWarn: { marginTop: 4, fontFamily: fonts.semiBold, fontSize: 11, color: colors.red },
+  methodWarn: { fontFamily: fonts.semiBold, fontSize: 11, color: BAD },
   backBtn: { marginTop: spacing.sm, alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 12 },
   backBtnText: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.muted },
   errorBanner: {
     backgroundColor: colors.redBg,
-    borderRadius: radius.sm,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: dark ? 'rgba(239,68,68,0.35)' : '#FECACA',
     padding: spacing.sm,
   },
   errorBannerText: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.red, textAlign: 'center' },
-  legalLinks: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: spacing.md },
+  legalLinks: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   legalLink: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.heading, textDecorationLine: 'underline' },
   legalDot: { fontFamily: fonts.regular, fontSize: 12, color: colors.subtle },
   donePanel: { alignItems: 'center', paddingVertical: spacing.lg, gap: spacing.sm },
-  doneIcon: { fontSize: 52, lineHeight: 60, marginBottom: spacing.xs },
+  doneBadge: {
+    width: 76,
+    height: 76,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    marginBottom: spacing.xs,
+  },
   doneTitle: { fontFamily: fonts.bold, fontSize: 22, color: colors.heading, textAlign: 'center' },
   doneBody: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted, textAlign: 'center', lineHeight: 22 },
   doneCtaRow: { width: '100%', gap: spacing.sm, marginTop: spacing.md },
+  timeline: { alignSelf: 'stretch', marginTop: spacing.sm },
+  timelineRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  timelineDot: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.dot,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  timelineDotOn: { backgroundColor: OK, borderColor: OK },
+  timelineNum: { fontFamily: fonts.bold, fontSize: 11, color: colors.muted },
 })
 
 const themedStyles = { light: makeStyles(lightColors), dark: makeStyles(darkColors, true) }

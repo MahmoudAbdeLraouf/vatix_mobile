@@ -8,6 +8,7 @@ import { fonts, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
 import { useLocale } from '@/contexts/locale'
 import { Button } from '@/components/ui/Button'
+import { ProBolt } from '@/components/ProBolt'
 import { useMyLimits } from '@/hooks/useMyLimits'
 import { useProStatus } from '@/hooks/useProStatus'
 import { fmt } from '@/lib/storeValue'
@@ -73,7 +74,10 @@ export function ProDashboardCard({ style }: { style?: StyleProp<ViewStyle> }) {
     <View style={[styles.card, styles.active, style]}>
       <View style={[styles.row, styles.between, rowDir]}>
         <View style={[styles.row, rowDir]}>
-          <Text style={styles.chip}>👑 {tx('برو', 'Pro')}</Text>
+          <View style={[styles.chip, styles.row, rowDir, { gap: 4 }]}>
+            <ProBolt size={13} color="#C98F00" />
+            <Text style={styles.chipText}>{tx('برو', 'Pro')}</Text>
+          </View>
           <Text style={styles.until}>{tx(`لحد ${date}`, `Until ${date}`)}</Text>
         </View>
         <Pressable onPress={openPro} hitSlop={8} accessibilityRole="link">
@@ -128,16 +132,13 @@ function makeStyles(c: ThemeColors, isDark: boolean) {
     body: { fontFamily: fonts.semiBold, fontSize: 12.5, lineHeight: 20, color: isDark ? c.muted : c.g600 },
     chip: {
       backgroundColor: '#FFF7E0',
-      color: '#8A5A00',
       borderWidth: 1,
       borderColor: '#E9C46A',
       borderRadius: 999,
       paddingHorizontal: 12,
       paddingVertical: 2,
-      overflow: 'hidden',
-      fontFamily: fonts.black,
-      fontSize: 13,
     },
+    chipText: { color: '#8A5A00', fontFamily: fonts.black, fontSize: 13 },
     until: { fontFamily: fonts.bold, fontSize: 12.5, color: isDark ? c.muted : c.g600 },
     manage: { fontFamily: fonts.extraBold, fontSize: 12.5, color: c.heading, textDecorationLine: 'underline' },
     counter: { backgroundColor: isDark ? c.placeholder : c.g100, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, gap: 6 },

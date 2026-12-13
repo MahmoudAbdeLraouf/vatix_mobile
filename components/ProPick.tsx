@@ -8,6 +8,7 @@ import { fonts, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
 import { useLocale } from '@/contexts/locale'
 import { Button } from '@/components/ui/Button'
+import { ProBolt } from '@/components/ProBolt'
 import { useProStatus, useShowProPick } from '@/hooks/useProStatus'
 import { useSiteSettings } from '@/hooks/useSiteSettings'
 import { PAID_UI_ENABLED } from '@/lib/platform'
@@ -46,7 +47,10 @@ export function ProPick({ onNavigate, style }: { onNavigate?: () => void; style?
 
   return (
     <View style={[styles.pick, style]}>
-      <Text style={[styles.title, dirStyle]}>👑 {tx('فاتكس برو', 'Vatix Pro')}</Text>
+      <View style={[styles.titleRow, { flexDirection: ar ? 'row-reverse' : 'row' }]}>
+        <ProBolt size={16} />
+        <Text style={[styles.title, dirStyle]}>{tx('فاتكس برو', 'Vatix Pro')}</Text>
+      </View>
       {PAID_UI_ENABLED ? (
         <Text style={[styles.pp, dirStyle]}>
           <Text style={styles.ppBig}>{fmtPrice(offer.price)}</Text> {ar ? 'ج.م/شهر' : 'EGP/month'}
@@ -87,7 +91,7 @@ export function ProBanner({ style }: { style?: StyleProp<ViewStyle> }) {
 
   return (
     <View style={[styles.banner, ar ? { direction: 'ltr', flexDirection: 'row-reverse' } : null, style]}>
-      <Text style={styles.crown}>👑</Text>
+      <View style={styles.boltTile}><ProBolt size={20} color="#FFFFFF" /></View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.title, dirStyle]}>
           {ar ? `فاتكس برو — ${fmt(leads, locale)} مشتري كل شهر` : `Vatix Pro — ${leads} buyers every month`}
@@ -128,7 +132,8 @@ function makeStyles(c: ThemeColors, isDark: boolean) {
       padding: 14,
       backgroundColor: c.card,
     },
-    crown: { fontSize: 28 },
+    boltTile: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#F5B800', alignItems: 'center', justifyContent: 'center' },
+    titleRow: { direction: 'ltr', alignItems: 'center', gap: 6 },
     title: { fontFamily: fonts.black, fontSize: 14.5, color: c.heading },
     pp: { fontFamily: fonts.bold, fontSize: 13, color: isDark ? c.muted : c.g600 },
     ppBig: { fontFamily: fonts.black, fontSize: 16, color: c.heading },

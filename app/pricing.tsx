@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 import { router } from 'expo-router'
 import { DashboardLayout } from '@/components/DashboardLayout'
+import { ProBolt } from '@/components/ProBolt'
 import { useLocale } from '@/contexts/locale'
 import { useAuth } from '@/contexts/auth'
 import { ConvertToStorePick, useConvertPickEligible } from '@/components/ConvertToStorePick'
@@ -494,7 +495,10 @@ export default function PricingScreen() {
         {proOn && (
           <View style={s.section}>
             <View style={s.proCard}>
-              <Text style={s.proName}>👑 {tx('فاتكس برو', 'Vatix Pro')}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 4 }}>
+                <ProBolt size={22} />
+                <Text style={[s.proName, { marginBottom: 0 }]}>{tx('فاتكس برو', 'Vatix Pro')}</Text>
+              </View>
               <Text style={s.bundlesSubtitle}>
                 {tx('لو بتبيع كتير ومش عايز تحوّل لمتجر — حدود أكبر كل شهر.', "Sell a lot but don't want a store? Bigger limits every month.")}
               </Text>

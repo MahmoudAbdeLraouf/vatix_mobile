@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons'
 import * as StoreReview from 'expo-store-review'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DashboardLayout } from '@/components/DashboardLayout'
+import { ProBolt } from '@/components/ProBolt'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { useLocale } from '@/contexts/locale'
 import { useAuth } from '@/contexts/auth'
@@ -908,7 +909,10 @@ export default function ConversationScreen() {
             </Pressable>
             {showPro ? (
               <Pressable onPress={() => router.push('/dashboard/pro')} accessibilityRole="link" hitSlop={8}>
-                <Text style={[styles.buyPackLink, styles.proLink]}>👑 {t.leads.orPro}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <ProBolt size={13} color="#B4380B" />
+                  <Text style={[styles.buyPackLink, styles.proLink]}>{t.leads.orPro}</Text>
+                </View>
               </Pressable>
             ) : null}
           </View>
