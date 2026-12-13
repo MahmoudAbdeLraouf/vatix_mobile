@@ -42,6 +42,10 @@ export interface Category {
   id: number
   isActive: boolean
   translations: Translation[]
+  /** Parent category id (null/missing = top-level). Only sent on `?all=1`; older backends omit it. */
+  parentId?: number | null
+  /** Number of subcategories. Missing on older backends. */
+  childrenCount?: number
 }
 
 export interface Brand {
@@ -483,8 +487,14 @@ async function fetchOrExpired<T>(fn: () => Promise<T>): Promise<T | ExpiredResou
 
 // ─── Public API ───────────────────────────────────────────────────────────────
 
-export function getCategories(): Promise<Category[]> {
-  return cachedFetch('/categories', () => apiFetch('/categories'))
+/**
+ * Default: top-level categories only (what every old build gets).
+ * `all = true`: every category, flat, with `parentId` — use `lib/category-tree.ts`
+ * to group children under their parent.
+ */
+export function getCategories(all = false): Promise<Category[]> {
+  const path = all ? '/categories?all=1' : '/categories'
+  return cachedFetch(path, () => apiFetch(path))
 }
 
 export function getRateAppEnabled(): Promise<{ enabled: boolean }> {

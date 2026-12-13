@@ -30,6 +30,7 @@ import {
   localeName,
 } from '@/lib/api'
 import { authErrorMessage, authPatch } from '@/lib/auth'
+import { leafOptions } from '@/lib/category-tree'
 import { containsPhone, phoneInAdMessage } from '@/lib/phone-text'
 import { useChatOnlyContact } from '@/hooks/useSiteSettings'
 import { fonts, radius, spacing, type ThemeColors } from '@/constants/theme'
@@ -80,7 +81,7 @@ export default function EditProductScreen() {
       return
     }
     let cancelled = false
-    Promise.all([getCategories(), getBrands(), getLocations(), getProduct(productId)])
+    Promise.all([getCategories(true), getBrands(), getLocations(), getProduct(productId)])
       .then(([cats, brs, locs, product]) => {
         if (cancelled) return
         setCategories(cats.filter(c => c.isActive))
@@ -121,10 +122,7 @@ export default function EditProductScreen() {
     }
   }, [productId, t])
 
-  const categoryOptions = categories.map(c => ({
-    value: String(c.id),
-    label: localeName(c.translations, locale),
-  }))
+  const categoryOptions = leafOptions(categories, locale)
   const locationOptions = locations.map(l => ({
     value: String(l.id),
     label: localeName(l.translations, locale),

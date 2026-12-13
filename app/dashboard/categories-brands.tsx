@@ -14,6 +14,7 @@ import { ErrorState } from '@/components/ui/ErrorState'
 import { useLocale } from '@/contexts/locale'
 import { authErrorMessage, authFetch, authPatch } from '@/lib/auth'
 import { localeName, type Brand, type Category } from '@/lib/api'
+import { filterOptions } from '@/lib/category-tree'
 import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
 
@@ -50,7 +51,7 @@ export default function CategoriesBrandsScreen() {
     setLoadError(false)
     try {
       const [cats, brs, profile] = await Promise.all([
-        authFetch<Category[]>('/categories'),
+        authFetch<Category[]>('/categories?all=1'),
         authFetch<Brand[]>('/brands'),
         authFetch<StoreProfileRelations>('/stores/me/profile'),
       ])
@@ -137,14 +138,16 @@ export default function CategoriesBrandsScreen() {
                 </Text>
               ) : (
                 <View style={[styles.pillWrap, dirContainer]}>
-                  {categories.map(cat => {
-                    const active = selectedCats.has(cat.id)
+                  {/* Grouped: each parent, then its subcategories ("Parent › Child"). */}
+                  {filterOptions(categories, locale).map(opt => {
+                    const id = Number(opt.value)
+                    const active = selectedCats.has(id)
                     return (
                       <Pill
-                        key={cat.id}
+                        key={id}
                         active={active}
-                        label={localeName(cat.translations, locale)}
-                        onPress={() => toggleCat(cat.id)}
+                        label={opt.label}
+                        onPress={() => toggleCat(id)}
                       />
                     )
                   })}

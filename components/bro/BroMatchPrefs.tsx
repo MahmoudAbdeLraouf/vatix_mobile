@@ -8,6 +8,7 @@ import { BroButton } from '@/components/bro/BroButton'
 import { useBroDir } from '@/components/bro/BroCardParts'
 import { darkColors, fonts, lightColors, radius, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
+import { filterOptions } from '@/lib/category-tree'
 
 const MAX_PICKS = 20
 
@@ -69,7 +70,7 @@ export function MatchPrefsStrip({ prefs, categories, brands, total, onEdit, onSk
     }
   }
 
-  const catName = new Map(categories.map(c => [c.id, localeName(c.translations, locale)]))
+  const catName = new Map(filterOptions(categories, locale).map(o => [Number(o.value), o.label]))
   const brandName = new Map(brands.map(br => [br.id, localeName(br.translations, locale)]))
   const chips = [
     ...prefs.categoryIds.map(id => catName.get(id)).filter((n): n is string => !!n),
@@ -231,7 +232,7 @@ function PrefsBody({ prefs, categories, brands, onClose, onSaved }: {
             title={b.prefsCategories}
             picked={cats}
             onToggle={toggle(setCats)}
-            options={categories.map(c => ({ id: c.id, label: localeName(c.translations, locale) }))}
+            options={filterOptions(categories, locale).map(o => ({ id: Number(o.value), label: o.label }))}
           />
           <ChipPicker
             title={b.prefsBrands}

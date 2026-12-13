@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getBrands, getCategories, localeName, type Brand, type Category } from '@/lib/api'
 import { useLocale } from '@/contexts/locale'
+import { leafOptions } from '@/lib/category-tree'
 import type { SelectOption } from '@/components/ui/SearchableSelect'
 
-/** Active categories/brands as `SearchableSelect` options, mapped like add.tsx. */
+/** Active categories (leaf picker, grouped by parent) / brands as `SearchableSelect` options, mapped like add.tsx. */
 export function useImportOptions() {
   const { locale } = useLocale()
   const [categories, setCategories] = useState<Category[]>([])
@@ -11,7 +12,7 @@ export function useImportOptions() {
 
   useEffect(() => {
     let alive = true
-    Promise.all([getCategories(), getBrands()])
+    Promise.all([getCategories(true), getBrands()])
       .then(([cats, brs]) => {
         if (!alive) return
         setCategories(cats)
@@ -24,10 +25,7 @@ export function useImportOptions() {
   }, [])
 
   const categoryOptions = useMemo<SelectOption[]>(
-    () =>
-      categories
-        .filter((c) => c.isActive)
-        .map((c) => ({ value: String(c.id), label: localeName(c.translations, locale) })),
+    () => leafOptions(categories.filter((c) => c.isActive), locale),
     [categories, locale],
   )
   const brandOptions = useMemo<SelectOption[]>(

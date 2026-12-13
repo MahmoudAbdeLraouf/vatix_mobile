@@ -50,6 +50,7 @@ import { getBrandIcon } from '@/lib/brand-icons'
 import { fmtKRange, savePct } from '@/components/model-price/format'
 import { ServiceRail } from '@/components/home/ServiceRail'
 import { getCategoryIcon, type IoniconName as SharedIoniconName } from '@/lib/category-icons'
+import { topLevel } from '@/lib/category-tree'
 import { IS_IOS } from '@/lib/platform'
 import { ProductCard } from '@/components/ProductCard'
 import { StoreCard } from '@/components/StoreCard'
@@ -294,7 +295,7 @@ export default function HomeScreen() {
       setCrowned(cr)
       setCategories([
         { id: null, name: t.all, icon: 'grid-outline' },
-        ...c.map(cat => ({
+        ...topLevel(c).map(cat => ({
           id: cat.id,
           name: localeName(cat.translations, locale),
           icon: getCategoryIcon(cat),

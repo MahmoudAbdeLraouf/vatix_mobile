@@ -16,6 +16,8 @@ const CATEGORY_ICONS: { re: RegExp; icon: string; bg: string }[] = [
   { re: /العاب|ألعاب|بلايستيشن|console|gaming/i, icon: '🎮', bg: '#d5edff' },
   { re: /كاميرا|camera/i, icon: '📷', bg: '#eeeded' },
   { re: /شاش|تلفزيون|tv|monitor/i, icon: '🖥️', bg: '#e9eef4' },
+  // Home appliances (parent + subcategories); no fridge emoji exists, 🧊 mirrors the snow icon.
+  { re: /[أا]جهز[ةه] منزلي[ةه]|[أا]جهز[ةه] صغير[ةه]|appliance|ثلاج|fridge|غسال|wash|تكييف|air cond|بوتاجاز|فرن|oven|stove|مكنس|vacuum/i, icon: '🧊', bg: '#dff4fb' },
 ]
 
 export function categoryIcon(name: string | null | undefined): { icon: string; bg: string } {

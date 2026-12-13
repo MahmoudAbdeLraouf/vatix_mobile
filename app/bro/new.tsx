@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocale } from '@/contexts/locale'
 import { isLoggedIn } from '@/lib/auth'
+import { categoryPathName, leafOptions } from '@/lib/category-tree'
 import {
   apiFetch,
   getBrands,
@@ -145,7 +146,7 @@ function IntakeLoader() {
     ;(async () => {
       try {
         const [cats, brands, locs] = await Promise.all([
-          getCategories(),
+          getCategories(true),
           getBrands(),
           apiFetch<LocationNode[]>('/locations'),
         ])
@@ -276,7 +277,7 @@ function IntakeForm({ options, params }: { options: Options; params: Record<stri
   const { known } = init
 
   const showStep = (k: StepKey) => editing || !known.includes(k)
-  const catName = useCallback((c: Category) => localeName(c.translations, locale), [locale])
+  const catName = useCallback((c: Category) => categoryPathName(categories, c.id, locale) ?? localeName(c.translations, locale), [categories, locale])
   const brandName = useCallback((x: Brand) => localeName(x.translations, locale), [locale])
   const selectedCategory = categories.find(c => c.id === categoryId) ?? null
 
@@ -395,7 +396,7 @@ function IntakeForm({ options, params }: { options: Options; params: Record<stri
     }
   }
 
-  const catOptions = useMemo(() => categories.map(c => ({ value: String(c.id), label: catName(c) })), [categories, catName])
+  const catOptions = useMemo(() => leafOptions(categories, locale), [categories, locale])
   const brandOptions = useMemo(() => brands.map(x => ({ value: String(x.id), label: brandName(x) })), [brands, brandName])
 
   // Required is the default; only optional fields are tagged.

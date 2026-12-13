@@ -9,6 +9,7 @@ import {
   getCategories, getModelPrices, localeName, modelPriceHref, type Category, type ModelPrice,
 } from '@/lib/api'
 import { useLocale } from '@/contexts/locale'
+import { childrenOf, rootIdOf, topLevel } from '@/lib/category-tree'
 import { useTheme } from '@/contexts/theme'
 import { Button } from '@/components/ui/Button'
 import { SuggestPrice } from '@/components/model-price/SuggestPrice'
@@ -33,7 +34,7 @@ export default function PriceGuideScreen() {
   const seq = useRef(0)
 
   useEffect(() => {
-    getCategories().then(cs => setCategories(cs.filter(c => c.isActive))).catch(() => {})
+    getCategories(true).then(cs => setCategories(cs.filter(c => c.isActive))).catch(() => {})
   }, [])
 
   const load = useCallback((p: number) => {
@@ -58,10 +59,13 @@ export default function PriceGuideScreen() {
   const cell = { textAlign: ar ? 'right' : 'left', writingDirection: ar ? 'rtl' : 'ltr' } as const
   const row = ar ? s.rowAr : null
 
-  const chip = (id: number | undefined, label: string) => {
-    const on = categoryId === id
+  // Subcategories: top row = top-level; a parent with children (active, or the parent of
+  // the active child) gets a second row of "all" + its children.
+  const rootId = rootIdOf(categories, categoryId)
+  const subs = rootId != null ? childrenOf(categories, rootId) : []
+  const chip = (id: number | undefined, label: string, on = categoryId === id, key: string | number = id ?? 0) => {
     return (
-      <Pressable key={id ?? 0} style={[s.chip, on && s.chipOn]} onPress={() => setCategoryId(id)}>
+      <Pressable key={key} style={[s.chip, on && s.chipOn]} onPress={() => setCategoryId(id)}>
         <Text style={[s.chipText, on && s.chipTextOn]}>{label}</Text>
       </Pressable>
     )
@@ -81,7 +85,13 @@ export default function PriceGuideScreen() {
       {categories.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chips, row]}>
           {chip(undefined, ar ? 'الكل' : 'All')}
-          {categories.map(c => chip(c.id, localeName(c.translations, locale)))}
+          {topLevel(categories).map(c => chip(c.id, localeName(c.translations, locale), rootId === c.id))}
+        </ScrollView>
+      )}
+      {subs.length > 0 && rootId != null && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chips, row]}>
+          {chip(rootId, ar ? 'الكل' : 'All', categoryId === rootId, 'sub-all')}
+          {subs.map(c => chip(c.id, localeName(c.translations, locale)))}
         </ScrollView>
       )}
       {!loading && items.length > 0 && (

@@ -114,7 +114,7 @@ export default function RequestsTab() {
   }, [offerParam, modelParam, authLoading, userType])
 
   useEffect(() => {
-    getCategories().then(c => setCategories(c.filter(x => x.isActive))).catch(() => {})
+    getCategories(true).then(c => setCategories(c.filter(x => x.isActive))).catch(() => {})
     getBrands().then(br => setBrands(br.filter(x => x.isActive))).catch(() => {})
     getLocations().then(l => setLocations(l.filter(x => x.isActive))).catch(() => {})
   }, [])

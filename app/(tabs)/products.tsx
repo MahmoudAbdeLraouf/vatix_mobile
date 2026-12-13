@@ -110,7 +110,7 @@ export default function ProductsScreen() {
   const [crownedStores, setCrownedStores] = useState<CrownedStore[]>([])
 
   useEffect(() => {
-    getCategories()
+    getCategories(true)
       .then(cats => setCategories(cats.filter(c => c.isActive)))
       .catch(() => {})
     getBrands()

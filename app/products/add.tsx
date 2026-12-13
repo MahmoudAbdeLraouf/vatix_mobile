@@ -38,6 +38,7 @@ import {
   localeName,
 } from '@/lib/api'
 import { authErrorMessage, authFetch, authPost } from '@/lib/auth'
+import { leafOptions } from '@/lib/category-tree'
 import { containsPhone, phoneInAdMessage } from '@/lib/phone-text'
 import { useChatOnlyContact } from '@/hooks/useSiteSettings'
 import { track } from '@/lib/analytics'
@@ -119,7 +120,7 @@ export default function AddProductScreen() {
   const scrollOffsetRef = useRef(0)
 
   useEffect(() => {
-    Promise.all([getCategories(), getBrands(), getLocations()]).then(([cats, brs, locs]) => {
+    Promise.all([getCategories(true), getBrands(), getLocations()]).then(([cats, brs, locs]) => {
       setCategories(cats.filter(c => c.isActive))
       setBrands(brs.filter(b => b.isActive))
       setLocations(locs.filter(l => l.isActive))
@@ -205,10 +206,7 @@ export default function AddProductScreen() {
     return () => clearTimeout(timer)
   }, [title, description, price, condition, categoryId, pick, locationId, images, showPhone])
 
-  const categoryOptions = categories.map(c => ({
-    value: String(c.id),
-    label: localeName(c.translations, locale),
-  }))
+  const categoryOptions = leafOptions(categories, locale)
 
   // Title follows brand / model / variant until the user types their own
   const autoTitle = suggestedTitle(pick)

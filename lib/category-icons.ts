@@ -25,6 +25,10 @@ const RULES: [IoniconName, string[]][] = [
   ['camera-outline', ['كامير', 'تصوير', 'camera', 'photo']],
   ['print-outline', ['طابع', 'سكانر', 'printer', 'scanner']],
   ['wifi-outline', ['شبك', 'راوتر', 'انترنت', 'network', 'router', 'wifi']],
+  // Home appliances (parent + subcategories). Before home-outline: "أجهزة منزلية" contains
+  // "منزل". Ionicons has no fridge glyph; snow-outline is the closest. Synced with admin
+  // category-glyph.tsx `appliances` / website category-icon.tsx.
+  ['snow-outline', ['اجهزه منزليه', 'اجهزه صغيره', 'appliance', 'ثلاج', 'fridge', 'غسال', 'wash', 'تكييف', 'air cond', 'بوتاجاز', 'فرن', 'oven', 'stove', 'مكنس', 'vacuum']],
   ['home-outline', ['منزل', 'smart home', 'home']],
 ]
 
