@@ -9,6 +9,7 @@ import { useLocale } from '@/contexts/locale'
 import { Button } from '@/components/ui/Button'
 import { StoreValueChips } from '@/components/StoreValue'
 import { StoreApplicationStatusCard } from '@/components/StoreApplicationStatusCard'
+import { ProPick } from '@/components/ProPick'
 import { useMyStoreApplication } from '@/hooks/useMyStoreApplication'
 import { IS_IOS, PAID_UI_ENABLED } from '@/lib/platform'
 import { getClientOfferPacks, type ClientOfferPack } from '@/lib/api'
@@ -100,6 +101,8 @@ export function BroOfferCapPicks({
         <Button label={sv.offerCapConvertCta} variant="y" size="sm" onPress={onUpgrade} style={{ marginTop: 4 }} />
       </View>
       )}
+
+      <ProPick onNavigate={onNavigate} style={{ marginTop: 10 }} />
 
       {packs.length ? (
         <View style={[styles.pick, { marginTop: 10 }]}>

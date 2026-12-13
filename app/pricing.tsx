@@ -21,6 +21,7 @@ import {
   ClientSlotBundle,
   getClientOfferPacks,
   getClientSlotBundles,
+  getProLaunchLeft,
   getPromotionBundles,
   getSiteSettings,
   getSubscriptionPlans,
@@ -91,16 +92,18 @@ export default function PricingScreen() {
   const [offerPacks, setOfferPacks] = useState<ClientOfferPack[]>([])
   const [bundles, setBundles] = useState<Bundle[]>([])
   const [loading, setLoading] = useState(true)
+  const [launchLeft, setLaunchLeft] = useState(0)
 
   useEffect(() => {
     let alive = true
     ;(async () => {
-      const [p, st, sb, op, b] = await Promise.all([
+      const [p, st, sb, op, b, pl] = await Promise.all([
         getSubscriptionPlans().catch(() => [] as PlanData[]),
         getSiteSettings().catch(() => null),
         getClientSlotBundles().catch(() => [] as ClientSlotBundle[]),
         getClientOfferPacks().catch(() => [] as ClientOfferPack[]),
         getPromotionBundles().catch(() => [] as Bundle[]),
+        getProLaunchLeft().catch(() => ({ launchLeft: 0 })),
       ])
       if (!alive) return
       setPlans(p)
@@ -108,6 +111,7 @@ export default function PricingScreen() {
       setSlotBundles(sb)
       setOfferPacks(op)
       setBundles(b)
+      setLaunchLeft(pl.launchLeft)
       setLoading(false)
     })()
     return () => {
@@ -139,6 +143,12 @@ export default function PricingScreen() {
     .join(ar ? '، ' : ', ')
 
   const isStore = !!user?.isStore
+  // Pro is a client/visitor upgrade — stores never see it.
+  const proOn = settings?.proEnabled === true && !isStore
+  const proMonthly = settings?.proMonthlyPrice ?? 250
+  const proLaunch = settings?.proLaunchPrice ?? 99
+  const showLaunch = PAID_UI_ENABLED && launchLeft > 0 && proLaunch < proMonthly
+  const goPro = () => (user ? router.push('/dashboard/pro') : router.push('/(auth)/login'))
   // Already applied to become a store: show the application status, not the pitch.
   const { app: application, open: applied, loaded: appLoaded } = useMyStoreApplication()
   const trial = fmt(TRIAL_DAYS)
@@ -480,6 +490,54 @@ export default function PricingScreen() {
           </View>
         </View>
 
+        {/* Pro */}
+        {proOn && (
+          <View style={s.section}>
+            <View style={s.proCard}>
+              <Text style={s.proName}>👑 {tx('فاتكس برو', 'Vatix Pro')}</Text>
+              <Text style={s.bundlesSubtitle}>
+                {tx('لو بتبيع كتير ومش عايز تحوّل لمتجر — حدود أكبر كل شهر.', "Sell a lot but don't want a store? Bigger limits every month.")}
+              </Text>
+              {PAID_UI_ENABLED && (
+                <View style={[s.priceRow, { justifyContent: 'center' }]}>
+                  <Text style={[s.priceBig, { fontSize: 34 }]}>{fmt(showLaunch ? proLaunch : proMonthly)}</Text>
+                  <Text style={s.priceUnit}>{tx('ج.م / شهر', 'EGP / month')}</Text>
+                  {showLaunch && <Text style={s.priceWas}>{fmt(proMonthly)}</Text>}
+                </View>
+              )}
+              {showLaunch && (
+                <Text style={s.proLaunch}>
+                  {tx(
+                    `🔥 سعر الإطلاق لأول المشتركين — فاضل ${fmt(launchLeft)} مكان. بعد أول شهر بيرجع ${fmt(proMonthly)} ج.م.`,
+                    `🔥 Launch price for the first subscribers — ${launchLeft} spots left. Back to ${proMonthly} EGP after the first month.`,
+                  )}
+                </Text>
+              )}
+              <View style={s.valueRow}>
+                <View style={s.valueTile}>
+                  <Text style={s.valueBig}>{fmt(settings?.proActiveProducts ?? 20)}</Text>
+                  <Text style={s.valueLabel}>{tx('إعلان شغال', 'Active ads')}</Text>
+                </View>
+                {broEnabled && (
+                  <View style={s.valueTile}>
+                    <Text style={s.valueBig}>{fmt(settings?.proOffersPerMonth ?? 150)}</Text>
+                    <Text style={s.valueLabel}>{tx('عرض / شهر', 'Offers / mo')}</Text>
+                  </View>
+                )}
+                {settings?.paidLeadsEnabled && (
+                  <View style={s.valueTile}>
+                    <Text style={s.valueBig}>{fmt(settings?.proLeadsPerMonth ?? 100)}</Text>
+                    <Text style={s.valueLabel}>{tx('مشتري / شهر', 'Buyers / mo')}</Text>
+                  </View>
+                )}
+              </View>
+              <Pressable onPress={goPro} style={({ pressed }) => [s.ctaY, pressed && { opacity: 0.85 }]}>
+                <Text style={s.ctaYText}>{tx('اشترك في برو', 'Get Pro')}</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+
         {/* Top-up */}
         {!isStore && (slotTiles.length > 0 || offersOn) && (
           <View style={s.section}>
@@ -738,6 +796,29 @@ const makeStyles = (colors: ThemeColors, dark = false) =>
       alignItems: 'center',
     },
     manageBtnText: { fontFamily: fonts.bold, fontSize: 14, color: colors.white },
+
+    // Pro
+    proCard: {
+      backgroundColor: colors.card,
+      borderRadius: radius.xl,
+      borderWidth: 2,
+      borderColor: '#E9C46A',
+      padding: spacing.lg,
+      ...(dark ? {} : shadow.ss),
+    },
+    proName: { fontFamily: fonts.black, fontSize: 22, color: colors.heading, textAlign: 'center', marginBottom: 4 },
+    proLaunch: {
+      fontFamily: fonts.bold,
+      fontSize: 12.5,
+      lineHeight: 20,
+      color: colors.yellowText,
+      backgroundColor: colors.yellowBg,
+      borderRadius: radius.md,
+      padding: spacing.sm,
+      marginTop: spacing.sm,
+      textAlign: 'center',
+      overflow: 'hidden',
+    },
 
     // Generic section
     section: { padding: spacing.md, paddingTop: spacing.xl },

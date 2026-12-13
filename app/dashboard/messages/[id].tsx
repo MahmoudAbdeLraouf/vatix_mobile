@@ -20,6 +20,7 @@ import { DashboardLayout } from '@/components/DashboardLayout'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { useLocale } from '@/contexts/locale'
 import { useAuth } from '@/contexts/auth'
+import { useShowProPick } from '@/hooks/useProStatus'
 import { getLeadsMe, getSiteSettings, imgUrl, unlockLead, type SiteSettings } from '@/lib/api'
 import { authFetch, authPatch, authPost } from '@/lib/auth'
 import { BroAvatar, BroBadge } from '@/components/bro/BroAvatar'
@@ -114,6 +115,7 @@ export default function ConversationScreen() {
     textAlign: 'auto' as const,
   }
   const { user } = useAuth()
+  const showPro = useShowProPick()
   const me = user?.id ?? 0
   const { id } = useLocalSearchParams<{ id: string }>()
   const conversationId = Number(id) || 0
@@ -904,6 +906,11 @@ export default function ConversationScreen() {
             <Pressable onPress={openBuyLeads} accessibilityRole="link" hitSlop={8}>
               <Text style={styles.buyPackLink}>{t.leads.buyPack}</Text>
             </Pressable>
+            {showPro ? (
+              <Pressable onPress={() => router.push('/dashboard/pro')} accessibilityRole="link" hitSlop={8}>
+                <Text style={[styles.buyPackLink, styles.proLink]}>👑 {t.leads.orPro}</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : broFormOpen ? (
           <Text style={styles.broFormHint}>{t.bro.formComposerHint}</Text>
@@ -968,6 +975,7 @@ const makeStyles = (colors: ThemeColors, dark = false) =>
   },
   unlockBtnText: { fontFamily: fonts.bold, fontSize: 15, color: colors.dk },
   pressedDim: { opacity: 0.7 },
+  proLink: { color: '#B4380B', paddingTop: 0 },
   buyPackLink: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.yd, textDecorationLine: 'underline', paddingVertical: 4 },
   center: {
     flex: 1,

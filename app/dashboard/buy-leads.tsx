@@ -41,6 +41,7 @@ import { InstapayQrCard } from '@/components/InstapayQrCard'
 import { MobileWalletCard } from '@/components/MobileWalletCard'
 import { StoreApplicationStatusCard } from '@/components/StoreApplicationStatusCard'
 import { useMyStoreApplication } from '@/hooks/useMyStoreApplication'
+import { ProBanner } from '@/components/ProPick'
 
 function useDir() {
   const { locale } = useLocale()
@@ -384,6 +385,7 @@ export default function BuyLeadsScreen() {
             <Text style={styles.primaryCtaText}>{B.buyArrow}</Text>
             <Ionicons name={ar ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.dk} />
           </Pressable>
+          <ProBanner style={{ marginTop: spacing.md }} />
           {user?.type === 'client' ? <StoreUpgradeCard /> : null}
         </View>
       ) : step === 'method' ? (

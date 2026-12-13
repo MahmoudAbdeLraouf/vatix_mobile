@@ -1,7 +1,7 @@
 import { Platform } from 'react-native'
 import type { PublicSalesRecord, SalesCounts, SaleVerificationStatus } from '@/lib/salesRecord'
 import * as Sentry from '@sentry/react-native'
-import { AUTH_ERR, authFetch, authPost, authRawRequest, getToken, normalizeUserType } from '@/lib/auth'
+import { AUTH_ERR, authFetch, authPatch, authPost, authRawRequest, getToken, normalizeUserType } from '@/lib/auth'
 import { getOrCreateVisitorId, visitorIdHeader } from '@/lib/visitor-id'
 import type { BroMessageMeta } from '@/lib/bro'
 import type { ChatMessage, LeadInfo, QuickReply } from '@/lib/chat/types'
@@ -1021,6 +1021,15 @@ export interface SiteSettings {
   salesRecordEnabled?: boolean
   /** Days of the free product promotion granted with every store subscription payment (0 = off). */
   subscriptionGiftDays?: number
+  proEnabled?: boolean
+  proMonthlyPrice?: number
+  proYearlyPrice?: number
+  /** First-month price for the first `proLaunchCount` subscribers. 0 = off. */
+  proLaunchPrice?: number
+  proLaunchCount?: number
+  proActiveProducts?: number
+  proOffersPerMonth?: number
+  proLeadsPerMonth?: number
 }
 
 export function getSubscriptionPlans(): Promise<PlanData[]> {
@@ -1180,6 +1189,74 @@ export function payLeadPackTransfer(
   body: { packId: number; screenshotKey: string; buyerPhone: string; conversationId?: number },
 ) {
   return authPost(`/payments/lead-packs/${method}`, body)
+}
+
+// ── Vatix Pro ─────────────────────────────────────────────────────────────────
+
+export type ProCycle = 'monthly' | 'yearly'
+
+export interface ProOffer {
+  cycle: ProCycle
+  price: number
+  days: number
+  /** Launch price (first month, first N subscribers). */
+  launch: boolean
+  appleProductId: string | null
+}
+
+export interface ProStatus {
+  enabled: boolean
+  active: boolean
+  proUntil: string | null
+  autoRenew: boolean
+  iap: boolean
+  offers: { monthly: ProOffer; yearly: ProOffer }
+}
+
+export type SellerTier = 'client' | 'pro' | 'store'
+
+export interface SellerLimits {
+  tier: SellerTier | null
+  proUntil: string | null
+  /** Null for stores (no listing cap). */
+  products: { kind: 'active' | 'lifetime'; used: number; cap: number } | null
+  offers: { used: number; cap: number } | null
+  leads: { freeLeft: number; freePerMonth: number; credits: number } | null
+}
+
+/** Null when signed out, not a client, or on failure. */
+export function getProStatus(): Promise<ProStatus | null> {
+  return authFetch<ProStatus>('/payments/pro')
+}
+
+export function getMyLimits(): Promise<SellerLimits | null> {
+  return authFetch<SellerLimits>('/user/limits')
+}
+
+/** Public: launch-price seats left (0 = hide the banner). */
+export function getProLaunchLeft(): Promise<{ launchLeft: number }> {
+  return apiFetch<{ launchLeft: number }>('/pro/launch')
+}
+
+export function payProWallet(cycle: ProCycle) {
+  return authPost<{ status: 'success'; newBalance: number; paymentId: number; amount: number; proUntil: string }>(
+    '/payments/pro/wallet', { cycle },
+  )
+}
+
+export function payProTransfer(method: 'instapay' | 'mobile-wallet', cycle: ProCycle, screenshotKey: string, buyerPhone: string) {
+  return authPost<{ paymentId: number; status: 'pending_verification'; amount: number }>(
+    `/payments/pro/${method}`, { cycle, screenshotKey, buyerPhone },
+  )
+}
+
+export function setProAutoRenew(on: boolean) {
+  return authPatch<{ autoRenew: boolean }>('/payments/pro/auto-renew', { on })
+}
+
+/** True while `proUntil` is in the future (no grace period). */
+export function isProActive(proUntil: string | null | undefined): boolean {
+  return !!proUntil && new Date(proUntil).getTime() > Date.now()
 }
 
 export function getSiteSettings(): Promise<SiteSettings> {

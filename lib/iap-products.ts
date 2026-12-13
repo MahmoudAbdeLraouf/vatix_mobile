@@ -14,6 +14,7 @@ export const SKU_OFFERS_100 = 'com.vatix.offers.100'
 export const SKU_LEADS_4 = 'com.vatix.leads.4'
 export const SKU_LEADS_10 = 'com.vatix.leads.10'
 export const SKU_LEADS_20 = 'com.vatix.leads.20'
+export const SKU_PRO_MONTHLY = 'com.vatix.pro.monthly'
 
 // Backend PaymentType values (mirrors PaymentType in vatix_backend
 // src/payments/entities/payment.entity.ts). The verify endpoint keys off these
@@ -27,6 +28,7 @@ export type BackendPaymentType =
   | 'client_offer_pack'
   | 'promotion_store'
   | 'lead_pack'
+  | 'subscription_pro'
 
 export type IapProduct = {
   sku: string
@@ -150,6 +152,12 @@ export function storePromotionIapProduct(sku: string): IapProduct {
   return { sku, type: 'in-app', paymentType: 'promotion_store', isConsumable: true }
 }
 
+// The Pro SKU is configured at runtime too (site setting `proAppleProductId`,
+// served as offers.monthly.appleProductId). Auto-renewing subscription.
+export function proIapProduct(sku: string): IapProduct {
+  return { sku, type: 'subs', paymentType: 'subscription_pro', isConsumable: false }
+}
+
 export function promotionSkuForCount(count: 1 | 3 | 5): string {
   if (count === 5) return SKU_PROMOTION_5ADS
   if (count === 3) return SKU_PROMOTION_3ADS
@@ -182,10 +190,11 @@ export const IOS_FALLBACK_PRICE_EGP: Record<string, number> = {
   [SKU_SLOTS_10]: 250,
   [SKU_OFFERS_50]: 200,
   [SKU_OFFERS_100]: 300,
-  // Lead packs: backend 50/100/150 EGP ÷ 0.7456.
-  [SKU_LEADS_4]: 69.99,
-  [SKU_LEADS_10]: 139.99,
-  [SKU_LEADS_20]: 199.99,
+  // Lead packs: same price as web/Android (50/100/150); Apple fee absorbed (2026-12-13).
+  [SKU_LEADS_4]: 49.99,
+  [SKU_LEADS_10]: 99.99,
+  [SKU_LEADS_20]: 149.99,
+  [SKU_PRO_MONTHLY]: 249.99,
 }
 
 export function iosFallbackDisplayPrice(sku: string): string | undefined {

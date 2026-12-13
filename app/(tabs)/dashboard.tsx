@@ -24,6 +24,7 @@ import { IS_IOS, PAID_UI_ENABLED, PROMOTION_UI_ENABLED, SUBSCRIPTION_UI_ENABLED 
 import { getStorePromotionOffer } from '@/lib/api'
 import { getMyStoreApplication, type MyStoreApplication } from '@/lib/storeApplication'
 import { StoreAccountCard } from '@/components/StoreNudge'
+import { ProDashboardCard } from '@/components/ProDashboardCard'
 import type { PendingUpgradeRequest, Product, PromoInfo, StorePromotionOffer, UserProfile, WalletBalance } from '@/lib/api'
 import { markRated } from '@/lib/rate-app-engagement'
 import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
@@ -85,7 +86,9 @@ export default function MoreScreen() {
   const { user, isAuthenticated, loading, logout } = useAuth()
   const ar = locale === 'ar'
   const broEnabled = useBroEnabled()
-  const leadsEnabled = useSiteSettings()?.paidLeadsEnabled === true
+  const siteSettings = useSiteSettings()
+  const leadsEnabled = siteSettings?.paidLeadsEnabled === true
+  const proEnabled = siteSettings?.proEnabled === true
   const assistantOn = !!useAssistantStatus()?.enabled
   const offerCounts = useMyOfferCounts(broEnabled)
   const insets = useSafeAreaInsets()
@@ -377,6 +380,7 @@ export default function MoreScreen() {
           </View>
         </View>
 
+        {isClient && <ProDashboardCard />}
         {/* Persistent convert-to-store card (or the application status once they applied) */}
         {isClient && SUBSCRIPTION_UI_ENABLED && (
           <StoreAccountCard
@@ -550,6 +554,9 @@ export default function MoreScreen() {
         {/* Payments */}
         <Section title={ar ? 'المدفوعات' : 'Payments'} dirStyle={dirStyle}>
           <MoreRow {...rowProps} icon="cash-outline" label={t.plansPricing} onPress={() => router.push('/pricing' as never)} />
+          {isClient && proEnabled && (
+            <MoreRow {...rowProps} icon="ribbon-outline" label={ar ? 'فاتكس برو' : 'Vatix Pro'} onPress={() => router.push('/dashboard/pro')} />
+          )}
           {SUBSCRIPTION_UI_ENABLED && (
             <MoreRow {...rowProps} icon="diamond-outline" label={t.subscription} onPress={() => router.push('/dashboard/subscription')} />
           )}

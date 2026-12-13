@@ -11,6 +11,7 @@ import { useLocale } from '@/contexts/locale'
 import { Button } from '@/components/ui/Button'
 import { StoreValueChips } from '@/components/StoreValue'
 import { StoreApplicationStatusCard } from '@/components/StoreApplicationStatusCard'
+import { ProPick } from '@/components/ProPick'
 import { useMyStoreApplication } from '@/hooks/useMyStoreApplication'
 import { PAID_UI_ENABLED } from '@/lib/platform'
 import { getClientSlotBundles, type ClientSlotBundle } from '@/lib/api'
@@ -140,6 +141,8 @@ export function CapReachedChoiceBody({
           />
         </View>
       )}
+
+      <ProPick onNavigate={onNavigate} style={{ marginTop: 10 }} />
 
       <View style={[styles.pick, styles.pickRow, rowDir, { marginTop: 10 }]}>
         <View style={[{ flex: 1 }, colDir]}>

@@ -757,6 +757,7 @@ export interface Translations {
     unlock: string
     unlocking: string
     buyPack: string
+    orPro: string
     openedFree: string
     openedCredit: string
     unlockFailed: string
@@ -2542,6 +2543,7 @@ export const translations: Record<Locale, Translations> = {
       unlock: 'كلّم الزبون',
       unlocking: 'جاري الفتح...',
       buyPack: 'اشتري باقة زباين',
+      orPro: 'أو اشترك في برو',
       openedFree: 'اتفتحت مجانًا — فاضلك {left} من {total} الشهر ده',
       openedCredit: 'اتفتحت — فاضل في رصيدك {n} زباين',
       unlockFailed: 'تعذر فتح المحادثة، حاول تاني',
@@ -4172,6 +4174,7 @@ export const translations: Record<Locale, Translations> = {
       unlock: 'Talk to the buyer',
       unlocking: 'Unlocking...',
       buyPack: 'Buy a buyers pack',
+      orPro: 'or get Pro',
       openedFree: 'Unlocked for free — {left} of {total} left this month',
       openedCredit: 'Opened — {n} buyers left in your balance',
       unlockFailed: "Couldn't unlock the chat, try again",

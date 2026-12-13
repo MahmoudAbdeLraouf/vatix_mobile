@@ -48,6 +48,7 @@ import { PaymentScreenshotUpload } from '@/components/ui/PaymentScreenshotUpload
 import { InstapayQrCard } from '@/components/InstapayQrCard'
 import { MobileWalletCard } from '@/components/MobileWalletCard'
 import { useBroEnabled } from '@/components/bro/BroEntryCard'
+import { ProBanner } from '@/components/ProPick'
 
 function useDir() {
   const { locale } = useLocale()
@@ -444,16 +445,19 @@ export default function BuyOffersScreen() {
           <Text style={[styles.emptyText, dirStyle]}>{b.buyOffersNone}</Text>
         </View>
       ) : step === 'pick' ? (
-        <PickStep
-          packs={packs}
-          selectedId={selectedId}
-          setSelectedId={setSelectedId}
-          displayPriceFor={displayPriceFor}
-          perOfferLabel={perOfferLabel}
-          translatedPack={translatedPack}
-          onContinue={() => setStep('method')}
-          selected={selected}
-        />
+        <>
+          <PickStep
+            packs={packs}
+            selectedId={selectedId}
+            setSelectedId={setSelectedId}
+            displayPriceFor={displayPriceFor}
+            perOfferLabel={perOfferLabel}
+            translatedPack={translatedPack}
+            onContinue={() => setStep('method')}
+            selected={selected}
+          />
+          <ProBanner style={{ marginTop: spacing.md }} />
+        </>
       ) : step === 'method' ? (
         <MethodStep
           selected={selected}
