@@ -22,7 +22,6 @@ import { StoreValue, StoreValueChips } from '@/components/StoreValue'
 import { StoreApplicationStatusCard } from '@/components/StoreApplicationStatusCard'
 import { useMyStoreApplication } from '@/hooks/useMyStoreApplication'
 import { storePriceFromPlans, useStoreValueParams } from '@/lib/storeValue'
-import { TRIAL_DAYS } from '@/lib/trial'
 import { IS_IOS, PAID_UI_ENABLED, SUBSCRIPTION_UI_ENABLED } from '@/lib/platform'
 import { fetchIosProducts } from '@/lib/iap'
 import {
@@ -245,7 +244,7 @@ export default function SubscriptionScreen() {
   const isExpiring = isStore && remaining != null && remaining <= 7
   const progress = Math.min(
     100,
-    Math.max(0, ((remaining ?? 0) / (isTrial ? TRIAL_DAYS : 30)) * 100),
+    Math.max(0, ((remaining ?? 0) / (isTrial ? svp.trialDays : 30)) * 100),
   )
   const money = (n: number) => `${fmt(n)} ${ar ? 'ج.م' : 'EGP'}`
   // LTR isolate keeps "$9.99" from flipping to "9.99$" inside the RTL label.
@@ -301,7 +300,7 @@ export default function SubscriptionScreen() {
               {renewCta(t.subUpgradeCta)}
               {profile?.trialUsed !== true && (
                 <Text style={styles.heroNote}>
-                  {fill(t.subTrialNote, { days: fmt(TRIAL_DAYS) })}
+                  {fill(t.subTrialNote, { days: fmt(svp.trialDays) })}
                 </Text>
               )}
             </View>

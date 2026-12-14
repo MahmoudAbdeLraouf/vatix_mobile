@@ -10,6 +10,8 @@ import { VerifiedSeal } from '@/components/VerifiedBadge'
 import { fmtKRange } from '@/components/model-price/format'
 import { useMyStoreApplication } from '@/hooks/useMyStoreApplication'
 import type { ModelPrice } from '@/lib/api'
+import { toArDigits, useStoreValueParams } from '@/lib/storeValue'
+import { formatGiftDays } from '@/lib/promoGift'
 import { darkColors, fonts, lightColors, radius, spacing, type ThemeColors } from '@/constants/theme'
 
 const CARD_W = 252
@@ -55,6 +57,8 @@ export function ServiceRail({ guidePhones }: { guidePhones: ModelPrice[] }) {
   const ar = locale === 'ar'
   const L = (a: string, e: string) => (ar ? a : e)
   const sample = guidePhones.find(m => m.used)?.used
+  const { promoDays } = useStoreValueParams()
+  const promoDur = ar ? toArDigits(formatGiftDays(promoDays, 'ar')) : formatGiftDays(promoDays, 'en')
 
   const cards = useMemo(() => {
     const buy: Service = {
@@ -91,9 +95,9 @@ export function ServiceRail({ guidePhones }: { guidePhones: ModelPrice[] }) {
     }
     const promote: Service = {
       id: 'promote', img: IMG.store, pill: 'ylw',
-      pillText: L('٥ أيام في الأول', '5 days on top'),
+      pillText: L(`${promoDur} في الأول`, `${promoDur} on top`),
       title: L('ميّز متجرك', 'Promote your store'),
-      sub: L('متجرك أول القائمة ٥ أيام', 'Your store on top for 5 days'),
+      sub: L(`متجرك أول القائمة ${promoDur}`, `Your store on top for ${promoDur}`),
       onPress: () => router.push('/dashboard/promote-store' as never),
     }
     const list = user?.isStore
@@ -101,7 +105,7 @@ export function ServiceRail({ guidePhones }: { guidePhones: ModelPrice[] }) {
       : [buy, request, price, ...(applied || !appLoaded ? [] : [store])]
     return list.filter(c => broEnabled || c.id !== 'request')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ar, user, broEnabled, applied, appLoaded, sample?.low, sample?.high])
+  }, [ar, user, broEnabled, applied, appLoaded, sample?.low, sample?.high, promoDur])
 
   // The pill sits top-left in both languages (the store photo's sign is on the right).
   // Cards carry their own direction, so physical left is `end` in RTL and `start` in LTR.

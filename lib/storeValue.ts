@@ -10,6 +10,7 @@ import { formatGiftDays } from '@/lib/promoGift'
 import { useBroEnabled } from '@/components/bro/BroEntryCard'
 import type { Translations } from '@/lib/i18n'
 
+/** Loading-state fallbacks — live values come from /site-settings and /subscriptions/plans. */
 /** List price shown struck through while the launch price is below it. */
 export const LIST_PRICE = 600
 /** Value of the product-promotion gift granted with every subscription payment. */
@@ -176,6 +177,9 @@ export interface StoreValueParams {
   price: number
   list: number
   trialDays: number
+  /** Store promotion (crown) price and length. */
+  promoPrice: number
+  promoDays: number
   /** Bro offers enabled — controls the offers item. */
   offersOn: boolean
   /** Paid leads enabled — controls the unlimited-messages item. */
@@ -195,10 +199,12 @@ export function storeValueParamsFrom(
     cap: settings?.maxProductsPerClient ?? 10,
     offers: settings?.broClientOffersPerMonth ?? 50,
     giftDays: settings?.subscriptionGiftDays ?? 7,
-    giftValue: GIFT_VALUE,
+    giftValue: settings?.subscriptionGiftValue ?? GIFT_VALUE,
     price: storePriceFromPlans(plans),
-    list: LIST_PRICE,
+    list: settings?.storeListPrice ?? LIST_PRICE,
     trialDays: settings?.trialDays ?? TRIAL_DAYS,
+    promoPrice: settings?.storePromotionPrice ?? 500,
+    promoDays: settings?.storePromotionDays ?? 5,
     offersOn,
     leadsOn: settings?.paidLeadsEnabled === true,
     freeLeads: settings?.freeLeadsPerMonth ?? 3,

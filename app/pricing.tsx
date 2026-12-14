@@ -38,6 +38,7 @@ import { TRIAL_DAYS } from '@/lib/trial'
 import {
   GIFT_VALUE,
   LIST_PRICE,
+  storePriceFromPlans,
   storeValueParamsFrom,
   svText,
   toArDigits,
@@ -123,11 +124,12 @@ export default function PricingScreen() {
   const fmt = (n: number) => (ar ? toArDigits(n.toLocaleString('ar-EG')) : n.toLocaleString('en-EG'))
   const currency = ar ? 'ج.م' : 'EGP'
 
-  const price = Number(
-    plans.find((p) => p.storeType === 'store' && (p.billingCycle ?? 'monthly') === 'monthly')?.price ?? 450,
-  )
-  const showWas = price < LIST_PRICE
-  const offPct = Math.round((1 - price / LIST_PRICE) * 100)
+  const price = storePriceFromPlans(plans)
+  const listPrice = settings?.storeListPrice ?? LIST_PRICE
+  const giftValue = settings?.subscriptionGiftValue ?? GIFT_VALUE
+  const trialDays = settings?.trialDays ?? TRIAL_DAYS
+  const showWas = price < listPrice
+  const offPct = showWas ? Math.round((1 - price / listPrice) * 100) : 0
   const perDay = Math.round(price / 30)
   const giftDays = settings?.subscriptionGiftDays ?? 7
   const clientMax = settings?.maxProductsPerClient ?? 10
@@ -152,13 +154,13 @@ export default function PricingScreen() {
   const goPro = () => (user ? router.push('/dashboard/pro') : router.push('/(auth)/login'))
   // Already applied to become a store: show the application status, not the pitch.
   const { app: application, open: applied, loaded: appLoaded } = useMyStoreApplication()
-  const trial = fmt(TRIAL_DAYS)
+  const trial = fmt(trialDays)
 
   const goConvert = () => {
     if (!user) router.push('/(auth)/register')
     else router.push({ pathname: '/dashboard/subscription', params: { upgrade: 'store' } } as never)
   }
-  const ctaLabel = tx(`حوّل لمتجر — ${trial} يوم مجاناً`, `Switch to a store — ${TRIAL_DAYS} days free`)
+  const ctaLabel = tx(`حوّل لمتجر — ${trial} يوم مجاناً`, `Switch to a store — ${trialDays} days free`)
 
   const bestRatio = bundles.length
     ? Math.min(...bundles.map((b) => Number(b.price) / Math.max(b.productCount, 1)))
@@ -232,10 +234,10 @@ export default function PricingScreen() {
       ),
     },
     {
-      q: tx(`إيه اللي بيحصل بعد الـ${trial} يوم؟`, `What happens after the ${TRIAL_DAYS} days?`),
+      q: tx(`إيه اللي بيحصل بعد الـ${trial} يوم؟`, `What happens after the ${trialDays} days?`),
       a: tx(
-        `هنفكّرك قبلها بأسبوع، وبـ٣ أيام، وبيوم. مفيش أي خصم تلقائي — لو عايز تكمّل بتدفع ${fmt(price)} ج.م${showWas ? ` بدل ${fmt(LIST_PRICE)} (سعر لفترة محدودة)` : ''} بإنستاباي أو المحفظة أو محافظ الموبايل.`,
-        `We remind you a week, 3 days and a day before. Nothing is charged automatically — to continue you pay ${price} EGP${showWas ? ` instead of ${LIST_PRICE} (limited-time price)` : ''} via InstaPay, your wallet, or mobile wallets.`,
+        `هنفكّرك قبلها بأسبوع، وبـ٣ أيام، وبيوم. مفيش أي خصم تلقائي — لو عايز تكمّل بتدفع ${fmt(price)} ج.م${showWas ? ` بدل ${fmt(listPrice)} (سعر لفترة محدودة)` : ''} بإنستاباي أو المحفظة أو محافظ الموبايل.`,
+        `We remind you a week, 3 days and a day before. Nothing is charged automatically — to continue you pay ${price} EGP${showWas ? ` instead of ${listPrice} (limited-time price)` : ''} via InstaPay, your wallet, or mobile wallets.`,
       ),
     },
     ...(giftDays > 0
@@ -243,8 +245,8 @@ export default function PricingScreen() {
           {
             q: tx('هدية الترويج بتشتغل إزاي؟', 'How does the promotion gift work?'),
             a: tx(
-              `مع كل دفعة اشتراك بنضيفلك ترويج منتج واحد هدية (قيمته ${fmt(GIFT_VALUE)} ج.م) لمدة ${fmt(giftDays)} أيام: تختار أي منتج من منتجاتك، ويطلع في الأول في المنتجات المميزة. الهدية مع الدفع — مش مع التجربة المجانية.`,
-              `Every subscription payment adds one free product promotion (worth ${GIFT_VALUE} EGP) for ${giftDays} days: pick any of your products and it shows first in featured products. The gift comes with payments — not with the free trial.`,
+              `مع كل دفعة اشتراك بنضيفلك ترويج منتج واحد هدية (قيمته ${fmt(giftValue)} ج.م) لمدة ${fmt(giftDays)} أيام: تختار أي منتج من منتجاتك، ويطلع في الأول في المنتجات المميزة. الهدية مع الدفع — مش مع التجربة المجانية.`,
+              `Every subscription payment adds one free product promotion (worth ${giftValue} EGP) for ${giftDays} days: pick any of your products and it shows first in featured products. The gift comes with payments — not with the free trial.`,
             ),
           },
         ]
@@ -343,7 +345,7 @@ export default function PricingScreen() {
         <View style={s.plansWrap}>
           <View style={s.planCard}>
             <View style={s.trialPill}>
-              <Text style={s.trialPillText}>{tx(`${trial} يوم مجاناً`, `${TRIAL_DAYS} days free`)}</Text>
+              <Text style={s.trialPillText}>{tx(`${trial} يوم مجاناً`, `${trialDays} days free`)}</Text>
             </View>
             <View style={s.planHead}>
               <Text style={s.planName}>{tx('🏪 متجر', '🏪 Store')}</Text>
@@ -358,7 +360,7 @@ export default function PricingScreen() {
               <View style={s.priceBlock}>
                 {showWas && (
                   <Text style={s.priceWas}>
-                    {fmt(LIST_PRICE)} {currency}
+                    {fmt(listPrice)} {currency}
                   </Text>
                 )}
                 <View style={s.priceRow}>
@@ -382,7 +384,7 @@ export default function PricingScreen() {
               )}
               {giftDays > 0 && (
                 <View style={[s.valueTile, s.valueTileGift]}>
-                  <Text style={s.valueGift}>🎁 {fmt(GIFT_VALUE)}</Text>
+                  <Text style={s.valueGift}>🎁 {fmt(giftValue)}</Text>
                   <Text style={s.valueLabel}>{tx('ترويج هدية', 'Promo gift')}</Text>
                 </View>
               )}
@@ -391,8 +393,8 @@ export default function PricingScreen() {
             {giftDays > 0 && (
               <Text style={s.giftNote}>
                 {tx(
-                  `مع كل دفعة: ترويج منتج ${fmt(giftDays)} أيام هدية (قيمته ${fmt(GIFT_VALUE)} ج.م)`,
-                  `With every payment: a ${giftDays}-day product promotion free (worth ${GIFT_VALUE} EGP)`,
+                  `مع كل دفعة: ترويج منتج ${fmt(giftDays)} أيام هدية (قيمته ${fmt(giftValue)} ج.م)`,
+                  `With every payment: a ${giftDays}-day product promotion free (worth ${giftValue} EGP)`,
                 )}
               </Text>
             )}
@@ -681,9 +683,9 @@ export default function PricingScreen() {
               {PAID_UI_ENABLED
                 ? tx(
                     `${trial} يوم مجاناً، وبعدها ${fmt(price)} ج.م في الشهر — من غير خصم تلقائي.`,
-                    `${TRIAL_DAYS} days free, then ${price} EGP a month — no auto-charge.`,
+                    `${trialDays} days free, then ${price} EGP a month — no auto-charge.`,
                   )
-                : tx(`${trial} يوم مجاناً — من غير خصم تلقائي.`, `${TRIAL_DAYS} days free — no auto-charge.`)}
+                : tx(`${trial} يوم مجاناً — من غير خصم تلقائي.`, `${trialDays} days free — no auto-charge.`)}
             </Text>
             <Pressable onPress={goConvert} style={s.finalBtnY}>
               <Text style={s.finalBtnYText}>{ctaLabel}</Text>

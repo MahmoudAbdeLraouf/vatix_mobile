@@ -1024,6 +1024,10 @@ export interface SiteSettings {
   salesRecordEnabled?: boolean
   /** Days of the free product promotion granted with every store subscription payment (0 = off). */
   subscriptionGiftDays?: number
+  /** EGP value of the subscription gift shown in the store pitch. */
+  subscriptionGiftValue?: number
+  /** Store list price shown struck through next to the plan price; 0 hides it. */
+  storeListPrice?: number
   proEnabled?: boolean
   proMonthlyPrice?: number
   proYearlyPrice?: number

@@ -22,6 +22,8 @@ import { useAuth } from '@/contexts/auth'
 import { authFetch } from '@/lib/auth'
 import { imgUrl, type CrownedStore, type UserProfile } from '@/lib/api'
 import { VerifiedSeal } from '@/components/VerifiedBadge'
+import { toArDigits, useStoreValueParams } from '@/lib/storeValue'
+import { formatGiftDays } from '@/lib/promoGift'
 import { colors, fonts } from '@/constants/theme'
 
 /*
@@ -516,6 +518,10 @@ function OwnerSlot({ onDismiss }: { onDismiss: () => void }) {
   const { locale, isRtl } = useLocale()
   const ar = locale === 'ar'
   const dir = { writingDirection: isRtl ? ('rtl' as const) : ('ltr' as const), textAlign: 'auto' as const }
+  const { promoPrice, promoDays } = useStoreValueParams()
+  const promoLine = ar
+    ? `${toArDigits(promoPrice)} ج.م لمدة ${toArDigits(formatGiftDays(promoDays, 'ar'))}`
+    : `EGP ${promoPrice} for ${formatGiftDays(promoDays, 'en')}`
   return (
     <View style={styles.slotWrap}>
       <Pressable
@@ -529,7 +535,7 @@ function OwnerSlot({ onDismiss }: { onDismiss: () => void }) {
             {ar ? 'المكان ده فاضي — توّج متجرك وأظهر هنا' : 'This spot is empty — crown your store and appear here'}
           </Text>
           <Text style={[styles.slotSub, dir]}>
-            {ar ? '٥٠٠ ج.م لمدة ٥ أيام · أول شريط في صفحة المنتجات' : 'EGP 500 for 5 days · first rail on the products page'}
+            {ar ? `${promoLine} · أول شريط في صفحة المنتجات` : `${promoLine} · first rail on the products page`}
           </Text>
         </View>
         <View style={styles.slotCta}>
