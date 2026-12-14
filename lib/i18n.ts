@@ -788,6 +788,51 @@ export interface Translations {
     introOk: string
     dailyCap: string
   }
+  invites: {
+    menu: string
+    cardTitle: string
+    cardBody: string
+    title: string
+    subtitle: string
+    unavailable: string
+    howTitle: string
+    step1: string
+    step2: string
+    step3: string
+    capNote: string
+    noCap: string
+    capHint: string
+    capReached: string
+    phoneLabel: string
+    phonePlaceholder: string
+    send: string
+    sending: string
+    yourCode: string
+    codeHint: string
+    copy: string
+    copied: string
+    statsSent: string
+    statsJoined: string
+    statsCredits: string
+    recentTitle: string
+    empty: string
+    statusPending: string
+    statusRegistered: string
+    statusRejected: string
+    reasonPhoneUsed: string
+    reasonNotVerified: string
+    reasonMonthlyCap: string
+    reasonOtherInviter: string
+    errAlreadyUser: string
+    errSelf: string
+    errPhone: string
+    giftTitle: string
+    giftApplied: string
+    giftPending: string
+    codeLabel: string
+    haveCode: string
+    creditsEarned: string
+  }
   buySlots: {
     navLabel: string
     heading: string
@@ -2574,6 +2619,51 @@ export const translations: Record<Locale, Translations> = {
       introOk: 'تمام',
       dailyCap: 'وصلت للحد اليومي لمحادثات جديدة، جرّب بكرة',
     },
+    invites: {
+      menu: 'ادعي صحابك واكسب',
+      cardTitle: 'ادعي صاحبك وخُد زباين ببلاش 🎁',
+      cardBody: 'كل صاحب ينزّل فاتكس ويسجّل برقمه = {leads} زباين هدية ليك.',
+      title: 'ادعي صحابك',
+      subtitle: 'ابعت فاتكس لصحابك على واتساب، وكل واحد يسجّل تاخد زباين ببلاش، وهو كمان ياخد هدية.',
+      unavailable: 'الدعوات مش متاحة دلوقتي، جرّب بعدين.',
+      howTitle: 'بتشتغل إزاي؟',
+      step1: 'اكتب رقم صاحبك واضغط ابعت — هيفتحلك واتساب برسالة جاهزة.',
+      step2: 'أول ما صاحبك ينزّل التطبيق ويسجّل بنفس الرقم، تاخد {leads} زباين هدية.',
+      step3: 'وصاحبك أول إعلان ينزّله يتميّز ببلاش لمدة {days} يوم.',
+      capNote: 'استخدمت {used} من {cap} دعوات الشهر ده',
+      noCap: 'مفيش حد أقصى للدعوات',
+      capHint: 'تقدر تدعي لحد {cap} أصحاب في الشهر — فاضلك {left}',
+      capReached: 'وصلت للحد بتاع الشهر ده ({cap} أصحاب). تقدر تدعي تاني أول الشهر الجاي.',
+      phoneLabel: 'رقم صاحبك',
+      phonePlaceholder: '01xxxxxxxxx',
+      send: 'ابعت على واتساب',
+      sending: 'جاري التجهيز…',
+      yourCode: 'كود الدعوة بتاعك',
+      codeHint: 'لو صاحبك سجّل برقم تاني، يكتب الكود ده وهو بيسجّل.',
+      copy: 'نسخ',
+      copied: 'اتنسخ ✓',
+      statsSent: 'دعوات',
+      statsJoined: 'سجّلوا',
+      statsCredits: 'زباين كسبتهم',
+      recentTitle: 'دعواتك',
+      empty: 'لسه مدعيتش حد. ابدأ دلوقتي!',
+      statusPending: 'مستني يسجّل',
+      statusRegistered: 'سجّل ✓',
+      statusRejected: 'مش محسوبة',
+      reasonPhoneUsed: 'الرقم ده كان مسجّل قبل كده',
+      reasonNotVerified: 'الرقم متأكدش بكود',
+      reasonMonthlyCap: 'سجّل بعد ما وصلت للحد الشهري',
+      reasonOtherInviter: 'حد تاني دعاه قبلك',
+      errAlreadyUser: 'الرقم ده عنده حساب على فاتكس بالفعل',
+      errSelf: 'مينفعش تدعي نفسك 😄',
+      errPhone: 'اكتب رقم موبايل صحيح',
+      giftTitle: '🎁 هدية الدعوة: تمييز مجاني {days} يوم',
+      giftApplied: 'إعلانك اتميّز ببلاش وهيظهر في الأول.',
+      giftPending: 'إعلانك لسه بيتراجع — اختار إعلان يتميّز بيه ببلاش.',
+      codeLabel: 'كود الدعوة (اختياري)',
+      haveCode: 'معاك كود دعوة؟',
+      creditsEarned: '+{n} زباين',
+    },
     buySlots: {
       navLabel: 'إعلانات إضافية',
       heading: 'اشتري إعلانات إضافية 🎟',
@@ -4204,6 +4294,51 @@ export const translations: Record<Locale, Translations> = {
       introBody: 'Every month you get {total} new buyers free. After that, talk to any new buyer for 1 credit from your balance — the chat stays open with no message limit. Existing chats stay open.',
       introOk: 'Got it',
       dailyCap: "You've hit today's limit for new chats, try tomorrow",
+    },
+    invites: {
+      menu: 'Invite friends & earn',
+      cardTitle: 'Invite a friend, get free leads 🎁',
+      cardBody: 'Every friend who installs Vatix and signs up = {leads} free leads for you.',
+      title: 'Invite friends',
+      subtitle: 'Send Vatix to your friends on WhatsApp. Each one who signs up earns you free leads, and they get a gift too.',
+      unavailable: 'Invites are not available right now. Try again later.',
+      howTitle: 'How it works',
+      step1: 'Enter your friend\'s number and tap send — WhatsApp opens with a ready message.',
+      step2: 'When your friend installs the app and signs up with that number, you get {leads} free leads.',
+      step3: 'Your friend\'s first listing gets {days} day(s) of free promotion.',
+      capNote: '{used} of {cap} rewarded invites used this month',
+      noCap: 'No monthly limit',
+      capHint: 'You can invite up to {cap} friends a month — {left} left',
+      capReached: 'You\'ve reached this month\'s limit ({cap} friends). You can invite again next month.',
+      phoneLabel: 'Friend\'s phone',
+      phonePlaceholder: '01xxxxxxxxx',
+      send: 'Send on WhatsApp',
+      sending: 'Preparing…',
+      yourCode: 'Your invite code',
+      codeHint: 'If your friend signs up with a different number, they can enter this code.',
+      copy: 'Copy',
+      copied: 'Copied ✓',
+      statsSent: 'Invites',
+      statsJoined: 'Joined',
+      statsCredits: 'Leads earned',
+      recentTitle: 'Your invites',
+      empty: 'You haven\'t invited anyone yet. Start now!',
+      statusPending: 'Waiting to sign up',
+      statusRegistered: 'Joined ✓',
+      statusRejected: 'Not counted',
+      reasonPhoneUsed: 'This number had an account before',
+      reasonNotVerified: 'Number was not verified',
+      reasonMonthlyCap: 'Joined after your monthly limit',
+      reasonOtherInviter: 'Someone else invited them first',
+      errAlreadyUser: 'This number already has a Vatix account',
+      errSelf: 'You can\'t invite yourself 😄',
+      errPhone: 'Enter a valid mobile number',
+      giftTitle: '🎁 Invite gift: {days}-day free promotion',
+      giftApplied: 'Your listing is promoted for free and shows first.',
+      giftPending: 'Your listing is still under review — pick a listing to promote for free.',
+      codeLabel: 'Invite code (optional)',
+      haveCode: 'Have an invite code?',
+      creditsEarned: '+{n} leads',
     },
     buySlots: {
       navLabel: 'Extra Ad Slots',

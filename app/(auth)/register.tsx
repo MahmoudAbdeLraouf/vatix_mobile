@@ -59,6 +59,8 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
+  const [inviteCode, setInviteCode] = useState('')
+  const [showInvite, setShowInvite] = useState(false)
 
   const [code, setCode] = useState('')
   const codeRef = useRef<TextInput>(null)
@@ -80,6 +82,7 @@ export default function RegisterScreen() {
       password,
       firstName: firstName.trim(),
       lastName: lastName.trim() || undefined,
+      inviteCode: inviteCode.trim() || undefined,
     })
     await login(response, redirect)
     void track({ name: 'sign_up', params: { method: 'phone', user_type: 'client' } })
@@ -221,6 +224,22 @@ export default function RegisterScreen() {
                 onChangeText={setConfirmPassword}
                 secureTextEntry={!showPass}
               />
+              {showInvite ? (
+                <Input
+                  label={t.invites.codeLabel}
+                  value={inviteCode}
+                  onChangeText={setInviteCode}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  placeholder="VTX123"
+                  style={{ textAlign: 'left', writingDirection: 'ltr' }}
+                />
+              ) : (
+                <Pressable style={styles.inviteToggle} onPress={() => setShowInvite(true)}>
+                  <Ionicons name="gift-outline" size={16} color={colors.muted} />
+                  <Text style={styles.inviteToggleText}>{t.invites.haveCode}</Text>
+                </Pressable>
+              )}
               {!!error && (
                 <View style={styles.errorBox}>
                   <Ionicons name="alert-circle-outline" size={16} color={isDark ? '#FC8181' : '#C53030'} />
@@ -373,5 +392,18 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: 14,
     color: colors.y,
+  },
+  inviteToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingVertical: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  inviteToggleText: {
+    fontFamily: fonts.semiBold,
+    fontSize: 13,
+    color: colors.muted,
   },
 })

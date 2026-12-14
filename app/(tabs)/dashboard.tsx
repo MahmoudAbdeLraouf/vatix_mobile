@@ -22,6 +22,7 @@ import { authFetch } from '@/lib/auth'
 import { useChatEvents, useFallbackPoll } from '@/lib/chatSocket'
 import { IS_IOS, PAID_UI_ENABLED, PROMOTION_UI_ENABLED, SUBSCRIPTION_UI_ENABLED } from '@/lib/platform'
 import { getStorePromotionOffer } from '@/lib/api'
+import { getMyInvites, inviteCapLeft } from '@/lib/invites'
 import { getMyStoreApplication, type MyStoreApplication } from '@/lib/storeApplication'
 import { StoreAccountCard } from '@/components/StoreNudge'
 import { ProDashboardCard } from '@/components/ProDashboardCard'
@@ -88,6 +89,7 @@ export default function MoreScreen() {
   const broEnabled = useBroEnabled()
   const siteSettings = useSiteSettings()
   const leadsEnabled = siteSettings?.paidLeadsEnabled === true
+  const invitesEnabled = siteSettings?.referralEnabled === true
   const proEnabled = siteSettings?.proEnabled === true
   const assistantOn = !!useAssistantStatus()?.enabled
   const offerCounts = useMyOfferCounts(broEnabled)
@@ -234,6 +236,17 @@ export default function MoreScreen() {
       if (!isAuthenticated || !assistantOn) return
       getSupportUnreadCount().then(setSupportUnread)
     }, [isAuthenticated, assistantOn]),
+  )
+
+  // Invite row only while referrals are on and this month's cap isn't used up.
+  const [inviteOpen, setInviteOpen] = useState(false)
+  useFocusEffect(
+    useCallback(() => {
+      if (!isAuthenticated || !invitesEnabled) return setInviteOpen(false)
+      getMyInvites()
+        .then((d) => setInviteOpen(!!d && d.enabled && inviteCapLeft(d) !== 0))
+        .catch(() => setInviteOpen(false))
+    }, [isAuthenticated, invitesEnabled]),
   )
 
   if (loading) return null
@@ -548,7 +561,10 @@ export default function MoreScreen() {
         {/* Following */}
         <Section title={ar ? 'المتابعة' : 'Following'} dirStyle={dirStyle}>
           <MoreRow {...rowProps} icon="heart-outline" label={t.favorites} onPress={() => router.push('/dashboard/favorites')} />
-          <MoreRow {...rowProps} icon="people-outline" label={t.following} onPress={() => router.push('/dashboard/following')} last />
+          <MoreRow {...rowProps} icon="people-outline" label={t.following} onPress={() => router.push('/dashboard/following')} last={!inviteOpen} />
+          {inviteOpen && (
+            <MoreRow {...rowProps} icon="gift-outline" label={t.invites.menu} onPress={() => router.push('/dashboard/invite' as never)} last />
+          )}
         </Section>
 
         {/* Payments */}

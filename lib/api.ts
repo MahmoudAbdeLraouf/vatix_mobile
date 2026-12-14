@@ -745,6 +745,7 @@ export function registerClient(data: {
   firstName: string
   lastName?: string
   contactPhone?: string
+  inviteCode?: string
 }): Promise<AuthResponse> {
   return apiFetch('/auth/register/client', { method: 'POST', body: JSON.stringify(data) })
 }
@@ -1012,6 +1013,8 @@ export interface SiteSettings {
   broClientOffersPerMonth?: number
   /** Buyer messages to non-store sellers lock after the free monthly quota. */
   paidLeadsEnabled?: boolean
+  referralEnabled?: boolean
+  referralLeadsPerFriend?: number
   /** Hide call / WhatsApp buttons everywhere; contact goes through chat only. */
   chatOnlyContact?: boolean
   freeLeadsPerMonth?: number

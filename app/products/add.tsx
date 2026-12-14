@@ -109,6 +109,8 @@ export default function AddProductScreen() {
   const [publishedId, setPublishedId] = useState<number | string | null>(null)
   // Set when the backend granted a free-promotion gift for this publish.
   const [grantedGiftId, setGrantedGiftId] = useState<number | null>(null)
+  // Set when this is an invited friend's first listing (free promotion days).
+  const [inviteGift, setInviteGift] = useState<{ days: number; applied: boolean } | null>(null)
   const [keyboardHeight, setKeyboardHeight] = useState(0)
   // Cap reached → two-way choice (convert to store / buy slots). The draft
   // stays in SecureStore, so both paths resume with the form intact.
@@ -311,6 +313,7 @@ export default function AddProductScreen() {
       const created = await authPost<{
         id?: number | string
         promoGiftGranted?: { giftId: number; days: number }
+        inviteGiftApplied?: { giftId: number; days: number; applied: boolean }
       }>('/products', payload)
       await SecureStore.deleteItemAsync(DRAFT_KEY).catch(() => {})
       void track({
@@ -322,9 +325,11 @@ export default function AddProductScreen() {
         },
       })
       void bumpEngagement('publish')
-      setGrantedGiftId(
-        PROMOTION_UI_ENABLED && created?.promoGiftGranted ? created.promoGiftGranted.giftId : null,
-      )
+      const invite = created?.inviteGiftApplied
+      setInviteGift(invite ? { days: invite.days, applied: invite.applied } : null)
+      // An invite gift that couldn't be applied yet (e.g. listing in review) waits in My Ads.
+      const pendingGiftId = created?.promoGiftGranted?.giftId ?? (invite && !invite.applied ? invite.giftId : undefined)
+      setGrantedGiftId(PROMOTION_UI_ENABLED && pendingGiftId ? pendingGiftId : null)
       setPublishedId(created?.id ?? '')
       refreshStoreNudge()
     } catch (e: unknown) {
@@ -684,6 +689,21 @@ export default function AddProductScreen() {
               </Text>
             </View>
 
+            {inviteGift && (
+              <View style={styles.promoteBox}>
+                <Text style={styles.promoteEmoji}>🎁</Text>
+                <View style={styles.promoteTextWrap}>
+                  <Text style={[styles.promoteTitle, dirStyle]}>
+                    {t.invites.giftTitle.replace('{days}', String(inviteGift.days))}
+                  </Text>
+                  <Text style={[styles.promoteHint, dirStyle]}>
+                    {inviteGift.applied ? t.invites.giftApplied : t.invites.giftPending}
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            {!inviteGift?.applied && (
             <View style={styles.promoteBox}>
               <Text style={styles.promoteEmoji}>🚀</Text>
               <View style={styles.promoteTextWrap}>
@@ -697,6 +717,7 @@ export default function AddProductScreen() {
                 </Text>
               </View>
             </View>
+            )}
 
             <View style={styles.modalActions}>
               {grantedGiftId !== null ? (
@@ -705,7 +726,7 @@ export default function AddProductScreen() {
                   onPress={goPickGift}
                   variant="cta"
                 />
-              ) : (
+              ) : inviteGift?.applied ? null : (
                 <Button
                   label={`🚀  ${ar ? 'ترقية الإعلان الآن' : 'Promote Now'}`}
                   onPress={goPromote}

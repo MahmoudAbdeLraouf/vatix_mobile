@@ -42,6 +42,7 @@ import { MobileWalletCard } from '@/components/MobileWalletCard'
 import { StoreApplicationStatusCard } from '@/components/StoreApplicationStatusCard'
 import { useMyStoreApplication } from '@/hooks/useMyStoreApplication'
 import { ProBanner } from '@/components/ProPick'
+import { getMyInvites, inviteCapLeft, type MyInvites } from '@/lib/invites'
 
 function useDir() {
   const { locale } = useLocale()
@@ -387,6 +388,7 @@ export default function BuyLeadsScreen() {
           </Pressable>
           <ProBanner style={{ marginTop: spacing.md }} />
           {user?.type === 'client' ? <StoreUpgradeCard /> : null}
+          {settings?.referralEnabled ? <InviteCard /> : null}
         </View>
       ) : step === 'method' ? (
         IS_IOS ? (
@@ -574,6 +576,40 @@ function StoreUpgradeCard() {
         <Text style={[styles.storeTitle, dirStyle]}>{t.leads.storeUpgradeTitle}</Text>
         <Text style={[styles.storeBody, dirStyle]}>{t.leads.storeUpgradeBody}</Text>
         <Text style={[styles.storeCta, dirStyle]}>{t.leads.storeUpgradeCta}</Text>
+      </View>
+      <Ionicons name={ar ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.yellowText} />
+    </Pressable>
+  )
+}
+
+/** Free leads for inviting friends — shown only while referrals are on and the monthly cap isn't used up. */
+function InviteCard() {
+  const { t } = useLocale()
+  const { ar, rowDir, colDir, dirStyle } = useDir()
+  const { colors } = useTheme()
+  const styles = useStyles()
+  const [invites, setInvites] = useState<MyInvites | null>(null)
+  useEffect(() => {
+    getMyInvites().then(setInvites).catch(() => {})
+  }, [])
+  if (!invites?.enabled) return null
+  const left = inviteCapLeft(invites)
+  if (left === 0) return null
+  return (
+    <Pressable
+      onPress={() => router.push('/dashboard/invite' as never)}
+      style={({ pressed }) => [styles.storeCard, rowDir, pressed && { opacity: 0.85 }]}
+      accessibilityRole="button"
+    >
+      <Ionicons name="gift-outline" size={22} color={colors.yellowText} />
+      <View style={[{ flex: 1 }, colDir]}>
+        <Text style={[styles.storeTitle, dirStyle]}>{t.invites.cardTitle}</Text>
+        <Text style={[styles.storeBody, dirStyle]}>{t.invites.cardBody.replace('{leads}', String(invites.leadsPerFriend))}</Text>
+        {left !== null ? (
+          <Text style={[styles.storeBody, dirStyle, { fontFamily: fonts.semiBold }]}>
+            {t.invites.capHint.replace('{cap}', String(invites.monthlyCap)).replace('{left}', String(left))}
+          </Text>
+        ) : null}
       </View>
       <Ionicons name={ar ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.yellowText} />
     </Pressable>
