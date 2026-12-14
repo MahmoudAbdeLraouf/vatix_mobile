@@ -24,6 +24,7 @@ import { LoginGateProvider } from '@/contexts/loginGate'
 import { ThemeProvider, useTheme } from '@/contexts/theme'
 import { pageKeyForPath, trackHomepageView, trackPageView, trackPulse } from '@/lib/analytics'
 import { attachNotificationTapHandler } from '@/lib/notifications'
+import { reportInstallAttribution } from '@/lib/install-attribution'
 import { getSiteSettings, type SiteSettings } from '@/lib/api'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
 import { StoreShareDialogTrigger } from '@/components/StoreShareDialogTrigger'
@@ -98,6 +99,7 @@ function RootLayout() {
 
   useEffect(() => {
     trackHomepageView()
+    reportInstallAttribution()
   }, [])
 
   // Per-page daily visitors (product, requests, price guide, pricing).
