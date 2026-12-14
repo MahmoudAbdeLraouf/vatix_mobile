@@ -503,8 +503,10 @@ export function getRateAppEnabled(): Promise<{ enabled: boolean }> {
   )
 }
 
-export function getBrands(): Promise<Brand[]> {
-  return cachedFetch('/brands', () => apiFetch('/brands'))
+/** Default: top 40 by listing count (filters). `all`: every brand (pickers). */
+export function getBrands(all = false): Promise<Brand[]> {
+  const path = all ? '/brands?all=1' : '/brands'
+  return cachedFetch(path, () => apiFetch(path))
 }
 
 export function getLocations(type?: string): Promise<LocationNode[]> {

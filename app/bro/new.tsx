@@ -147,7 +147,7 @@ function IntakeLoader() {
       try {
         const [cats, brands, locs] = await Promise.all([
           getCategories(true),
-          getBrands(),
+          getBrands(true),
           apiFetch<LocationNode[]>('/locations'),
         ])
         if (!Array.isArray(cats) || !Array.isArray(brands) || !Array.isArray(locs)) throw new Error('bad options')

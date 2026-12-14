@@ -81,7 +81,7 @@ export default function EditProductScreen() {
       return
     }
     let cancelled = false
-    Promise.all([getCategories(true), getBrands(), getLocations(), getProduct(productId)])
+    Promise.all([getCategories(true), getBrands(true), getLocations(), getProduct(productId)])
       .then(([cats, brs, locs, product]) => {
         if (cancelled) return
         setCategories(cats.filter(c => c.isActive))

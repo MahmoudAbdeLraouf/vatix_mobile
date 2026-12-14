@@ -122,7 +122,7 @@ export default function AddProductScreen() {
   const scrollOffsetRef = useRef(0)
 
   useEffect(() => {
-    Promise.all([getCategories(true), getBrands(), getLocations()]).then(([cats, brs, locs]) => {
+    Promise.all([getCategories(true), getBrands(true), getLocations()]).then(([cats, brs, locs]) => {
       setCategories(cats.filter(c => c.isActive))
       setBrands(brs.filter(b => b.isActive))
       setLocations(locs.filter(l => l.isActive))
