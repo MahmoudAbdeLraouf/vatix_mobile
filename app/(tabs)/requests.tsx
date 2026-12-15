@@ -72,6 +72,7 @@ export default function RequestsTab() {
   const [brandId, setBrandId] = useState(() => positiveIntParam(brandParam))
   const [locationId, setLocationId] = useState('')
   const [sort, setSort] = useState<Sort>('newest')
+  const [promotedOnly, setPromotedOnly] = useState(false)
   const [tab, setTab] = useState<BoardTab>('all')
   const [counts, setCounts] = useState<BroBoardCounts | null>(null)
   const [prefs, setPrefs] = useState<MatchPrefs | null>(null)
@@ -138,6 +139,7 @@ export default function RequestsTab() {
       sort,
       match: tab === 'mine' ? 'mine' : undefined,
       noOffers: tab === 'noOffers' || undefined,
+      promoted: promotedOnly || undefined,
     }).then(res => {
       if (seq !== reqSeq.current) return
       setItems(prev => (append ? [...prev, ...res.items] : res.items))
@@ -157,7 +159,7 @@ export default function RequestsTab() {
         setRefreshing(false)
       }
     })
-  }, [categoryId, brandId, locationId, sort, tab])
+  }, [categoryId, brandId, locationId, sort, tab, promotedOnly])
 
   // Drop the previous result set before a (re)load of page 1, so a failure there shows the
   // error + retry branch instead of stale cards from the old filter.
@@ -221,7 +223,7 @@ export default function RequestsTab() {
     setBrandId(nextBrand)
   }, [categoryParam, brandParam])
 
-  const hasFilters = !!(categoryId || brandId || locationId)
+  const hasFilters = !!(categoryId || brandId || locationId || promotedOnly)
   const hasMore = items.length < total
 
   function clearFilters() {
@@ -229,6 +231,7 @@ export default function RequestsTab() {
     setCategoryId('')
     setBrandId('')
     setLocationId('')
+    setPromotedOnly(false)
   }
 
   function onRefresh() {
@@ -368,6 +371,14 @@ export default function RequestsTab() {
               </Pressable>
             )
           })}
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: promotedOnly }}
+            onPress={() => { resetBoard(); setPromotedOnly(v => !v) }}
+            style={[styles.sortBtn, promotedOnly && styles.sortBtnOn]}
+          >
+            <Text style={[styles.sortText, promotedOnly && styles.sortTextOn]}>{t.urgent.filterChip}</Text>
+          </Pressable>
         </View>
 
         <View style={styles.filterRow}>
@@ -454,6 +465,15 @@ export default function RequestsTab() {
       <Ionicons name="cloud-offline-outline" size={40} color={colors.subtle} />
       <Text style={[styles.cardBody, dirStyle]}>{b.boardLoadFailed}</Text>
       <Button label={b.retry} variant="dk" size="md" onPress={() => { resetBoard(); void loadPage(1, false) }} />
+    </View>
+  ) : promotedOnly ? (
+    <View style={styles.emptyBox}>
+      <View style={styles.emptyIcon}>
+        <Ionicons name="flash-outline" size={26} color={colors.muted} />
+      </View>
+      <Text style={[styles.emptyTitle, dirStyle]}>{t.urgent.emptyTitle}</Text>
+      <Text style={[styles.cardBody, dirStyle]}>{t.urgent.emptyBody}</Text>
+      <Button label={b.boardClearFilters} variant="outline" size="md" onPress={clearFilters} />
     </View>
   ) : (
     <View style={styles.emptyBox}>

@@ -1569,6 +1569,61 @@ export interface Translations {
     deleteSavedFailed: string
     browseRequests: string
   }
+  urgent: {
+    pill: string
+    filterChip: string
+    hasMyModel: string
+    upsellTitle: string
+    upsellSub: string
+    upsellB1: string
+    upsellB2: string
+    upsellB3: string
+    price: string
+    perDays: string
+    upsellCta: string
+    upsellSkip: string
+    previewLabel: string
+    stripTitle: string
+    stripLeft: string
+    stripOffers: string
+    ctaSmall: string
+    extend: string
+    nudgeTitle: string
+    nudgeBody: string
+    nudgeCta: string
+    dismiss: string
+    checkoutTitle: string
+    checkoutFor: string
+    stackNote: string
+    chooseMethod: string
+    walletTab: string
+    mobileWalletTab: string
+    walletBalance: string
+    walletDeduct: string
+    insufficient: string
+    topUp: string
+    payWallet: string
+    phoneLabel: string
+    receiptLabel: string
+    receiptHint: string
+    sendReceipt: string
+    errReceipt: string
+    errPhone: string
+    errGeneric: string
+    successTitle: string
+    successBody: string
+    pendingTitle: string
+    pendingBody: string
+    backToRequest: string
+    notEligible: string
+    emptyTitle: string
+    emptyBody: string
+    days: string
+    hours: string
+    minutes: string
+    iapTab: string
+    payIap: string
+  }
   verified: {
     badge: string
     badgeFull: string
@@ -3235,6 +3290,61 @@ export const translations: Record<Locale, Translations> = {
       deleteSavedConfirm: 'تحذف العرض المحفوظ ده؟',
       deleteSavedFailed: 'معرفناش نحذف العرض، جرّب تاني',
       browseRequests: 'شوف طلبات الشراء',
+    },
+    urgent: {
+      pill: 'مستعجل ⚡',
+      filterChip: '⚡ مستعجل',
+      hasMyModel: '📦 عندك إعلان بالموديل ده',
+      upsellTitle: 'خلّي طلبك مستعجل ⚡',
+      upsellSub: 'طلبك اتنشر. عايزه يوصل أسرع؟',
+      upsellB1: 'طلبك يتثبّت أول القائمة عند البيّاعين',
+      upsellB2: 'نبعت تنبيه للبيّاعين المهتمين بالموديل ده',
+      upsellB3: 'شارة "مستعجل ⚡" تميّز طلبك لمدة {days} أيام',
+      price: '{price} جنيه',
+      perDays: 'لمدة {days} أيام',
+      upsellCta: 'خلّيه مستعجل',
+      upsellSkip: 'لا شكراً، كمّل عادي',
+      previewLabel: 'كده هيظهر طلبك',
+      stripTitle: 'طلبك مستعجل ⚡',
+      stripLeft: 'فاضل {time}',
+      stripOffers: '{n} عرض لحد دلوقتي',
+      ctaSmall: '⚡ خلّي طلبك مستعجل · {price} ج',
+      extend: 'زوّد المدة',
+      nudgeTitle: 'عايز عروض أكتر؟',
+      nudgeBody: 'خلّي طلبك مستعجل عشان يظهر أول القائمة عند البيّاعين.',
+      nudgeCta: 'خلّيه مستعجل ⚡',
+      dismiss: 'إخفاء',
+      checkoutTitle: 'طلب مستعجل ⚡',
+      checkoutFor: 'طلبك: {model}',
+      stackNote: 'الدفع دلوقتي بيزوّد المدة على الوقت الفاضل.',
+      chooseMethod: 'اختار طريقة الدفع:',
+      walletTab: 'المحفظة',
+      mobileWalletTab: 'محفظة موبايل',
+      walletBalance: 'رصيد المحفظة',
+      walletDeduct: 'هيتخصم {price} ج من محفظتك.',
+      insufficient: 'رصيد المحفظة مش كفاية. اشحن محفظتك أو اختار طريقة دفع تانية.',
+      topUp: 'شحن المحفظة',
+      payWallet: '⚡ ادفع {price} ج من المحفظة',
+      phoneLabel: 'رقم موبايلك *',
+      receiptLabel: 'صورة إيصال التحويل *',
+      receiptHint: 'JPG · PNG · صورة واضحة',
+      sendReceipt: '📤 ابعت الإيصال',
+      errReceipt: 'ارفع صورة التحويل',
+      errPhone: 'اكتب رقم موبايلك',
+      errGeneric: 'حصل خطأ، جرّب تاني',
+      successTitle: 'طلبك بقى مستعجل ⚡',
+      successBody: 'فاضل {time}',
+      pendingTitle: 'استلمنا التحويل',
+      pendingBody: 'هنراجع التحويل ونفعّله خلال ٢٤ ساعة.',
+      backToRequest: 'ارجع لطلبك ←',
+      notEligible: 'الطلب ده مينفعش يبقى مستعجل دلوقتي.',
+      emptyTitle: 'مفيش طلبات مستعجلة دلوقتي',
+      emptyBody: 'أول ما مشتري يخلّي طلبه مستعجل هيظهر هنا فوق.',
+      days: '{n} يوم',
+      hours: '{n} ساعة',
+      minutes: '{n} دقيقة',
+      iapTab: 'Apple Pay',
+      payIap: '⚡ ادفع {price} ج',
     },
     verified: {
       badge: 'موثّق',
@@ -4911,6 +5021,61 @@ export const translations: Record<Locale, Translations> = {
       deleteSavedConfirm: 'Delete this saved offer?',
       deleteSavedFailed: 'We could not delete the offer, try again',
       browseRequests: 'Browse buy requests',
+    },
+    urgent: {
+      pill: 'Urgent ⚡',
+      filterChip: '⚡ Urgent',
+      hasMyModel: '📦 You have a listing for this model',
+      upsellTitle: 'Make your request urgent ⚡',
+      upsellSub: 'Your request is live. Want it to reach sellers faster?',
+      upsellB1: 'Pinned at the top of the sellers board',
+      upsellB2: 'We alert sellers interested in this model',
+      upsellB3: 'An "Urgent ⚡" badge for {days} days',
+      price: '{price} EGP',
+      perDays: 'for {days} days',
+      upsellCta: 'Make it urgent',
+      upsellSkip: 'No thanks, continue',
+      previewLabel: 'How your request will look',
+      stripTitle: 'Your request is urgent ⚡',
+      stripLeft: '{time} left',
+      stripOffers: '{n} offers so far',
+      ctaSmall: '⚡ Make it urgent · {price} EGP',
+      extend: 'Extend',
+      nudgeTitle: 'Want more offers?',
+      nudgeBody: 'Make your request urgent to pin it at the top of the sellers board.',
+      nudgeCta: 'Make it urgent ⚡',
+      dismiss: 'Dismiss',
+      checkoutTitle: 'Urgent request ⚡',
+      checkoutFor: 'Your request: {model}',
+      stackNote: 'Paying now adds the days on top of the time left.',
+      chooseMethod: 'Choose payment method:',
+      walletTab: 'Wallet',
+      mobileWalletTab: 'Mobile wallet',
+      walletBalance: 'Wallet balance',
+      walletDeduct: '{price} EGP will be deducted from your wallet.',
+      insufficient: 'Insufficient wallet balance. Top up or choose another method.',
+      topUp: 'Top up',
+      payWallet: '⚡ Pay {price} EGP from wallet',
+      phoneLabel: 'Your phone *',
+      receiptLabel: 'Transfer receipt photo *',
+      receiptHint: 'JPG · PNG · clear image',
+      sendReceipt: '📤 Send receipt',
+      errReceipt: 'Upload the transfer screenshot',
+      errPhone: 'Enter your phone number',
+      errGeneric: 'Something went wrong, try again',
+      successTitle: 'Your request is urgent ⚡',
+      successBody: '{time} left',
+      pendingTitle: 'Transfer received',
+      pendingBody: "We'll review the transfer and activate it within 24 hours.",
+      backToRequest: 'Back to your request →',
+      notEligible: "This request can't be made urgent right now.",
+      emptyTitle: 'No urgent requests right now',
+      emptyBody: 'When a buyer makes their request urgent it shows up here first.',
+      days: '{n}d',
+      hours: '{n}h',
+      minutes: '{n}m',
+      iapTab: 'Apple Pay',
+      payIap: '⚡ Pay {price} EGP',
     },
     verified: {
       badge: 'Verified',

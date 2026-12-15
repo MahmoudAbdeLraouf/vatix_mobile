@@ -387,7 +387,7 @@ function IntakeForm({ options, params }: { options: Options; params: Record<stri
       }
       const res = await createBroRequest(body)
       navigating = true
-      router.replace(`/bro/requests/${res.request.id}` as never)
+      router.replace(`/bro/requests/${res.request.id}?upsell=1` as never)
     } catch (e) {
       setError(friendlyError(e))
     } finally {

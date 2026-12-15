@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AppState, I18nManager } from 'react-native'
 import { router, Stack, usePathname } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -27,6 +27,7 @@ import { attachNotificationTapHandler } from '@/lib/notifications'
 import { reportInstallAttribution } from '@/lib/install-attribution'
 import { getSiteSettings, type SiteSettings } from '@/lib/api'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
+import { BrandIntro, useStartupUpdateGate } from '@/components/StartupUpdateGate'
 import { StoreShareDialogTrigger } from '@/components/StoreShareDialogTrigger'
 import { UsePromoCreditsDialogTrigger } from '@/components/UsePromoCreditsDialogTrigger'
 import { CategoriesBrandsDialogTrigger } from '@/components/CategoriesBrandsDialogTrigger'
@@ -71,10 +72,15 @@ function RootLayout() {
     Tajawal_700Bold,
   })
 
+  // The brand intro covers every cold start while the app mounts underneath.
+  // It also holds while the startup OTA gate checks for and downloads an
+  // update, so a fresh update is applied before the user reaches the app.
+  const updatePhase = useStartupUpdateGate()
+  const [introDone, setIntroDone] = useState(false)
+  const onIntroDone = useCallback(() => setIntroDone(true), [])
+
   useEffect(() => {
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync()
-    }
+    if (fontsLoaded || fontError) SplashScreen.hideAsync()
   }, [fontsLoaded, fontError])
 
   useEffect(() => {
@@ -142,7 +148,7 @@ function RootLayout() {
             <LoginGateProvider>
               <ThemedStatusBar />
               <RootStack />
-              <UpdatePrompt settings={siteSettings} />
+              <UpdatePrompt settings={introDone ? siteSettings : null} />
               <StoreShareDialogTrigger />
               <UsePromoCreditsDialogTrigger />
               <CategoriesBrandsDialogTrigger />
@@ -153,6 +159,7 @@ function RootLayout() {
           </AuthProvider>
         </ThemeProvider>
       </LocaleProvider>
+      {!introDone && <BrandIntro ready={updatePhase === 'done'} onDone={onIntroDone} />}
     </SafeAreaProvider>
   )
 

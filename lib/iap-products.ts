@@ -29,6 +29,7 @@ export type BackendPaymentType =
   | 'promotion_store'
   | 'lead_pack'
   | 'subscription_pro'
+  | 'promotion_request'
 
 export type IapProduct = {
   sku: string
@@ -150,6 +151,12 @@ export function getIapProduct(sku: string): IapProduct | undefined {
 // map. It is a consumable: it can be bought again to extend the promotion.
 export function storePromotionIapProduct(sku: string): IapProduct {
   return { sku, type: 'in-app', paymentType: 'promotion_store', isConsumable: true }
+}
+
+// Urgent buyer request (site setting `requestPromotionAppleProductId`, served as
+// /bro/status requestPromotion.appleProductId). Consumable: buying again extends it.
+export function requestPromotionIapProduct(sku: string): IapProduct {
+  return { sku, type: 'in-app', paymentType: 'promotion_request', isConsumable: true }
 }
 
 // The Pro SKU is configured at runtime too (site setting `proAppleProductId`,

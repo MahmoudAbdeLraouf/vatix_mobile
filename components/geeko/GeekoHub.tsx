@@ -635,7 +635,7 @@ export function GeekoHub({ initialKind, productId, from, entry, onChatGrow }: Ge
             <>
               <Text style={[styles.h2, dir]}>{a.reqDoneTitle}</Text>
               <Text style={[styles.body, dir]}>{fill(a.reqDone, { n: reqDone.count })}</Text>
-              <Button label={a.reqView} onPress={() => router.push(`/bro/requests/${reqDone.id}` as never)} />
+              <Button label={a.reqView} onPress={() => router.push(`/bro/requests/${reqDone.id}?upsell=1` as never)} />
               <Button label={a.doneAgain} variant="ghost" onPress={reset} />
             </>
           ) : !req ? (

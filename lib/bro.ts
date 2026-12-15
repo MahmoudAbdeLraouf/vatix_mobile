@@ -38,6 +38,8 @@ export interface BroRequest {
   brandId: number | null
   modelText: string
   storage: string | null
+  /** Catalog model; urgent needs one (backend `canPromote`). */
+  productModelId?: number | null
   locationId: number | null
   budgetMin: number | string | null
   budgetMax: number | string | null
@@ -54,6 +56,11 @@ export interface BroRequest {
   offerCount?: number
   /** Available offers the buyer hasn't seen yet. */
   newOfferCount?: number
+  /** Urgent (paid promotion) is active. Owner view only. */
+  isPromoted?: boolean
+  promotedUntil?: string | null
+  /** Show the "make it urgent" nudge card (low-offer request, not dismissed). */
+  promoNudgeVisible?: boolean
   createdAt: string
   updatedAt: string
 }
@@ -228,6 +235,10 @@ export interface BroBoardItem {
   matchReason?: BoardMatchReason | null
   /** The seller's own listing or saved offer that best fits this request. */
   matched?: BroBoardMatched | null
+  /** Urgent request: pinned first on the board. */
+  isPromoted?: boolean
+  /** The viewer has an active listing for this exact model. */
+  hasMyModel?: boolean
 }
 
 export type BudgetFit = 'in' | 'near' | 'over'
@@ -337,6 +348,8 @@ export interface BroBoardQuery {
   /** `mine`: only requests that fit the viewer's 🎯 interests. */
   match?: 'mine'
   noOffers?: boolean
+  /** Only urgent (paid) requests. */
+  promoted?: boolean
 }
 
 /** Error thrown by offer calls; carries the HTTP status and parsed body (e.g. cap details). */
@@ -410,6 +423,66 @@ export interface BroCreateResult {
 /** Whether Bro entry points should be shown. Throws on failure (no fake "disabled"). */
 export function getBroStatus(): Promise<{ enabled: boolean }> {
   return apiFetch<{ enabled: boolean }>('/bro/status')
+}
+
+/** The urgent-request offer. `eligible` is only true for a signed-in buyer who can buy it. */
+export interface RequestPromotionInfo {
+  enabled: boolean
+  price: number
+  days: number
+  /** iOS consumable SKU; null hides Apple IAP. */
+  appleProductId: string | null
+  eligible: boolean
+}
+
+export interface BroStatus {
+  enabled: boolean
+  requestPromotion?: RequestPromotionInfo
+}
+
+/** Signed-in status: adds the viewer's urgent-request eligibility. `null` when signed out or the call failed. */
+export async function getBroStatusAuthed(): Promise<BroStatus | null> {
+  if (!(await isLoggedIn())) return null
+  return authFetch<BroStatus>('/bro/status')
+}
+
+export interface RequestPromotionWalletResult {
+  status: 'success'
+  newBalance: number
+  paymentId: number
+  amount: number
+  type: 'promotion_request'
+  promotedUntil: string
+}
+
+export interface RequestPromotionPendingResult {
+  paymentId: number
+  status: 'pending_verification'
+  amount: number
+  type: 'promotion_request'
+}
+
+/** Makes the request urgent from the wallet. Throws with the backend message (balance, ineligible). */
+export function payRequestPromotionWallet(id: number): Promise<RequestPromotionWalletResult> {
+  return broRaw<RequestPromotionWalletResult>(`/bro/requests/${id}/promotion/wallet`, 'POST', {})
+}
+
+/** InstaPay / mobile-wallet transfer: goes to admin review. */
+export function payRequestPromotionScreenshot(
+  id: number,
+  method: 'instapay' | 'mobile-wallet',
+  screenshotKey: string,
+  buyerPhone: string,
+): Promise<RequestPromotionPendingResult> {
+  return broRaw<RequestPromotionPendingResult>(`/bro/requests/${id}/promotion/${method}`, 'POST', {
+    screenshotKey,
+    buyerPhone,
+  })
+}
+
+/** Hides the urgent nudge card for this request. Best effort. */
+export async function dismissPromoNudge(id: number): Promise<void> {
+  await authPost<unknown>(`/bro/requests/${id}/promotion/nudge-dismiss`, {}).catch(() => undefined)
 }
 
 export interface BroModelSuggestion {
@@ -499,6 +572,7 @@ export async function getBroBoard(q: BroBoardQuery = {}): Promise<BroBoardPage> 
   if (q.sort && q.sort !== 'newest') params.set('sort', q.sort)
   if (q.match) params.set('match', q.match)
   if (q.noOffers) params.set('noOffers', 'true')
+  if (q.promoted) params.set('promoted', 'true')
   const qs = params.toString()
   const path = `/bro/board${qs ? `?${qs}` : ''}`
   if (await isLoggedIn()) {

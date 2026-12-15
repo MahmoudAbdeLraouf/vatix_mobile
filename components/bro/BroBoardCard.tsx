@@ -102,7 +102,7 @@ export function BroBoardCard({ item, onMakeOffer, fill }: {
     : { bg: isDark ? colors.placeholder : colors.g100, fg: colors.muted }
 
   return (
-    <View style={[styles.card, fill && styles.cardFill, hot && styles.cardHot, sent && styles.cardSent]}>
+    <View style={[styles.card, fill && styles.cardFill, hot && styles.cardHot, sent && styles.cardSent, item.isPromoted && styles.cardPromoted]}>
       {chip ? (
         // The card is pinned to ltr, so the end edge is picked by hand.
         <View style={[styles.score, { backgroundColor: SCORE_BG[chip] }, ar ? { left: 16 } : { right: 16 }]}>
@@ -112,7 +112,12 @@ export function BroBoardCard({ item, onMakeOffer, fill }: {
 
       <View style={[styles.ribbon, rowDir, { backgroundColor: ribbon.bg }, chip ? { paddingTop: 16 } : null]}>
         <View style={[styles.ribbonStart, rowDir]}>
-          {hot ? (
+          {item.isPromoted ? (
+            <View style={styles.urgentPill}>
+              <Text style={styles.urgentPillText}>{t.urgent.pill}</Text>
+            </View>
+          ) : null}
+          {hot && !item.isPromoted ? (
             <View style={styles.bolt}>
               <Text style={styles.boltText}>⚡</Text>
             </View>
@@ -160,6 +165,12 @@ export function BroBoardCard({ item, onMakeOffer, fill }: {
 
       {item.locationName ? (
         <Text style={[styles.loc, dirStyle]}>📍 {b.cardInArea.replace('{area}', item.locationName)}</Text>
+      ) : null}
+
+      {item.hasMyModel && canOffer && !matched ? (
+        <View style={[styles.myModel, ar ? { alignSelf: 'flex-end' } : { alignSelf: 'flex-start' }]}>
+          <Text style={styles.myModelText}>{t.urgent.hasMyModel}</Text>
+        </View>
       ) : null}
 
       {matched ? (
@@ -253,6 +264,18 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
   cardFill: { flex: 1, marginBottom: 4 },
   cardHot: { borderWidth: 1.5, borderColor: dark ? 'rgba(245,184,0,0.5)' : '#f6d77a' },
   cardSent: { borderColor: dark ? 'rgba(18,184,134,0.4)' : '#bfe9d4' },
+  cardPromoted: { borderWidth: 2, borderColor: '#F5B800' },
+  urgentPill: { backgroundColor: colors.y, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 2 },
+  urgentPillText: { fontFamily: fonts.black, fontSize: 11, color: colors.dk },
+  myModel: {
+    marginHorizontal: 16,
+    marginTop: 10,
+    borderRadius: 99,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    backgroundColor: dark ? 'rgba(18,184,134,0.14)' : '#EBFBEE',
+  },
+  myModelText: { fontFamily: fonts.extraBold, fontSize: 11.5, color: dark ? '#4ade80' : '#0b7a52' },
   score: { position: 'absolute', top: -11, zIndex: 1, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 2 },
   scoreText: { fontFamily: fonts.black, fontSize: 11, color: '#fff' },
   ribbon: {

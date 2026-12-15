@@ -8,6 +8,7 @@ import { apiFetch, type LocationNode } from '@/lib/api'
 import {
   cancelBroRequest,
   connectBroInquiry,
+  dismissPromoNudge,
   connectBroOffer,
   foundBroRequest,
   getBroRequest,
@@ -16,6 +17,16 @@ import {
   type BroRequestView,
 } from '@/lib/bro'
 import { BroButton } from '@/components/bro/BroButton'
+import {
+  UrgentCta,
+  UrgentNudge,
+  UrgentStrip,
+  UrgentUpsellSheet,
+  canUrgent,
+  urgentCheckoutPath,
+  useBroRequestPromotion,
+  useMinuteClock,
+} from '@/components/bro/BroUrgent'
 import { BroCountPills } from '@/components/bro/BroCountPills'
 import { BroMatchCard } from '@/components/bro/BroMatchCard'
 import { BroOfferCard } from '@/components/bro/BroOfferCard'
@@ -71,6 +82,11 @@ function RequestView({ id }: { id: number }) {
   const [refreshing, setRefreshing] = useState(false)
   const [now, setNow] = useState(0)
   const [reloadKey, setReloadKey] = useState(0)
+  const params = useLocalSearchParams<{ upsell?: string; nudge?: string }>()
+  const { promo } = useBroRequestPromotion()
+  const clock = useMinuteClock()
+  const [upsellClosed, setUpsellClosed] = useState(false)
+  const [nudgeDismissed, setNudgeDismissed] = useState(false)
   // Parent of the request's location: undefined while unresolved, null when none (or the lookup failed).
   const [parentLocationId, setParentLocationId] = useState<number | null | undefined>(undefined)
   const inFlight = useRef(false)
@@ -276,6 +292,17 @@ function RequestView({ id }: { id: number }) {
   }
 
   const { request, counts, matches, soldCount, offers, offerCount } = view
+  const urgentOk = canUrgent(request, view.boardExpiresAt, promo, clock)
+  const showUpsell = params.upsell === '1' && !upsellClosed && urgentOk && !request.isPromoted
+  const openUrgent = () => router.push(urgentCheckoutPath(id) as never)
+  function closeUpsell() {
+    setUpsellClosed(true)
+    router.setParams({ upsell: undefined })
+  }
+  function dismissNudge() {
+    setNudgeDismissed(true)
+    void dismissPromoNudge(id).catch(() => undefined)
+  }
   const status = request.status
   // A rerun needs the request still live on the board; found/cancelled ones are closed.
   const canRerun = onBoard && (status === 'expired' || status === 'done')
@@ -319,6 +346,14 @@ function RequestView({ id }: { id: number }) {
             <Text style={[styles.pillText, { color: searching ? colors.yellowText : colors.text }]}>{statusLabel}</Text>
           </View>
         </View>
+
+        {request.isPromoted && request.promotedUntil ? (
+          <UrgentStrip promotedUntil={request.promotedUntil} offerCount={offerCount} canExtend={urgentOk} onExtend={openUrgent} />
+        ) : urgentOk && promo && !nudgeDismissed && (request.promoNudgeVisible || params.nudge === '1') ? (
+          <UrgentNudge onBuy={openUrgent} onDismiss={dismissNudge} />
+        ) : urgentOk && promo ? (
+          <UrgentCta price={promo.price} onPress={openUrgent} />
+        ) : null}
 
         <View style={styles.card}>
           <Text style={[styles.progress, dirStyle]}>
@@ -400,6 +435,19 @@ function RequestView({ id }: { id: number }) {
           <Button label={b.browseProducts} variant="outline" size="md" onPress={() => router.push('/(tabs)/products' as never)} />
         </View>
       </ScrollView>
+      {promo ? (
+        <UrgentUpsellSheet
+          visible={showUpsell}
+          request={request}
+          boardExpiresAt={view.boardExpiresAt}
+          promo={promo}
+          onBuy={() => {
+            closeUpsell()
+            openUrgent()
+          }}
+          onClose={closeUpsell}
+        />
+      ) : null}
     </SafeAreaView>
   )
 }
