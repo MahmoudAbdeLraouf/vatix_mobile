@@ -166,6 +166,7 @@ export default function PromoteScreen() {
     PromotionHistoryRow[]
   >([])
   const [paySettings, setPaySettings] = useState<SiteSettings>(DEFAULT_SETTINGS)
+  const promoDays = paySettings.productPromotionDays ?? 7
 
   const [selected, setSelected] = useState<number | null>(null)
   const [step, setStep] = useState<Step>('pick')
@@ -699,11 +700,11 @@ export default function PromoteScreen() {
                           >
                             {IS_IOS
                               ? ar
-                                ? `${fmt(b.productCount)} إعلان · ٧ أيام`
-                                : `${b.productCount} ads · 7 days`
+                                ? `${fmt(b.productCount)} إعلان · ${fmt(promoDays)} أيام`
+                                : `${b.productCount} ads · ${promoDays} days`
                               : ar
-                                ? `${fmt(perAd)} ${currency} / إعلان · ٧ أيام`
-                                : `${fmt(perAd)} ${currency} / ad · 7 days`}
+                                ? `${fmt(perAd)} ${currency} / إعلان · ${fmt(promoDays)} أيام`
+                                : `${fmt(perAd)} ${currency} / ad · ${promoDays} days`}
                           </Text>
                         </View>
                         <View style={styles.bundlePrice}>
@@ -767,8 +768,8 @@ export default function PromoteScreen() {
                     numberOfLines={1}
                   >
                     {ar
-                      ? `${fmt(bundle.productCount)} إعلان · ٧ أيام`
-                      : `${bundle.productCount} ads · 7 days`}
+                      ? `${fmt(bundle.productCount)} إعلان · ${fmt(promoDays)} أيام`
+                      : `${bundle.productCount} ads · ${promoDays} days`}
                   </Text>
                 </View>
                 <View style={styles.bundlePrice}>

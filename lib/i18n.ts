@@ -2491,7 +2491,7 @@ export const translations: Record<Locale, Translations> = {
     },
     usePromoCreditsDialog: {
       title: 'عندك أرصدة إعلانات لم تُستخدم',
-      body: 'استخدم أرصدة الترويج لرفع منتجاتك إلى أعلى نتائج البحث لمدة 7 أيام.',
+      body: 'استخدم أرصدة الترويج لرفع منتجاتك إلى أعلى نتائج البحث لمدة {days} أيام.',
       creditsLabel: 'أرصدتك المتاحة',
       cta: 'رَوِّج إعلاناً الآن',
       dismiss: 'لاحقاً',
@@ -4167,7 +4167,7 @@ export const translations: Record<Locale, Translations> = {
     },
     usePromoCreditsDialog: {
       title: 'You have unused promotion credits',
-      body: 'Use your promotion credits to push a listing to the top of search results for 7 days.',
+      body: 'Use your promotion credits to push a listing to the top of search results for {days} days.',
       creditsLabel: 'Credits available',
       cta: 'Promote a listing now',
       dismiss: 'Later',

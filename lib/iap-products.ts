@@ -177,11 +177,12 @@ export function offerSkuForCount(count: 50 | 100): string {
 // EGP prices matching the tiers configured in App Store Connect.
 // Why: Apple takes ~25.4% commission in Egypt (proceeds/customerPrice ≈ 0.7456),
 // so tiers are chosen where proceeds roughly equal the backend price
-// (150/390/500 promo; 450 subs). These values are the UI fallback whenever
+// (150/390/500 promo). The store subscription is priced at 450 like web/Android
+// (Apple fee absorbed, 2026-12-16). These values are the UI fallback whenever
 // StoreKit is unreachable (Expo Go, dev builds, offline, or before an SKU is
 // Approved) — they prevent sticker-shock later when the App Store price replaces them.
 export const IOS_FALLBACK_PRICE_EGP: Record<string, number> = {
-  [SKU_SUBSCRIPTION_STORE]: 599.99,
+  [SKU_SUBSCRIPTION_STORE]: 450,
   [SKU_PROMOTION_1AD]: 199.99,
   [SKU_PROMOTION_3ADS]: 519.99,
   [SKU_PROMOTION_5ADS]: 699.99,

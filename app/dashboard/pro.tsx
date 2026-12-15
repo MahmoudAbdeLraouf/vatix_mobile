@@ -546,9 +546,11 @@ export default function ProScreen() {
           <Text style={[styles.mutedText, dirStyle]}>
             {tx(`${fmtPrice(Math.round(price / 12))} ج.م في الشهر`, `${Math.round(price / 12)} EGP a month`)}
           </Text>
-          <View style={[styles.pill, styles.pillOk]}>
-            <Text style={styles.pillOkText}>{tx('شهرين ببلاش', '2 months free')}</Text>
-          </View>
+          {yearlySave > 0 ? (
+            <View style={[styles.pill, styles.pillOk]}>
+              <Text style={styles.pillOkText}>{tx(`وفّر ${fmtPrice(yearlySave)} ج.م`, `Save ${yearlySave} EGP`)}</Text>
+            </View>
+          ) : null}
         </View>
       ) : null}
     </View>

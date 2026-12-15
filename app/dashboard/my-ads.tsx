@@ -578,8 +578,8 @@ export default function MyAdsScreen() {
                 </Text>
                 <Text style={[styles.popSub, dirStyle]} numberOfLines={2}>
                   {ar
-                    ? 'اختر باقة لتظهر في الأعلى لمدة ٧ أيام.'
-                    : 'Pick a pack to appear at the top for 7 days.'}
+                    ? `اختر باقة لتظهر في الأعلى لمدة ${settings?.productPromotionDays ?? 7} أيام.`
+                    : `Pick a pack to appear at the top for ${settings?.productPromotionDays ?? 7} days.`}
                 </Text>
               </View>
               <Pressable

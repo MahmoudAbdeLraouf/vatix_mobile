@@ -35,7 +35,7 @@ type Step =
   | 'mobile-wallet-done'
 
 const PRESETS = [50, 100, 200, 500] as const
-const MIN_AMOUNT = 10
+const DEFAULT_MIN_AMOUNT = 10
 
 interface Props {
   visible: boolean
@@ -107,7 +107,8 @@ export function WalletTopupModal({ visible, onClose, onSuccess }: Props) {
     const n = Number(amount)
     return Number.isFinite(n) ? n : 0
   }, [amount])
-  const amountValid = parsedAmount >= MIN_AMOUNT
+  const minAmount = settings?.walletMinTopup ?? DEFAULT_MIN_AMOUNT
+  const amountValid = parsedAmount >= minAmount
 
   async function handleInstapay() {
     if (!screenshotKey) {
@@ -199,8 +200,8 @@ export function WalletTopupModal({ visible, onClose, onSuccess }: Props) {
                     if (!amountValid) {
                       setErr(
                         ar
-                          ? `الحد الأدنى ${MIN_AMOUNT} ج.م`
-                          : `Minimum is ${MIN_AMOUNT} EGP`,
+                          ? `الحد الأدنى ${minAmount} ج.م`
+                          : `Minimum is ${minAmount} EGP`,
                       )
                       return
                     }
@@ -211,8 +212,8 @@ export function WalletTopupModal({ visible, onClose, onSuccess }: Props) {
                     if (!amountValid) {
                       setErr(
                         ar
-                          ? `الحد الأدنى ${MIN_AMOUNT} ج.م`
-                          : `Minimum is ${MIN_AMOUNT} EGP`,
+                          ? `الحد الأدنى ${minAmount} ج.م`
+                          : `Minimum is ${minAmount} EGP`,
                       )
                       return
                     }
@@ -361,7 +362,7 @@ function AmountPanel(props: {
       </View>
       <View style={colDir}>
         <Text style={[styles.helpText, dirStyle, { marginTop: spacing.xs }]}>
-          {ar ? `الحد الأدنى ${MIN_AMOUNT} ج.م` : `Minimum is ${MIN_AMOUNT} EGP`}
+          {ar ? `الحد الأدنى ${settings?.walletMinTopup ?? DEFAULT_MIN_AMOUNT} ج.م` : `Minimum is ${settings?.walletMinTopup ?? DEFAULT_MIN_AMOUNT} EGP`}
         </Text>
       </View>
 

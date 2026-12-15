@@ -20,6 +20,7 @@ import { useMyStoreApplication, useMyStoreApplicationAtRoot } from '@/hooks/useM
 import { useStoreNudge } from '@/hooks/useStoreNudge'
 import { fmt, fmtPrice, svText, useStoreValueParams, type StoreValueParams } from '@/lib/storeValue'
 import type { StoreNudgeTrigger } from '@/lib/storeApplication'
+import { PAID_UI_ENABLED } from '@/lib/platform'
 
 const DISMISS_MS = 7 * 24 * 60 * 60 * 1000
 const SOFT_KEY = 'store_nudge_dismissed_until'
@@ -507,8 +508,10 @@ export function StoreAccountCard({
           <View style={[styles.sacPerk, styles.sacGift, rowDir]}>
             <Ionicons name="rocket-outline" size={12} color={colors.y} />
             <Text style={styles.sacPerkText}>
-              {ar ? 'ترويج منتج هدية · ' : 'Free product promo · '}
-              <Text style={styles.sacGiftValue}>{ar ? `${n(p.giftValue)} ج.م` : `${p.giftValue} EGP`}</Text>
+              {ar ? 'ترويج منتج هدية' : 'Free product promo'}
+              {PAID_UI_ENABLED ? (
+                <Text style={styles.sacGiftValue}>{ar ? ` · ${n(p.giftValue)} ج.م` : ` · ${p.giftValue} EGP`}</Text>
+              ) : null}
             </Text>
           </View>
         ) : null}
@@ -522,11 +525,11 @@ export function StoreAccountCard({
       </View>
 
       <View style={[styles.sacBuy, rowDir]}>
-        <View style={[styles.sacPrice, rowDir]}>
+        {PAID_UI_ENABLED ? <View style={[styles.sacPrice, rowDir]}>
           <Text style={styles.sacPriceNum}>{fmtPrice(p.price)}</Text>
           <Text style={styles.sacPriceUnit}>{ar ? 'ج.م / شهر' : 'EGP / mo'}</Text>
           {p.price < p.list ? <Text style={styles.sacWas}>{fmtPrice(p.list)}</Text> : null}
-        </View>
+        </View> : <View style={{ flex: 1 }} />}
         <Pressable
           onPress={disabled ? undefined : onConvert}
           disabled={disabled}

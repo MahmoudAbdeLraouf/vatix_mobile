@@ -590,9 +590,11 @@ function PickStep(props: PickStepProps) {
               <Text style={[styles.packPrice, dirStyle]}>
                 {displayPriceFor(p)}
               </Text>
-              <Text style={[styles.packPerOffer, dirStyle]}>
-                {perOfferLabel(p)}
-              </Text>
+              {IS_IOS ? null : (
+                <Text style={[styles.packPerOffer, dirStyle]}>
+                  {perOfferLabel(p)}
+                </Text>
+              )}
             </View>
           </Pressable>
         )

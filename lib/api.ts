@@ -1030,6 +1030,10 @@ export interface SiteSettings {
   subscriptionGiftValue?: number
   /** Store list price shown struck through next to the plan price; 0 hides it. */
   storeListPrice?: number
+  /** Days a paid product promotion lasts. */
+  productPromotionDays?: number
+  /** Smallest wallet top-up in EGP. */
+  walletMinTopup?: number
   proEnabled?: boolean
   proMonthlyPrice?: number
   proYearlyPrice?: number

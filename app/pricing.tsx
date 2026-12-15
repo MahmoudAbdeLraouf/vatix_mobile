@@ -666,7 +666,7 @@ export default function PricingScreen() {
         {/* FAQ */}
         <View style={s.faqSection}>
           <Text style={s.compareHeading}>{tx('أسئلة شائعة', 'FAQs')}</Text>
-          {faqs.map((f, i) => (
+          {faqs.filter((f) => PAID_UI_ENABLED || !/EGP|ج\.م|InstaPay|إنستاباي/.test(f.a)).map((f, i) => (
             <View key={i} style={s.faqCard}>
               <Text style={s.faqQ}>{f.q}</Text>
               <Text style={s.faqA}>{f.a}</Text>

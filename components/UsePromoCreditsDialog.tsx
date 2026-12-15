@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/Button'
 import { fonts, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
 import { PROMOTION_UI_ENABLED } from '@/lib/platform'
+import { useSiteSettings } from '@/hooks/useSiteSettings'
 
 interface Props {
   visible: boolean
@@ -45,6 +46,7 @@ export function UsePromoCreditsDialog({ visible, onClose, credits }: Props) {
   const [busy, setBusy] = useState(false)
   const { colors } = useTheme()
   const styles = useMemo(() => makeStyles(colors), [colors])
+  const promoDays = useSiteSettings()?.productPromotionDays ?? 7
 
   function handleDismiss() {
     if (busy) return
@@ -100,7 +102,7 @@ export function UsePromoCreditsDialog({ visible, onClose, credits }: Props) {
               </View>
 
               <Text style={[styles.description, dirStyle]}>
-                {t.usePromoCreditsDialog.body}
+                {t.usePromoCreditsDialog.body.replace('{days}', String(promoDays))}
               </Text>
 
               <View style={[styles.actionsRow, rowDir]}>

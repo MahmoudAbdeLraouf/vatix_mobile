@@ -670,9 +670,11 @@ function PickStep(props: PickStepProps) {
                     <Text style={[styles.bundlePrice, dirStyle]}>
                       {displayPriceFor(b)}
                     </Text>
-                    <Text style={[styles.bundlePerSlot, dirStyle]}>
-                      {perSlotLabel(b)}
-                    </Text>
+                    {IS_IOS ? null : (
+                      <Text style={[styles.bundlePerSlot, dirStyle]}>
+                        {perSlotLabel(b)}
+                      </Text>
+                    )}
                   </View>
                 </Pressable>
               )
