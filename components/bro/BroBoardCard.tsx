@@ -95,6 +95,7 @@ export function BroBoardCard({ item, onMakeOffer, fill }: {
   const matched = canOffer ? item.matched ?? null : null
   const matchedImg = matched ? imgUrl(matched.image, { w: 120 }) : null
 
+  const urgent = !!item.isPromoted
   const hot = noOffers && canOffer
   const ribbon = hot
     ? { bg: isDark ? 'rgba(245,184,0,0.16)' : colors.yl, fg: isDark ? colors.y : '#8a5a00' }
@@ -102,7 +103,7 @@ export function BroBoardCard({ item, onMakeOffer, fill }: {
     : { bg: isDark ? colors.placeholder : colors.g100, fg: colors.muted }
 
   return (
-    <View style={[styles.card, fill && styles.cardFill, hot && styles.cardHot, sent && styles.cardSent, item.isPromoted && styles.cardPromoted]}>
+    <View style={[styles.card, fill && styles.cardFill, hot && styles.cardHot, sent && styles.cardSent, urgent && styles.cardPromoted]}>
       {chip ? (
         // The card is pinned to ltr, so the end edge is picked by hand.
         <View style={[styles.score, { backgroundColor: SCORE_BG[chip] }, ar ? { left: 16 } : { right: 16 }]}>
@@ -110,24 +111,36 @@ export function BroBoardCard({ item, onMakeOffer, fill }: {
         </View>
       ) : null}
 
-      <View style={[styles.ribbon, rowDir, { backgroundColor: ribbon.bg }, chip ? { paddingTop: 16 } : null]}>
-        <View style={[styles.ribbonStart, rowDir]}>
-          {item.isPromoted ? (
-            <View style={styles.urgentPill}>
-              <Text style={styles.urgentPillText}>{t.urgent.pill}</Text>
+      {urgent ? (
+        <View style={[styles.ribbon, styles.urgentRibbon, rowDir, chip ? { paddingTop: 16 } : null]}>
+          <View style={[styles.ribbonStart, rowDir, { gap: 8 }]}>
+            <View style={styles.urgentBolt}>
+              <Text style={styles.urgentBoltText}>⚡</Text>
             </View>
-          ) : null}
-          {hot && !item.isPromoted ? (
-            <View style={styles.bolt}>
-              <Text style={styles.boltText}>⚡</Text>
+            <View style={[styles.urgentTexts, colDir]}>
+              <Text style={[styles.urgentTitle, dirStyle]} numberOfLines={1}>{t.urgent.ribbon}</Text>
+              <Text style={[styles.urgentSub, dirStyle]} numberOfLines={1}>
+                {sent ? `✓ ${b.offerSent}` : t.urgent.ribbonSub}
+              </Text>
             </View>
-          ) : null}
-          <Text style={[styles.ribbonText, { color: ribbon.fg }]} numberOfLines={1}>
-            {hot ? b.ribbonFirst : sent ? `✓ ${b.offerSent}` : (offers ?? b.offersCountNone)}
-          </Text>
+          </View>
+          <Text style={[styles.time, styles.urgentTime]}>{ago(item.createdAt)}</Text>
         </View>
-        <Text style={[styles.time, hot && fresh ? { color: '#b45309' } : null]}>{ago(item.createdAt)}</Text>
-      </View>
+      ) : (
+        <View style={[styles.ribbon, rowDir, { backgroundColor: ribbon.bg }, chip ? { paddingTop: 16 } : null]}>
+          <View style={[styles.ribbonStart, rowDir]}>
+            {hot ? (
+              <View style={styles.bolt}>
+                <Text style={styles.boltText}>⚡</Text>
+              </View>
+            ) : null}
+            <Text style={[styles.ribbonText, { color: ribbon.fg }]} numberOfLines={1}>
+              {hot ? b.ribbonFirst : sent ? `✓ ${b.offerSent}` : (offers ?? b.offersCountNone)}
+            </Text>
+          </View>
+          <Text style={[styles.time, hot && fresh ? { color: '#b45309' } : null]}>{ago(item.createdAt)}</Text>
+        </View>
+      )}
 
       <View style={[styles.head, rowDir]}>
         <View style={[styles.tile, { backgroundColor: isDark ? colors.placeholder : bg }]}>
@@ -214,10 +227,15 @@ export function BroBoardCard({ item, onMakeOffer, fill }: {
         ) : canOffer ? (
           <>
             <Text
-              style={[styles.footText, styles.footStrong, hot ? { color: isDark ? colors.y : '#8a5a00' } : null]}
-              numberOfLines={1}
+              style={[
+                styles.footText,
+                styles.footStrong,
+                urgent ? { color: isDark ? colors.y : '#b45309' } : hot ? { color: isDark ? colors.y : '#8a5a00' } : null,
+                urgent ? dirStyle : null,
+              ]}
+              numberOfLines={urgent ? 2 : 1}
             >
-              {hot ? b.offersCountNone : matched ? offers : b.noMatchProduct}
+              {urgent ? t.urgent.footer : hot ? b.offersCountNone : matched ? offers : b.noMatchProduct}
             </Text>
             {matched ? (
               <Pressable
@@ -229,9 +247,17 @@ export function BroBoardCard({ item, onMakeOffer, fill }: {
             ) : (
               <Pressable
                 onPress={() => onMakeOffer(item)}
-                style={({ pressed }) => [styles.btn, styles.btnLg, hot ? styles.btnY : styles.btnDk, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.btn,
+                  styles.btnLg,
+                  urgent ? styles.btnUrgent : hot ? styles.btnY : styles.btnDk,
+                  pressed && styles.pressed,
+                ]}
               >
-                <Text style={[styles.btnText, hot ? styles.btnYText : styles.btnDkText]}>
+                <Text
+                  style={[styles.btnText, urgent ? styles.btnUrgentText : hot ? styles.btnYText : styles.btnDkText]}
+                  numberOfLines={1}
+                >
                   {item.myOffer ? b.makeOfferAgain : b.makeOffer}
                 </Text>
               </Pressable>
@@ -264,9 +290,35 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
   cardFill: { flex: 1, marginBottom: 4 },
   cardHot: { borderWidth: 1.5, borderColor: dark ? 'rgba(245,184,0,0.5)' : '#f6d77a' },
   cardSent: { borderColor: dark ? 'rgba(18,184,134,0.4)' : '#bfe9d4' },
-  cardPromoted: { borderWidth: 2, borderColor: '#F5B800' },
-  urgentPill: { backgroundColor: colors.y, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 2 },
-  urgentPillText: { fontFamily: fonts.black, fontSize: 11, color: colors.dk },
+  // Paid urgent request: gold frame + glow, navy ribbon — distinct from the yellow "be first" hot card.
+  cardPromoted: {
+    borderWidth: 2,
+    borderColor: '#F5B800',
+    shadowColor: '#F5B800',
+    shadowOpacity: dark ? 0.45 : 0.35,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+  },
+  urgentRibbon: { backgroundColor: '#1A2540', borderTopLeftRadius: 18, borderTopRightRadius: 18 },
+  urgentBolt: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: '#F5B800',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#F5B800',
+    shadowOpacity: 0.7,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 4,
+  },
+  urgentBoltText: { fontSize: 15 },
+  urgentTexts: { flexShrink: 1 },
+  urgentTitle: { fontFamily: fonts.black, fontSize: 14, color: '#F5B800', lineHeight: 20 },
+  urgentSub: { fontFamily: fonts.extraBold, fontSize: 11, color: 'rgba(255,255,255,0.78)', lineHeight: 16 },
+  urgentTime: { color: 'rgba(255,255,255,0.7)' },
   myModel: {
     marginHorizontal: 16,
     marginTop: 10,
@@ -357,6 +409,8 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
   btnSm: { paddingVertical: 7, paddingHorizontal: 12 },
   btnLg: { paddingVertical: 10, paddingHorizontal: 18 },
   btnY: { backgroundColor: colors.y },
+  btnUrgent: { backgroundColor: '#1A2540', borderWidth: 1, borderColor: dark ? 'rgba(245,184,0,0.5)' : '#1A2540' },
+  btnUrgentText: { color: '#F5B800' },
   btnDk: { backgroundColor: dark ? colors.y : colors.dk },
   btnOut: { backgroundColor: colors.card, borderWidth: 1.5, borderColor: dark ? colors.border : '#d0d5dd' },
   btnDisabled: { opacity: 0.55 },

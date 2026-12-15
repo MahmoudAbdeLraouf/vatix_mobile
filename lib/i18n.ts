@@ -1573,6 +1573,9 @@ export interface Translations {
     pill: string
     filterChip: string
     hasMyModel: string
+    ribbon: string
+    ribbonSub: string
+    footer: string
     upsellTitle: string
     upsellSub: string
     upsellB1: string
@@ -3295,6 +3298,9 @@ export const translations: Record<Locale, Translations> = {
       pill: 'مستعجل ⚡',
       filterChip: '⚡ مستعجل',
       hasMyModel: '📦 عندك إعلان بالموديل ده',
+      ribbon: 'طلب مستعجل',
+      ribbonSub: 'المشتري مستني',
+      footer: 'ردّ بسرعة — المشتري جاهز يشتري',
       upsellTitle: 'خلّي طلبك مستعجل ⚡',
       upsellSub: 'طلبك اتنشر. عايزه يوصل أسرع؟',
       upsellB1: 'طلبك يتثبّت أول القائمة عند البيّاعين',
@@ -5026,6 +5032,9 @@ export const translations: Record<Locale, Translations> = {
       pill: 'Urgent ⚡',
       filterChip: '⚡ Urgent',
       hasMyModel: '📦 You have a listing for this model',
+      ribbon: 'Urgent request',
+      ribbonSub: 'Buyer is waiting',
+      footer: 'Reply fast — buyer is ready to buy',
       upsellTitle: 'Make your request urgent ⚡',
       upsellSub: 'Your request is live. Want it to reach sellers faster?',
       upsellB1: 'Pinned at the top of the sellers board',
