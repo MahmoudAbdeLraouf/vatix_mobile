@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { I18nManager, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import Animated, {
   Easing,
   runOnJS,
@@ -97,51 +97,55 @@ function consumeIntroSkip(): boolean {
 }
 
 const NAVY = '#1A2540'
+// Beat of navy before the first tile, so it doesn't drop while the splash is still fading.
+const LEAD_MS = 400
 const TILE_STAGGER_MS = 300
 const DROP_MS = 450
 // Each tile lands on its own device sound in assets/sounds/startup.m4a.
-const LANDED_MS = 1_750
-const NAME_IN_MS = 1_470
-const TAG_IN_MS = 1_630
+const LANDED_MS = 2_150
+const NAME_IN_MS = 1_870
+const TAG_IN_MS = 2_030
 // Shortest the intro stays up; past this it waits only for the update gate.
-const MIN_SHOW_MS = 2_450
+const MIN_SHOW_MS = 2_850
+const TILE = 72
+const ICON = 36
 const EXIT_MS = 300
 
 type IconProps = { stroke: string; width: number }
 const ICONS: ((p: IconProps) => React.ReactElement)[] = [
   ({ stroke, width }) => (
-    <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round">
+    <Svg width={ICON} height={ICON} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round">
       <Rect x={6} y={2.5} width={12} height={19} rx={2.5} />
       <Path d="M10.5 18.5h3" />
     </Svg>
   ),
   ({ stroke, width }) => (
-    <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round">
+    <Svg width={ICON} height={ICON} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round">
       <Rect x={4} y={5} width={16} height={11} rx={1.5} />
       <Path d="M2 19h20" />
     </Svg>
   ),
   ({ stroke, width }) => (
-    <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round">
+    <Svg width={ICON} height={ICON} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round">
       <Path d="M4 15v-3a8 8 0 0 1 16 0v3" />
       <Rect x={3} y={14} width={4} height={6} rx={1.5} />
       <Rect x={17} y={14} width={4} height={6} rx={1.5} />
     </Svg>
   ),
   ({ stroke, width }) => (
-    <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round">
+    <Svg width={ICON} height={ICON} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round">
       <Rect x={6.5} y={6.5} width={11} height={11} rx={3} />
       <Path d="M9 6.5 9.5 3h5l.5 3.5M9 17.5l.5 3.5h5l.5-3.5" />
     </Svg>
   ),
   ({ stroke, width }) => (
-    <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round">
+    <Svg width={ICON} height={ICON} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round">
       <Rect x={2.5} y={5} width={19} height={12} rx={1.5} />
       <Path d="M8 20.5h8" />
     </Svg>
   ),
   ({ stroke, width }) => (
-    <Svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round">
+    <Svg width={ICON} height={ICON} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round">
       <Path d="M3 8.5h3.5L8 6h8l1.5 2.5H21V19H3z" />
       <Circle cx={12} cy={13.5} r={3.2} />
     </Svg>
@@ -156,7 +160,7 @@ function Tile({ index, still }: { index: number; still: boolean }) {
   const pulse = useSharedValue(1)
   useEffect(() => {
     if (still) return
-    p.value = withDelay(index * TILE_STAGGER_MS, withTiming(1, { duration: DROP_MS, easing: bounce }))
+    p.value = withDelay(LEAD_MS + index * TILE_STAGGER_MS, withTiming(1, { duration: DROP_MS, easing: bounce }))
     if (index === HIGHLIGHT) {
       pulse.value = withDelay(
         LANDED_MS,
@@ -178,20 +182,6 @@ function Tile({ index, still }: { index: number; still: boolean }) {
       <Icon stroke={highlighted ? NAVY : '#FFFFFF'} width={highlighted ? 1.9 : 1.7} />
     </Animated.View>
   )
-}
-
-// Soft yellow glow that blooms behind the grid on the landing beat.
-function Glow({ still }: { still: boolean }) {
-  const p = useSharedValue(still ? 0.5 : 0)
-  useEffect(() => {
-    if (still) return
-    p.value = withDelay(
-      LANDED_MS - 60,
-      withSequence(withTiming(1, { duration: 220 }), withTiming(0.5, { duration: 700, easing: Easing.out(Easing.quad) })),
-    )
-  }, [still, p])
-  const style = useAnimatedStyle(() => ({ opacity: 0.16 * p.value, transform: [{ scale: 0.85 + 0.25 * p.value }] }))
-  return <Animated.View pointerEvents="none" style={[styles.glow, style]} />
 }
 
 function FadeIn({ delay, still, children }: { delay: number; still: boolean; children: React.ReactNode }) {
@@ -247,7 +237,6 @@ function playSignature() {
  * update gate is done), and fades out before calling `onDone`.
  */
 export function BrandIntro({ ready, onDone }: { ready: boolean; onDone: () => void }) {
-  const ar = I18nManager.isRTL
   const [still] = useState(consumeIntroSkip)
   const [minElapsed, setMinElapsed] = useState(still)
   const [waiting, setWaiting] = useState(false)
@@ -286,7 +275,6 @@ export function BrandIntro({ ready, onDone }: { ready: boolean; onDone: () => vo
       <StatusBar style="light" />
       <Animated.View style={[styles.center, contentStyle]}>
         <View style={styles.stage}>
-          <Glow still={still} />
           <View style={styles.grid}>
             {ICONS.map((_, i) => (
               <Tile key={i} index={i} still={still} />
@@ -295,12 +283,12 @@ export function BrandIntro({ ready, onDone }: { ready: boolean; onDone: () => vo
         </View>
         <FadeIn delay={NAME_IN_MS} still={still}>
           <Text style={styles.name}>
-            {ar ? 'فاتي' : 'Vat'}
-            <Text style={styles.accent}>{ar ? 'كس' : 'ix'}</Text>
+            فاتي
+            <Text style={styles.accent}>كس</Text>
           </Text>
         </FadeIn>
         <FadeIn delay={TAG_IN_MS} still={still}>
-          <Text style={styles.tag}>{ar ? 'كل الإلكترونيات، في مكان واحد' : 'All electronics, one place'}</Text>
+          <Text style={styles.tag}>كل الإلكترونيات، في مكان واحد</Text>
         </FadeIn>
         <View style={styles.dots}>
           {waiting && (
@@ -318,7 +306,8 @@ export function BrandIntro({ ready, onDone }: { ready: boolean; onDone: () => vo
   )
 }
 
-const GRID = 3 * 52 + 2 * 14
+const GAP = 16
+const GRID = 3 * TILE + 2 * GAP
 
 const styles = StyleSheet.create({
   root: {
@@ -331,27 +320,20 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   stage: { width: GRID, alignItems: 'center', justifyContent: 'center' },
-  glow: {
-    position: 'absolute',
-    width: GRID + 80,
-    height: GRID + 80,
-    borderRadius: (GRID + 80) / 2,
-    backgroundColor: colors.y,
-  },
-  grid: { width: GRID, flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+  grid: { width: GRID, flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   tile: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
+    width: TILE,
+    height: TILE,
+    borderRadius: 20,
     backgroundColor: 'rgba(255,255,255,0.07)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   tileHl: { backgroundColor: colors.y },
   center: { alignItems: 'center' },
-  name: { marginTop: 30, color: '#FFFFFF', fontFamily: fonts.black, fontSize: 26 },
+  name: { marginTop: 34, color: '#FFFFFF', fontFamily: fonts.black, fontSize: 34 },
   accent: { color: colors.y },
-  tag: { marginTop: 2, color: 'rgba(255,255,255,0.62)', fontFamily: fonts.regular, fontSize: 13 },
+  tag: { marginTop: 2, color: 'rgba(255,255,255,0.62)', fontFamily: fonts.regular, fontSize: 16 },
   // Fixed height so the dots appearing never shifts the wordmark.
   dots: { marginTop: 22, height: 6 },
   dotsRow: { flexDirection: 'row', gap: 7 },
