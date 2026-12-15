@@ -67,7 +67,8 @@ function RequestView({ id }: { id: number }) {
   const styles = useStyles()
   const b = t.bro
   const ar = locale === 'ar'
-  const dirStyle = { writingDirection: ar ? ('rtl' as const) : ('ltr' as const), textAlign: ar ? ('right' as const) : ('left' as const) }
+  // Pin the text node to ltr so textAlign 'right' stays the visual right under the rtl root (see useBroDir).
+  const dirStyle = { direction: 'ltr' as const, writingDirection: ar ? ('rtl' as const) : ('ltr' as const), textAlign: ar ? ('right' as const) : ('left' as const) }
   const rowDir = ar ? ({ direction: 'ltr', flexDirection: 'row-reverse' } as const) : null
 
   const [view, setView] = useState<BroRequestView | null>(null)
@@ -342,7 +343,7 @@ function RequestView({ id }: { id: number }) {
             {request.modelText}
             {request.storage ? ` · ${request.storage}` : ''}
           </Text>
-          <View style={[styles.pill, searching ? styles.pillOn : styles.pillOff, styles.statusPill, { alignSelf: ar ? 'flex-end' : 'flex-start' }]}>
+          <View style={[styles.pill, searching ? styles.pillOn : styles.pillOff, styles.statusPill, { alignSelf: 'flex-start' }]}>
             <Text style={[styles.pillText, { color: searching ? colors.yellowText : colors.text }]}>{statusLabel}</Text>
           </View>
         </View>

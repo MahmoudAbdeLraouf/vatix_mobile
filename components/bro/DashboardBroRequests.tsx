@@ -21,7 +21,8 @@ export function DashboardBroRequests() {
   const b = t.bro
   const ar = locale === 'ar'
   const rowDir = ar ? ({ direction: 'ltr', flexDirection: 'row-reverse' } as const) : null
-  const dirStyle = { writingDirection: ar ? ('rtl' as const) : ('ltr' as const), textAlign: ar ? ('right' as const) : ('left' as const) }
+  // Pin the text node to ltr so textAlign 'right' stays the visual right under the rtl root (see useBroDir).
+  const dirStyle = { direction: 'ltr' as const, writingDirection: ar ? ('rtl' as const) : ('ltr' as const), textAlign: ar ? ('right' as const) : ('left' as const) }
 
   const [requests, setRequests] = useState<BroRequest[] | null>(null)
   const [views, setViews] = useState<Record<number, BroRequestView | null>>({})
