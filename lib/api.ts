@@ -1231,6 +1231,8 @@ export interface SellerLimits {
   products: { kind: 'active' | 'lifetime'; used: number; cap: number } | null
   offers: { used: number; cap: number } | null
   leads: { freeLeft: number; freePerMonth: number; credits: number } | null
+  /** User's next offers/leads renewal: their anchor day at 00:00 Cairo. Optional until /user/limits returns it. */
+  resetsAt?: string | null
 }
 
 /** Null when signed out, not a client, or on failure. */

@@ -304,7 +304,7 @@ export function hasActiveOffer(item: Pick<BroBoardItem, 'myOffer'>): boolean {
 /** Monthly offer usage. `cap` is null for stores (unlimited). */
 export interface BroUsage {
   yearMonth: string
-  /** ISO instant of the 1st of next month at 00:00 Cairo. */
+  /** ISO instant of the user's next anchor day at 00:00 Cairo (signup/downgrade/Pro date), not the 1st. */
   resetsAt: string
   /** `purchased` is the bought-offer balance (never expires; free offers are spent first). */
   offers: { used: number; cap: number | null; purchased: number }

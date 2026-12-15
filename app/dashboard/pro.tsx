@@ -46,6 +46,7 @@ import { PaymentScreenshotUpload } from '@/components/ui/PaymentScreenshotUpload
 import { InstapayQrCard } from '@/components/InstapayQrCard'
 import { MobileWalletCard } from '@/components/MobileWalletCard'
 import { refreshMyLimits, useMyLimits } from '@/hooks/useMyLimits'
+import { formatResetDate } from '@/lib/reset-date'
 import { resetProStatus } from '@/hooks/useProStatus'
 import { fmt, fmtPrice } from '@/lib/storeValue'
 
@@ -370,10 +371,8 @@ export default function ProScreen() {
   const regularMonthly = settings?.proMonthlyPrice ?? 250
   const yearlySave = regularMonthly * 12 - Number(status.offers.yearly.price)
   const extendTo = offer ? new Date(Math.max(untilMs, now) + offer.days * DAY).toISOString() : null
-  const nextMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toLocaleDateString(
-    ar ? 'ar-EG' : 'en-GB',
-    { day: 'numeric', month: 'long' },
-  )
+  // Each user's offers/leads renew on their own anchor day (00:00 Cairo) — read it from the API, never assume the 1st.
+  const resetOn = formatResetDate(limits?.resetsAt, ar ? 'ar' : 'en')
 
   const benefits = [
     tx(`${fmt(activeCap, locale)} إعلان نشط في نفس الوقت`, `${activeCap} active listings at once`),
@@ -496,9 +495,11 @@ export default function ProScreen() {
           cap={limits.leads.freePerMonth}
         />
       ) : null}
-      <Text style={[styles.fine, dirStyle]}>
-        {tx(`العروض والمشترين بيتجددوا ${nextMonth}`, `Offers and buyers reset on ${nextMonth}`)}
-      </Text>
+      {resetOn ? (
+        <Text style={[styles.fine, dirStyle]}>
+          {tx(`العروض والمشترين بيتجددوا يوم ${resetOn}`, `Offers and buyers reset on ${resetOn}`)}
+        </Text>
+      ) : null}
     </View>
   ) : null
 

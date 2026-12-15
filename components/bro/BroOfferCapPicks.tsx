@@ -13,6 +13,7 @@ import { ProPick } from '@/components/ProPick'
 import { useMyStoreApplication } from '@/hooks/useMyStoreApplication'
 import { IS_IOS, PAID_UI_ENABLED } from '@/lib/platform'
 import { getClientOfferPacks, type ClientOfferPack } from '@/lib/api'
+import { formatResetDate } from '@/lib/reset-date'
 import { fmtPrice, svText, useStoreValueParams, type StoreValueItemKey } from '@/lib/storeValue'
 
 const STORE_KEYS: readonly StoreValueItemKey[] = ['offers', 'products', 'messages', 'gift', 'page', 'verified', 'analytics']
@@ -59,12 +60,7 @@ export function BroOfferCapPicks({
     }
   }, [])
 
-  const resetLabel = useMemo(() => {
-    if (!resetsAt) return null
-    const d = new Date(resetsAt)
-    if (Number.isNaN(d.getTime())) return null
-    return d.toLocaleDateString(ar ? 'ar-EG' : 'en-US', { day: 'numeric', month: 'long' })
-  }, [resetsAt, ar])
+  const resetLabel = useMemo(() => formatResetDate(resetsAt, ar ? 'ar' : 'en'), [resetsAt, ar])
 
   return (
     <View>

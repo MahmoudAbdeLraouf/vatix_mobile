@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { useLocale } from '@/contexts/locale'
 import type { BroUsage } from '@/lib/bro'
+import { formatResetDate } from '@/lib/reset-date'
 import { fonts, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
 import { useBroDir } from '@/components/bro/BroCardParts'
@@ -43,10 +44,7 @@ export function BroUsageMeter({ usage, style, upgrade = false }: { usage: BroUsa
   )
 
   if (full && upgrade) {
-    const reset = usage.resetsAt ? new Date(usage.resetsAt) : null
-    const resetLabel = reset && !isNaN(reset.getTime())
-      ? reset.toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US', { day: 'numeric', month: 'long' })
-      : null
+    const resetLabel = formatResetDate(usage.resetsAt, locale)
     return (
       <View style={[styles.banner, style]} accessibilityRole="alert">
         <View style={[styles.head, rowDir]}>

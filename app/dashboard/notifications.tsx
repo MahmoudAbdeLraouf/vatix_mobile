@@ -72,7 +72,7 @@ export default function NotificationsScreen() {
     }
   }
 
-  // Links are website paths; only the Bro request, store-verification, promo-gift, subscription and store-name-review ones have a matching mobile screen, so follow those.
+  // Links are website paths; only the Bro request, store-verification, promo-gift, subscription, Pro and store-name-review ones have a matching mobile screen, so follow those.
   function open(item: Notification) {
     if (!item.isRead) markRead(item.id)
     if (item.link?.startsWith('/bro/requests/')) router.push(mobileBroRoute(item.link) as never)
@@ -82,6 +82,8 @@ export default function NotificationsScreen() {
       router.push('/dashboard/my-ads' as never)
     } else if (item.type?.startsWith('subscription_') || item.link?.startsWith('/dashboard/subscription')) {
       router.push('/dashboard/subscription' as never)
+    } else if (item.type?.startsWith('usage_') || item.link === '/dashboard/pro') {
+      router.push('/dashboard/pro' as never)
     } else if (item.type === 'store_name_review' || item.type === 'store_identity_review') {
       router.push('/dashboard/store' as never)
     }

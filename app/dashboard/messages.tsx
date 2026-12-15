@@ -28,6 +28,7 @@ import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColo
 import { useTheme } from '@/contexts/theme'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { formatResetDate } from '@/lib/reset-date'
 import { ErrorState } from '@/components/ui/ErrorState'
 
 type Filter = 'all' | 'unread' | 'stores' | 'people' | 'locked'
@@ -461,7 +462,7 @@ export default function MessagesScreen() {
                 <Text style={[styles.leadsCardSub, dirStyle]}>
                   {t.leads.resetsOn.replace(
                     '{date}',
-                    new Date(leads.resetsAt).toLocaleDateString(ar ? 'ar-EG' : 'en-US', { day: 'numeric', month: 'long' }),
+                    formatResetDate(leads.resetsAt, ar ? 'ar' : 'en') ?? '',
                   )}
                 </Text>
               ) : null}
