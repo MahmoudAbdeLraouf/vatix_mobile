@@ -48,14 +48,13 @@ export function SearchableSelect({
     textAlign: ar ? ('right' as const) : ('left' as const),
     writingDirection: ar ? ('rtl' as const) : ('ltr' as const),
   }
-  // Apply `direction: 'rtl'` locally on this component's own wrapper so the
-  // label, trigger row, and option rows resolve start/end correctly. This
-  // matches Input.tsx and is reliable because there is no KeyboardAvoidingView
-  // between here and the styled children.
-  const wrapperDir = ar ? { direction: 'rtl' as const } : null
+  // Pin the sheet to an LTR layout context and align text explicitly via
+  // dirStyle. Under `direction: 'rtl'` iOS swaps textAlign right→left, which
+  // pushed the Arabic option rows to the visual left.
+  const sheetDir = { direction: 'ltr' as const }
   // Force LTR flex context + row-reverse on the trigger so the caret/clear
   // icons land on the visual LEFT and the label text sits on the right in
-  // Arabic — belt-and-suspenders with wrapperDir.
+  // Arabic.
   const rowDir = ar
     ? { direction: 'ltr' as const, flexDirection: 'row-reverse' as const }
     : null
@@ -130,7 +129,7 @@ export function SearchableSelect({
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
         <Pressable style={styles.backdrop} onPress={close} />
-        <View style={[styles.sheet, wrapperDir, { paddingBottom: insets.bottom + spacing.md, marginTop: insets.top + 60 }]}>
+        <View style={[styles.sheet, sheetDir, { paddingBottom: insets.bottom + spacing.md, marginTop: insets.top + 60 }]}>
           <View style={[styles.sheetHeader, rowDir]}>
             <Text style={[styles.sheetTitle, dirStyle]} numberOfLines={1}>
               {label ?? triggerPlaceholder}
