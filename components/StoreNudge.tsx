@@ -491,8 +491,8 @@ export function StoreAccountCard({
     leads: settings?.proLeadsPerMonth ?? 100,
   }
   const proLine = ar
-    ? `${n(pro.products)} إعلان شغال · ${n(pro.offers)} عرض · ${n(pro.leads)} مشتري كل شهر${PAID_UI_ENABLED ? ` · ${n(pro.price)} ج.م/شهر` : ''}`
-    : `${pro.products} active listings · ${pro.offers} offers · ${pro.leads} buyers a month${PAID_UI_ENABLED ? ` · ${pro.price} EGP/mo` : ''}`
+    ? `${n(pro.products)} إعلان شغال - ${n(pro.offers)} عرض - ${n(pro.leads)} مشتري كل شهر${PAID_UI_ENABLED ? ` - ${n(pro.price)} ج.م/شهر` : ''}`
+    : `${pro.products} active listings - ${pro.offers} offers - ${pro.leads} buyers a month${PAID_UI_ENABLED ? ` - ${pro.price} EGP/mo` : ''}`
   const openPro = () => router.push('/dashboard/pro')
 
   const perks: { icon: keyof typeof Ionicons.glyphMap; label: string; inf?: boolean }[] = [
@@ -516,7 +516,7 @@ export function StoreAccountCard({
         </View>
         <Text style={[styles.sacUseText, capped && styles.fullText]} numberOfLines={1}>
           {capped
-            ? ar ? `وصلت للحد · ${n(products.used)} من ${n(products.cap)}` : `Limit reached · ${products.used}/${products.cap}`
+            ? ar ? `وصلت للحد - ${n(products.used)} من ${n(products.cap)}` : `Limit reached · ${products.used}/${products.cap}`
             : ar ? `${n(products.used)} من ${n(products.cap)} منتجات` : `${products.used} of ${products.cap} products`}
         </Text>
       </View>
@@ -528,7 +528,7 @@ export function StoreAccountCard({
             <Text style={styles.sacPerkText}>
               {ar ? 'ترويج منتج هدية' : 'Free product promo'}
               {PAID_UI_ENABLED ? (
-                <Text style={styles.sacGiftValue}>{ar ? ` · ${n(p.giftValue)} ج.م` : ` · ${p.giftValue} EGP`}</Text>
+                <Text style={styles.sacGiftValue}>{ar ? ` - ${n(p.giftValue)} ج.م` : ` · ${p.giftValue} EGP`}</Text>
               ) : null}
             </Text>
           </View>
@@ -547,7 +547,7 @@ export function StoreAccountCard({
           <Text style={styles.sacPriceNum}>{fmtPrice(p.price)}</Text>
           <Text style={styles.sacPriceUnit}>{ar ? 'ج.م / شهر' : 'EGP / mo'}</Text>
           {p.price < p.list ? <Text style={styles.sacWas}>{fmtPrice(p.list)}</Text> : null}
-        </View> : <View style={{ flex: 1 }} />}
+        </View> : null}
         <Pressable
           onPress={disabled ? undefined : onConvert}
           disabled={disabled}
@@ -786,7 +786,7 @@ function makeStyles(c: ThemeColors, isDark: boolean) {
       color: 'rgba(255,255,255,0.45)',
       textDecorationLine: 'line-through',
     },
-    sacGo: { flex: 0, paddingHorizontal: 16, paddingVertical: 9 },
+    sacGo: { flex: 1, paddingHorizontal: 16, paddingVertical: 11 },
     sacSub: {
       flexDirection: 'row',
       alignItems: 'center',
