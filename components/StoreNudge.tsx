@@ -21,6 +21,9 @@ import { useStoreNudge } from '@/hooks/useStoreNudge'
 import { fmt, fmtPrice, svText, useStoreValueParams, type StoreValueParams } from '@/lib/storeValue'
 import type { StoreNudgeTrigger } from '@/lib/storeApplication'
 import { PAID_UI_ENABLED } from '@/lib/platform'
+import { ProBolt } from '@/components/ProBolt'
+import { useProStatus, useShowProPick } from '@/hooks/useProStatus'
+import { useSiteSettings } from '@/hooks/useSiteSettings'
 
 const DISMISS_MS = 7 * 24 * 60 * 60 * 1000
 const SOFT_KEY = 'store_nudge_dismissed_until'
@@ -459,6 +462,10 @@ export function StoreAccountCard({
   const { nudge, isClient, loaded } = useStoreNudge()
   const { app, open, loaded: appLoaded } = useMyStoreApplication()
   const [more, setMore] = useState(false)
+  // Pro sits under the store CTA as the quieter option for heavy sellers without a shop.
+  const showPro = useShowProPick()
+  const proStatus = useProStatus()
+  const settings = useSiteSettings()
 
   useEffect(() => {
     if (!isClient) return
@@ -476,6 +483,17 @@ export function StoreAccountCard({
   const n = (x: number) => fmt(x, locale)
   const capped = products.used >= products.cap
   const ratio = products.cap > 0 ? Math.min(1, products.used / products.cap) : 1
+
+  const pro = {
+    price: proStatus?.offers.monthly.price ?? settings?.proMonthlyPrice ?? 250,
+    products: settings?.proActiveProducts ?? 20,
+    offers: settings?.proOffersPerMonth ?? 150,
+    leads: settings?.proLeadsPerMonth ?? 100,
+  }
+  const proLine = ar
+    ? `${n(pro.products)} إعلان شغال · ${n(pro.offers)} عرض · ${n(pro.leads)} مشتري كل شهر${PAID_UI_ENABLED ? ` · ${n(pro.price)} ج.م/شهر` : ''}`
+    : `${pro.products} active listings · ${pro.offers} offers · ${pro.leads} buyers a month${PAID_UI_ENABLED ? ` · ${pro.price} EGP/mo` : ''}`
+  const openPro = () => router.push('/dashboard/pro')
 
   const perks: { icon: keyof typeof Ionicons.glyphMap; label: string; inf?: boolean }[] = [
     { icon: 'cube-outline', label: ar ? 'منتجات' : 'Products', inf: true },
@@ -540,6 +558,22 @@ export function StoreAccountCard({
         </Pressable>
       </View>
 
+      {showPro ? (
+        <View style={[styles.sacPro, rowDir]}>
+          <ProBolt size={18} color="#FFD866" />
+          <View style={{ flex: 1, gap: 1 }}>
+            <Text style={[styles.sacProTitle, dirStyle]}>
+              {ar ? 'مش عندك محل بس بتبيع كتير؟ ' : 'No shop, but you sell a lot? '}
+              <Text style={styles.sacProEm}>{ar ? 'فاتكس برو' : 'Vatix Pro'}</Text>
+            </Text>
+            <Text style={[styles.sacProLine, dirStyle]}>{proLine}</Text>
+          </View>
+          <Pressable onPress={openPro} hitSlop={6} style={styles.sacProGo} accessibilityRole="button">
+            <Text style={styles.sacProGoText}>{ar ? 'اعرف برو ‹' : 'See Pro ›'}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       <View style={[styles.sacSub, rowDir]}>
         {p.trialDays > 0 ? (
           <View style={[styles.trial, rowDir, { flex: 1 }]}>
@@ -559,6 +593,15 @@ export function StoreAccountCard({
       </View>
 
       {more ? <NudgeSplit products={products} offers={offers} full={full} noTrial /> : null}
+      {more && showPro ? (
+        <Pressable onPress={openPro} style={[styles.sacProCmp, rowDir]} accessibilityRole="button">
+          <ProBolt size={13} color="#FFD866" />
+          <Text style={[styles.sacProCmpText, dirStyle]}>
+            <Text style={styles.sacProEm}>{ar ? 'برو: ' : 'Pro: '}</Text>
+            {proLine}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   )
 }
@@ -754,6 +797,39 @@ function makeStyles(c: ThemeColors, isDark: boolean) {
     },
     sacTrialText: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 11, color: '#8ff0c8' },
     sacMore: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+    sacPro: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+      paddingVertical: 8,
+      paddingHorizontal: 10,
+      borderRadius: 12,
+      backgroundColor: 'rgba(255,216,102,0.06)',
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: 'rgba(255,216,102,0.3)',
+    },
+    sacProTitle: { fontFamily: fonts.extraBold, fontSize: 12, color: 'rgba(255,255,255,0.85)' },
+    sacProEm: { fontFamily: fonts.black, color: '#FFD866' },
+    sacProLine: { fontFamily: fonts.bold, fontSize: 10.5, color: 'rgba(255,255,255,0.55)' },
+    sacProGo: {
+      borderWidth: 1,
+      borderColor: 'rgba(255,216,102,0.5)',
+      borderRadius: 9,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+    },
+    sacProGoText: { fontFamily: fonts.black, fontSize: 12, color: '#FFD866' },
+    sacProCmp: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingVertical: 7,
+      paddingHorizontal: 10,
+      borderRadius: 10,
+      backgroundColor: 'rgba(255,216,102,0.06)',
+    },
+    sacProCmpText: { flex: 1, fontFamily: fonts.bold, fontSize: 11, color: 'rgba(255,255,255,0.7)' },
     sacMoreText: { fontFamily: fonts.bold, fontSize: 11, color: 'rgba(255,255,255,0.6)' },
     later: {
       borderRadius: 11,
