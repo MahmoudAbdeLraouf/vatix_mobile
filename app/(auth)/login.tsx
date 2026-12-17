@@ -197,6 +197,7 @@ export default function LoginScreen() {
             visible
             phone={expired.phone}
             password={expired.password}
+            gate={expired.res}
             onClose={() => setExpired(null)}
           />
         )}

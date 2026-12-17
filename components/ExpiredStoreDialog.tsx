@@ -22,6 +22,10 @@ import {
   expiredPayIap,
   expiredPayInstapay,
   expiredPayMobileWallet,
+  expiredProIap,
+  expiredProInstapay,
+  expiredProMobileWallet,
+  type ExpiredLoginResponse,
   getSiteSettings,
   getSubscriptionPlans,
   type PlanData,
@@ -41,6 +45,8 @@ import {
 import {
   getIapProduct,
   iosFallbackDisplayPrice,
+  proIapProduct,
+  SKU_PRO_MONTHLY,
   SKU_SUBSCRIPTION_STORE,
 } from '@/lib/iap-products'
 import { Button } from '@/components/ui/Button'
@@ -62,6 +68,10 @@ const FALLBACK_AMOUNT = 450
 // Convert-to-client entry stays hidden (commit 6943316). Flip to surface the
 // quiet "التحويل لحساب عادي" link under the renew options (§6 of the upsell mockup).
 const SHOW_CONVERT_TO_CLIENT = false
+
+const FALLBACK_PRO_AMOUNT = 250
+
+type Plan = 'store' | 'pro'
 
 type Step =
   | 'choice'
@@ -91,6 +101,8 @@ interface Props {
   visible: boolean
   phone: string
   password: string
+  /** Expired-login gate response; when it offers pro_* options the store can switch to Pro. */
+  gate?: ExpiredLoginResponse | null
   onClose: () => void
 }
 
@@ -108,8 +120,8 @@ function useDir() {
   }
 }
 
-export function ExpiredStoreDialog({ visible, phone, password, onClose }: Props) {
-  const { t } = useLocale()
+export function ExpiredStoreDialog({ visible, phone, password, gate, onClose }: Props) {
+  const { t, locale } = useLocale()
   const { rowDir, dirStyle } = useDir()
   const auth = useAuth()
   const insets = useSafeAreaInsets()
@@ -141,10 +153,22 @@ export function ExpiredStoreDialog({ visible, phone, password, onClose }: Props)
     const n = typeof match.price === 'string' ? Number(match.price) : match.price
     return Number.isFinite(n) ? n : null
   })()
-  const amount = planPrice ?? FALLBACK_AMOUNT
+  const storeAmount = planPrice ?? gate?.storePrice ?? FALLBACK_AMOUNT
+  const proAmount = gate?.proPrice ?? FALLBACK_PRO_AMOUNT
+  const proAvailable = !!gate?.options?.some((o) => o.startsWith('pro_'))
+  const [plan, setPlan] = useState<Plan>('store')
+  const isPro = proAvailable && plan === 'pro'
+  const amount = isPro ? proAmount : storeAmount
+  const autoConvertDate = gate?.autoConvertAt
+    ? new Date(gate.autoConvertAt).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-GB', {
+        day: 'numeric',
+        month: 'long',
+      })
+    : null
 
   useEffect(() => {
     if (!visible) return
+    setPlan('store')
     setStep('choice')
     setError('')
     setBusy(false)
@@ -185,27 +209,33 @@ export function ExpiredStoreDialog({ visible, phone, password, onClose }: Props)
   useEffect(() => {
     if (!IS_IOS || !visible) return
     let cancelled = false
-    const sku = SKU_SUBSCRIPTION_STORE
-    const product = getIapProduct(sku)
-    if (!product) return
+    const skus = proAvailable ? [SKU_SUBSCRIPTION_STORE, SKU_PRO_MONTHLY] : [SKU_SUBSCRIPTION_STORE]
     ;(async () => {
       try {
         await initIap()
-        const sk = await requireIosProduct(sku, product.type)
-        if (cancelled) return
-        const price = typeof sk.price === 'number' ? sk.price : undefined
-        const currency = sk.currency || 'EGP'
-        if (price !== undefined) {
-          setIosPriceMap((m) => ({ ...m, [sku]: { price, currency } }))
-        }
       } catch {
-        /* fall back to iosFallbackDisplayPrice(sku) at render time */
+        return
+      }
+      for (const sku of skus) {
+        const product = sku === SKU_PRO_MONTHLY ? proIapProduct(sku) : getIapProduct(sku)
+        if (!product) continue
+        try {
+          const sk = await requireIosProduct(sku, product.type)
+          if (cancelled) return
+          const price = typeof sk.price === 'number' ? sk.price : undefined
+          const currency = sk.currency || 'EGP'
+          if (price !== undefined) {
+            setIosPriceMap((m) => ({ ...m, [sku]: { price, currency } }))
+          }
+        } catch {
+          /* fall back to iosFallbackDisplayPrice(sku) at render time */
+        }
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [visible])
+  }, [visible, proAvailable])
 
   function handleClose() {
     if (busy || uploading) return
@@ -266,7 +296,8 @@ export function ExpiredStoreDialog({ visible, phone, password, onClose }: Props)
     setError('')
     setBusy(true)
     try {
-      await expiredPayInstapay(phone, password, screenshotUrl, buyerPhone.trim(), 'monthly')
+      if (isPro) await expiredProInstapay(phone, password, screenshotUrl, buyerPhone.trim())
+      else await expiredPayInstapay(phone, password, screenshotUrl, buyerPhone.trim(), 'monthly')
       setStep('instapay-done')
     } catch (e: unknown) {
       setError(authErrorMessage(e, t))
@@ -288,7 +319,8 @@ export function ExpiredStoreDialog({ visible, phone, password, onClose }: Props)
     setError('')
     setBusy(true)
     try {
-      await expiredPayMobileWallet(phone, password, screenshotUrl, buyerPhone.trim(), 'monthly')
+      if (isPro) await expiredProMobileWallet(phone, password, screenshotUrl, buyerPhone.trim())
+      else await expiredPayMobileWallet(phone, password, screenshotUrl, buyerPhone.trim(), 'monthly')
       setStep('mobile-wallet-done')
     } catch (e: unknown) {
       setError(authErrorMessage(e, t))
@@ -301,8 +333,8 @@ export function ExpiredStoreDialog({ visible, phone, password, onClose }: Props)
     if (busy) return
     setError('')
     setBusy(true)
-    const sku = SKU_SUBSCRIPTION_STORE
-    const product = getIapProduct(sku)
+    const sku = isPro ? SKU_PRO_MONTHLY : SKU_SUBSCRIPTION_STORE
+    const product = isPro ? proIapProduct(sku) : getIapProduct(sku)
     if (!product) {
       setError(authErrorMessage(new Error(AUTH_ERR.IAP_PRODUCT_UNAVAILABLE), t))
       setBusy(false)
@@ -339,11 +371,14 @@ export function ExpiredStoreDialog({ visible, phone, password, onClose }: Props)
       setStep('apple-iap')
       const jws = await getIosJws(purchase)
       if (!jws) throw new Error('Could not verify transaction')
-      const res = await expiredPayIap(phone, password, jws, {
-        billingCycle: 'monthly',
+      const meta = {
+        billingCycle: 'monthly' as const,
         ...(customerPrice !== undefined && { customerPrice }),
         customerCurrency,
-      })
+      }
+      const res = isPro
+        ? await expiredProIap(phone, password, jws, meta)
+        : await expiredPayIap(phone, password, jws, meta)
       await finishIosPurchase(purchase, product.isConsumable)
       setStep('apple-iap-done')
       await auth.login(res, undefined)
@@ -425,6 +460,39 @@ export function ExpiredStoreDialog({ visible, phone, password, onClose }: Props)
                   </View>
                   <StoreValue variant="receipt" params={svParams} showTotal={false} showNow={false} />
 
+                  {proAvailable && (
+                    <>
+                      <View style={[styles.planRow, rowDir]}>
+                        {(['store', 'pro'] as const).map((p) => {
+                          const active = plan === p
+                          return (
+                            <Pressable
+                              key={p}
+                              onPress={() => setPlan(p)}
+                              disabled={busy}
+                              style={[styles.planCard, active && styles.planCardActive]}
+                            >
+                              <Text style={[styles.planName, active && styles.planNameActive]}>
+                                {p === 'store' ? t.expiredRecovery.planStore : t.expiredRecovery.planPro}
+                              </Text>
+                              <Text style={styles.planPrice}>
+                                {p === 'store' ? storeAmount : proAmount} {t.currency}
+                              </Text>
+                            </Pressable>
+                          )
+                        })}
+                      </View>
+                      {isPro && (
+                        <Text style={[styles.planNote, dirStyle]}>{t.expiredRecovery.proWarning}</Text>
+                      )}
+                    </>
+                  )}
+                  {!!autoConvertDate && (
+                    <Text style={[styles.planNote, dirStyle]}>
+                      {t.expiredRecovery.autoConvertNotice.replace('{date}', autoConvertDate)}
+                    </Text>
+                  )}
+
                   {/* iOS hides paid entry (App Store §3.1.1) */}
                   {PAID_UI_ENABLED && paySettings.instapayEnabled && (
                     <MethodCard
@@ -453,11 +521,11 @@ export function ExpiredStoreDialog({ visible, phone, password, onClose }: Props)
                   )}
 
                   {IS_IOS && (() => {
-                    const sku = SKU_SUBSCRIPTION_STORE
+                    const sku = isPro ? SKU_PRO_MONTHLY : SKU_SUBSCRIPTION_STORE
                     const priced = iosPriceMap[sku]
                     const priceLabel = priced
                       ? `${priced.price.toFixed(2)} ${priced.currency}`
-                      : iosFallbackDisplayPrice(sku)
+                      : iosFallbackDisplayPrice(sku) ?? `${amount} EGP`
                     return (
                       <MethodCard
                         icon="logo-apple"
@@ -598,7 +666,7 @@ export function ExpiredStoreDialog({ visible, phone, password, onClose }: Props)
                     {t.expiredRecovery.instapayDoneTitle}
                   </Text>
                   <Text style={[styles.doneBody, { marginTop: spacing.sm }, dirStyle]}>
-                    {t.expiredRecovery.instapayDoneBody}
+                    {isPro ? t.expiredRecovery.proDoneBody : t.expiredRecovery.instapayDoneBody}
                   </Text>
                   <View style={{ marginTop: spacing.lg, alignSelf: 'stretch' }}>
                     <Button
@@ -693,7 +761,7 @@ export function ExpiredStoreDialog({ visible, phone, password, onClose }: Props)
                     {t.expiredRecovery.mobileWalletDoneTitle}
                   </Text>
                   <Text style={[styles.doneBody, { marginTop: spacing.sm }, dirStyle]}>
-                    {t.expiredRecovery.mobileWalletDoneBody}
+                    {isPro ? t.expiredRecovery.proDoneBody : t.expiredRecovery.mobileWalletDoneBody}
                   </Text>
                   <View style={{ marginTop: spacing.lg, alignSelf: 'stretch' }}>
                     <Button
@@ -724,7 +792,7 @@ export function ExpiredStoreDialog({ visible, phone, password, onClose }: Props)
                     {t.expiredRecovery.appleDoneTitle}
                   </Text>
                   <Text style={[styles.doneBody, { marginTop: spacing.sm }, dirStyle]}>
-                    {t.expiredRecovery.appleDoneBody}
+                    {isPro ? t.expiredRecovery.proAppleDoneBody : t.expiredRecovery.appleDoneBody}
                   </Text>
                   <View style={{ marginTop: spacing.lg, alignSelf: 'stretch' }}>
                     <Button
@@ -874,6 +942,22 @@ const makeStyles = (colors: ThemeColors, dark = false) => StyleSheet.create({
   pauseTitle: { fontFamily: fonts.black, fontSize: 18, color: colors.heading, textAlign: 'center' },
   pauseSub: { fontFamily: fonts.semiBold, fontSize: 13.5, color: colors.muted, textAlign: 'center' },
   quietLink: { alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 8 },
+  planRow: { flexDirection: 'row', gap: spacing.sm },
+  planCard: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  planCardActive: { borderColor: colors.y, backgroundColor: colors.yellowBg },
+  planName: { fontFamily: fonts.bold, fontSize: 14, color: colors.muted, textAlign: 'center' },
+  planNameActive: { color: colors.heading },
+  planPrice: { fontFamily: fonts.black, fontSize: 15, color: colors.heading, textAlign: 'center' },
+  planNote: { fontFamily: fonts.semiBold, fontSize: 12.5, color: colors.muted, lineHeight: 20 },
   quietLinkText: {
     fontFamily: fonts.bold,
     fontSize: 13,

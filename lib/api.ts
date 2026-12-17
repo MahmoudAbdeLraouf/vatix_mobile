@@ -223,13 +223,26 @@ export interface AuthResponse {
  * subscription has expired. The client must offer one of `options` — currently
  * `pay_instapay`, `pay_mobile_wallet`, or `convert_to_client` — before login can complete.
  */
-export type ExpiredLoginOption = 'convert_to_client' | 'pay_instapay' | 'pay_mobile_wallet'
+export type ExpiredLoginOption =
+  | 'convert_to_client'
+  | 'pay_instapay'
+  | 'pay_mobile_wallet'
+  | 'pro_instapay'
+  | 'pro_mobile_wallet'
+  | 'pro_iap'
 
 export interface ExpiredLoginResponse {
   status: 'expired'
+  userId?: number
   storeType: 'store'
   currentPlanId: number | null
   options: ExpiredLoginOption[]
+  /** Monthly store plan price. */
+  storePrice?: number | null
+  /** Monthly Pro price; present only when Pro is on. */
+  proPrice?: number | null
+  /** When the store auto-converts to a client if it does nothing. */
+  autoConvertAt?: string | null
 }
 
 export type LoginResult = AuthResponse | ExpiredLoginResponse
@@ -701,6 +714,48 @@ export function expiredPayIap(
   metadata?: Record<string, unknown>,
 ): Promise<AuthResponse> {
   return apiFetch('/auth/expired/pay-iap', {
+    method: 'POST',
+    body: JSON.stringify({ phone, password, signedTransaction, metadata }),
+  })
+}
+
+/**
+ * Expired store recovery: switch to Vatix Pro via InstaPay. Pending admin review;
+ * the store→Pro switch runs on approval.
+ */
+export function expiredProInstapay(
+  phone: string,
+  password: string,
+  screenshotKey: string,
+  buyerPhone: string,
+): Promise<{ paymentId: number; status: 'pending_verification' }> {
+  return apiFetch('/auth/expired/pro/instapay', {
+    method: 'POST',
+    body: JSON.stringify({ phone, password, screenshotKey, buyerPhone, cycle: 'monthly' }),
+  })
+}
+
+/** Expired store recovery: switch to Vatix Pro via Mobile Wallet. Same lifecycle as InstaPay. */
+export function expiredProMobileWallet(
+  phone: string,
+  password: string,
+  screenshotKey: string,
+  buyerPhone: string,
+): Promise<{ paymentId: number; status: 'pending_verification' }> {
+  return apiFetch('/auth/expired/pro/mobile-wallet', {
+    method: 'POST',
+    body: JSON.stringify({ phone, password, screenshotKey, buyerPhone, cycle: 'monthly' }),
+  })
+}
+
+/** Expired store recovery: switch to Vatix Pro via Apple IAP — logs straight in as a Pro client. */
+export function expiredProIap(
+  phone: string,
+  password: string,
+  signedTransaction: string,
+  metadata?: Record<string, unknown>,
+): Promise<AuthResponse> {
+  return apiFetch('/auth/expired/pro/iap', {
     method: 'POST',
     body: JSON.stringify({ phone, password, signedTransaction, metadata }),
   })

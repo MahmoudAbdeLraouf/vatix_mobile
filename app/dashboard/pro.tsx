@@ -87,7 +87,7 @@ function fmtDate(iso: string | null | undefined, locale: string): string {
 
 export default function ProScreen() {
   const { t } = useLocale()
-  const { user, refetchUser } = useAuth()
+  const { user, refetchUser, logout } = useAuth()
   const { ar, locale, tx, rowDir, colDir, dirStyle } = useDir()
   const { colors } = useTheme()
   const styles = useStyles()
@@ -115,10 +115,6 @@ export default function ProScreen() {
   const iosSku = status?.offers.monthly.appleProductId || SKU_PRO_MONTHLY
 
   useEffect(() => {
-    if (isStore) {
-      setLoading(false)
-      return
-    }
     let cancelled = false
     ;(async () => {
       try {
@@ -171,6 +167,12 @@ export default function ProScreen() {
   }
 
   async function refreshAfterPaid(proUntil?: string) {
+    // A store that buys Pro is switched to a client and its session is revoked —
+    // skip the refetch (it would 401) and ask it to sign in again from paid-done.
+    if (isStore) {
+      if (proUntil) setPaidUntil(proUntil)
+      return
+    }
     const profile = await finalizePaymentSuccess()
     if (profile) await updateStoredUser(profile)
     await refetchUser()
@@ -332,17 +334,6 @@ export default function ProScreen() {
 
   const title = tx('فاتكس برو', 'Vatix Pro')
 
-  if (isStore) {
-    return (
-      <DashboardLayout title={title}>
-        {notice(tx(
-          'حسابك متجر بالفعل — مفيش حد للإعلانات، فمش محتاج فاتكس برو.',
-          'Your account is already a store — no listing cap, so you don’t need Vatix Pro.',
-        ))}
-      </DashboardLayout>
-    )
-  }
-
   if (loading) {
     return (
       <DashboardLayout title={title}>
@@ -393,6 +384,26 @@ export default function ProScreen() {
       ))}
     </View>
   )
+
+  // A store can switch straight to Pro; spell out what it gives up first.
+  const storeSwitchCard = isStore ? (
+    <View style={[styles.card, styles.warnCard, colDir]}>
+      <View style={[styles.benefitRow, rowDir]}>
+        <Ionicons name="alert-circle" size={18} color={WARN} />
+        <Text style={[styles.cardTitle, dirStyle, { flex: 1 }]}>
+          {tx('لو حوّلت لبرو، حسابك هيبطّل يبقى متجر', 'Switching to Pro ends your store')}
+        </Text>
+      </View>
+      {[
+        tx('صفحة المتجر هتتقفل، والأيام الباقية في اشتراك المتجر هتروح.', 'Your store page closes and any days left on the store plan are lost.'),
+        tx(`لو عندك أكتر من ${fmt(activeCap, locale)} إعلان نشط، الزيادة هتتوقف (تقدر ترجّعها بعدين).`, `Active listings above ${activeCap} are paused (you can bring them back later).`),
+        tx('علامة التوثيق بتفضل معاك ٦٠ يوم.', 'Your verified badge stays for 60 days.'),
+        tx('بعد الدفع هتحتاج تسجّل دخول تاني.', 'You’ll need to sign in again after paying.'),
+      ].map((line) => (
+        <Text key={line} style={[styles.mutedText, dirStyle]}>• {line}</Text>
+      ))}
+    </View>
+  ) : null
 
   // Navy pitch card shown before subscribing.
   const pitchCard = (
@@ -650,6 +661,7 @@ export default function ProScreen() {
           ) : (
             pitchCard
           )}
+          {storeSwitchCard}
           {planCard}
           {iosOffer}
         </View>
@@ -799,18 +811,31 @@ export default function ProScreen() {
             <ProBolt size={34} color={NAVY} />
           </View>
           <Text style={[styles.doneTitle, dirStyle]}>{tx('مبروك! إنت دلوقتي برو', 'Congrats! You’re Pro now')}</Text>
-          <Text style={[styles.doneBody, dirStyle]}>
-            {tx('برو لحد', 'Pro until')} {fmtDate(paidUntil ?? status.proUntil, locale)}
-          </Text>
+          {paidUntil || !isStore ? (
+            <Text style={[styles.doneBody, dirStyle]}>
+              {tx('برو لحد', 'Pro until')} {fmtDate(paidUntil ?? status.proUntil, locale)}
+            </Text>
+          ) : null}
           {!IS_IOS && wallet ? (
             <Text style={[styles.doneBody, dirStyle]}>
               {B.walletBalance}: {fmtPrice(Number(wallet.balance))} {egp}
             </Text>
           ) : null}
+          {isStore ? (
+            <>
+              <Text style={[styles.doneBody, dirStyle]}>
+                {tx('حسابك اتحوّل لبرو. سجّل دخول تاني عشان تكمّل.', 'Your account is now Pro. Sign in again to continue.')}
+              </Text>
+              <View style={styles.doneCtaRow}>
+                <Button label={tx('سجّل دخول', 'Sign in')} variant="primary" onPress={() => { logout() }} />
+              </View>
+            </>
+          ) : (
           <View style={styles.doneCtaRow}>
             <Button label={tx('أضف إعلان', 'Add a listing')} variant="primary" onPress={() => router.replace('/products/add' as never)} />
             <Button label={tx('شوف استهلاكك', 'See your usage')} variant="outline" onPress={() => setStep('pick')} />
           </View>
+          )}
         </View>
       ) : step === 'transfer-done' ? (
         <View style={styles.donePanel}>
@@ -1162,6 +1187,7 @@ const makeStyles = (colors: ThemeColors, dark?: boolean) => StyleSheet.create({
   methodWarn: { fontFamily: fonts.semiBold, fontSize: 11, color: BAD },
   backBtn: { marginTop: spacing.sm, alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 12 },
   backBtnText: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.muted },
+  warnCard: { backgroundColor: WARN_BG, borderColor: dark ? 'rgba(240,140,0,0.4)' : '#FFD8A8' },
   errorBanner: {
     backgroundColor: colors.redBg,
     borderRadius: 14,

@@ -986,6 +986,12 @@ export interface Translations {
     appleProcessing: string
     appleDoneTitle: string
     appleDoneBody: string
+    planStore: string
+    planPro: string
+    proWarning: string
+    autoConvertNotice: string
+    proDoneBody: string
+    proAppleDoneBody: string
   }
   assistant: {
     navLabel: string
@@ -2875,6 +2881,12 @@ export const translations: Record<Locale, Translations> = {
       appleProcessing: 'جاري إتمام الدفع...',
       appleDoneTitle: 'تم تفعيل اشتراكك',
       appleDoneBody: 'تم تجديد اشتراكك بنجاح. يتم تسجيل دخولك الآن.',
+      planStore: 'تجديد المتجر',
+      planPro: 'فاتكس برو',
+      proWarning: 'مع فاتكس برو صفحة المتجر هتتقفل والحساب هيتحول لعميل برو. إعلاناتك هتفضل موجودة.',
+      autoConvertNotice: 'لو مدفعتش، الحساب هيتحول لعميل عادي يوم {date}.',
+      proDoneBody: 'استلمنا طلبك. فاتكس برو هيتفعل بعد المراجعة، وبعدها سجّل دخولك عادي.',
+      proAppleDoneBody: 'تم تفعيل فاتكس برو بنجاح. يتم تسجيل دخولك الآن.',
     },
     assistant: {
       navLabel: 'جيكو', menuSub: 'مساعدة، شكوى، اقتراح، أو دوّر على جهاز', fabLabel: 'اسأل جيكو', pageTitle: 'مساعد جيكو',
@@ -4609,6 +4621,12 @@ export const translations: Record<Locale, Translations> = {
       optionAppleDesc: 'Renew instantly through the App Store',
       appleDoneTitle: 'Subscription activated',
       appleDoneBody: 'Your subscription has been renewed. Signing you in now.',
+      planStore: 'Renew store',
+      planPro: 'Vatix Pro',
+      proWarning: 'With Vatix Pro your store page closes and the account becomes a Pro client. Your listings stay.',
+      autoConvertNotice: "If you don't pay, the account becomes a regular client on {date}.",
+      proDoneBody: "We received your request. Vatix Pro activates after review — then sign in as usual.",
+      proAppleDoneBody: 'Vatix Pro is active. Signing you in now.',
     },
     assistant: {
       navLabel: 'Geeko', menuSub: 'Help, complaints, ideas, or find a device', fabLabel: 'Ask Geeko', pageTitle: 'Geeko assistant',
