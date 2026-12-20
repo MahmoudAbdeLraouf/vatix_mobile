@@ -156,14 +156,14 @@ function useLook() {
 }
 
 /** Segmented bar; past 10 steps it collapses to one continuous bar. */
-function Segments({ progress, required, mini }: { progress: number; required: number; mini?: boolean }) {
+function Segments({ progress, required, mini, dark }: { progress: number; required: number; mini?: boolean; dark?: boolean }) {
   const { styles, ar, rowDir } = useLook()
-  const off = mini ? styles.segOffMini : styles.segOff
+  const off = mini && !dark ? styles.segOffMini : styles.segOff
   if (required > 10) {
     const pct = Math.round((progress / required) * 100)
     return (
       <View style={[mini ? styles.segsMini : styles.segs]}>
-        <View style={[styles.seg, off, { overflow: 'hidden' }]}>
+        <View style={[styles.seg, mini && styles.segThin, dark && styles.segHair, off, { overflow: 'hidden' }]}>
           <View style={[styles.segFill, { width: `${pct}%` }, ar && { alignSelf: 'flex-end' }]} />
         </View>
       </View>
@@ -172,7 +172,7 @@ function Segments({ progress, required, mini }: { progress: number; required: nu
   return (
     <View style={[mini ? styles.segsMini : styles.segs, rowDir]}>
       {Array.from({ length: required }, (_, i) => (
-        <View key={i} style={[styles.seg, mini && styles.segThin, i < progress ? styles.segOn : off]} />
+        <View key={i} style={[styles.seg, mini && styles.segThin, dark && styles.segHair, i < progress ? styles.segOn : off]} />
       ))}
     </View>
   )
@@ -186,7 +186,7 @@ function CloseX({ onPress, light }: { onPress: () => void; light?: boolean }) {
       hitSlop={10}
       accessibilityRole="button"
       accessibilityLabel={ar ? 'إخفاء' : 'Hide'}
-      style={[light ? styles.xLight : styles.xStrip, ar ? { left: light ? 8 : -8 } : { right: light ? 8 : -8 }]}
+      style={[light ? styles.xLight : styles.xStrip, ar ? { left: light ? 0 : -8 } : { right: light ? 0 : -8 }]}
     >
       <Text style={light ? styles.xLightText : styles.xStripText}>✕</Text>
     </Pressable>
@@ -196,41 +196,46 @@ function CloseX({ onPress, light }: { onPress: () => void; light?: boolean }) {
 // ─── Grid card (/products after the 8th result) ─────────────────────────────
 
 export function RecommendGridCard() {
-  const { styles, ar, dirStyle } = useLook()
+  const { styles, ar, dirStyle, rowDir } = useLook()
   const { state, open, dismiss } = useRecommendPromo('grid')
   if (!state) return null
   const claim = state.kind === 'claim'
+  const sub = state.kind === 'progress'
+    ? progressLine(state, ar, false)
+    : claim
+      ? (ar ? `كمّلت ${state.required} من ${state.required}` : `${state.required} of ${state.required} done`)
+      : progressLine(state, ar, false)
   return (
-    <View style={[styles.grid, claim && styles.gridClaim]}>
-      <View style={styles.glow} pointerEvents="none" />
-      <CloseX onPress={dismiss} light />
-      <View style={[styles.giftTile, ar ? styles.selfEnd : styles.selfStart]}>
-        <Text style={styles.giftTileText}>{claim ? '🎉' : '🎁'}</Text>
+    <Pressable
+      onPress={open}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.slim, rowDir, claim && styles.gridClaim, pressed && styles.pressed]}
+    >
+      <View style={styles.slimGlow} pointerEvents="none" />
+      <View style={styles.slimTile}>
+        <Text style={styles.slimTileText}>{claim ? '🎉' : '🎁'}</Text>
       </View>
-      <Text style={[styles.gridTitle, dirStyle]}>
-        {claim ? (ar ? 'هديتك جاهزة!' : 'Your gift is ready!') : (ar ? 'تعرف محل إلكترونيات كويس؟' : 'Know a good electronics store?')}
-      </Text>
-      <Text style={[styles.gridEm, dirStyle]}>
-        {claim ? (ar ? 'اختارها دلوقتي' : 'Pick it now') : (ar ? 'رشّحه وخد هدية' : 'Recommend it, get a gift')}
-      </Text>
-      {state.kind === 'guest' ? (
-        <Text style={[styles.gridSub, dirStyle]}>{progressLine(state, ar, true)}</Text>
-      ) : (
-        <>
-          <Segments progress={claim ? state.required : state.progress} required={state.required} />
-          <Text style={[styles.gridPl, dirStyle]}>
-            {claim
-              ? (ar ? `كمّلت ${state.required} من ${state.required}` : `${state.required} of ${state.required} done`)
-              : progressLine(state, ar, true)}
+      <View style={styles.stripText}>
+        <Text style={[styles.slimTitle, dirStyle]} numberOfLines={1}>
+          {claim ? (ar ? 'هديتك جاهزة! ' : 'Your gift is ready! ') : (ar ? 'تعرف محل كويس؟ ' : 'Know a good store? ')}
+          <Text style={styles.slimEm}>
+            {claim ? (ar ? 'اختارها' : 'Pick it') : (ar ? 'رشّحه وخد هدية' : 'Get a gift')}
           </Text>
-        </>
-      )}
-      <Pressable onPress={open} style={({ pressed }) => [styles.btn, pressed && styles.pressed]}>
-        <Text style={styles.btnText}>
-          {claim ? (ar ? 'اختار هديتك' : 'Pick your gift') : (ar ? '🎁 رشّح محل' : '🎁 Recommend a store')}
         </Text>
-      </Pressable>
-    </View>
+        {state.kind === 'progress' && (
+          <View style={styles.slimSegs}>
+            <Segments progress={state.progress} required={state.required} mini dark />
+          </View>
+        )}
+        <Text style={[styles.slimSub, dirStyle]} numberOfLines={1}>{sub}</Text>
+      </View>
+      <View style={styles.slimGo}>
+        <Text style={styles.slimGoText}>
+          {claim ? (ar ? 'اختار هديتك' : 'Pick gift') : (ar ? 'رشّح' : 'Recommend')}
+        </Text>
+      </View>
+      <CloseX onPress={dismiss} light />
+    </Pressable>
   )
 }
 
@@ -403,25 +408,35 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   selfEnd: { alignSelf: 'flex-end' },
 
   // Navy surfaces
-  grid: { borderRadius: 14, padding: 14, backgroundColor: NAVY, overflow: 'hidden', marginVertical: 6 },
+  slim: {
+    flexDirection: 'row', alignItems: 'center', gap: 11, borderRadius: 14, overflow: 'hidden',
+    paddingVertical: 11, paddingHorizontal: 12, backgroundColor: NAVY, marginTop: 16,
+  },
   gridClaim: { borderWidth: 2, borderColor: colors.y },
+  slimGlow: {
+    position: 'absolute', width: 140, height: 140, borderRadius: 70,
+    backgroundColor: 'rgba(245,184,0,0.14)', bottom: -80, left: -50,
+  },
+  slimTile: {
+    width: 40, height: 40, borderRadius: 12, backgroundColor: colors.y,
+    alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }],
+  },
+  slimTileText: { fontSize: 20 },
+  slimTitle: { fontFamily: fonts.extraBold, fontSize: 13.5, color: colors.white },
+  slimEm: { color: colors.y },
+  slimSegs: { marginTop: 5, marginBottom: 3 },
+  slimSub: { fontFamily: fonts.bold, fontSize: 11, color: 'rgba(255,255,255,0.75)' },
+  slimGo: { backgroundColor: colors.y, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 13 },
+  slimGoText: { fontFamily: fonts.extraBold, fontSize: 12.5, color: NAVY },
   glow: {
     position: 'absolute', width: 220, height: 220, borderRadius: 110,
     backgroundColor: 'rgba(245,184,0,0.14)', bottom: -110, left: -80,
   },
-  giftTile: {
-    width: 48, height: 48, borderRadius: 15, backgroundColor: colors.y,
-    alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }],
-  },
-  giftTileText: { fontSize: 24 },
-  gridTitle: { fontFamily: fonts.extraBold, fontSize: 16, color: colors.white, marginTop: 12 },
-  gridEm: { fontFamily: fonts.extraBold, fontSize: 16, color: colors.y, marginBottom: 6 },
-  gridSub: { fontFamily: fonts.regular, fontSize: 12, color: 'rgba(255,255,255,0.72)', marginBottom: 10 },
-  gridPl: { fontFamily: fonts.bold, fontSize: 11.5, color: 'rgba(255,255,255,0.85)', marginBottom: 10 },
   segs: { flexDirection: 'row', gap: 5, marginTop: 4, marginBottom: 6 },
   segsMini: { flexDirection: 'row', gap: 3 },
   seg: { flex: 1, height: 7, borderRadius: 9 },
   segThin: { height: 5 },
+  segHair: { height: 4 },
   segOn: { backgroundColor: colors.y },
   segOff: { backgroundColor: 'rgba(255,255,255,0.18)' },
   segOffMini: { backgroundColor: '#f3e3a6' },
@@ -432,10 +447,10 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   btnText: { fontFamily: fonts.extraBold, fontSize: 13.5, color: NAVY },
   xLight: {
-    position: 'absolute', top: 8, zIndex: 2, width: 22, height: 22, borderRadius: 11,
-    backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center',
+    position: 'absolute', top: 0, zIndex: 2, width: 22, height: 22, borderBottomEndRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center',
   },
-  xLightText: { fontSize: 11, color: '#c8d3e6' },
+  xLightText: { fontSize: 9, color: '#c8d3e6' },
 
   // Yellow strip
   strip: {
