@@ -14,6 +14,8 @@ export interface MyStoreApplication {
   locationId: number | null
   logo: string
   cover: string | null
+  facebook?: string | null
+  categoryIds?: number[] | null
   reasonCode: string | null
   /** Arabic label for reasonCode, ready to show. */
   reasonLabel: string | null
@@ -50,8 +52,28 @@ export function resubmitStoreApplication(body: {
   locationId?: number
   logo?: string
   cover?: string
+  facebook?: string
+  categoryIds?: number[]
 }) {
   return authPost<MyStoreApplication>('/store-applications/me/resubmit', body)
+}
+
+/** facebook.com paths that are never a store page — mirrors the backend's NOT_A_PAGE. */
+const FB_NOT_A_PAGE = new Set(['groups', 'watch', 'events', 'marketplace', 'gaming', 'hashtag', 'login', 'home.php', 'search', 'reel', 'stories'])
+
+/** Same shape check as the backend's assertStoreDetails (uniqueness is server-only). */
+export function isFacebookPageLink(raw: string): boolean {
+  const key = raw
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z][a-z0-9+.-]*:\/\//, '')
+    .split(/[?#]/)[0]
+    .replace(/^(www\.|m\.|web\.|mbasic\.|touch\.)/, '')
+    .replace(/^fb\.com\//, 'facebook.com/')
+    .replace(/\/+$/, '')
+  if (!key.startsWith('facebook.com/')) return false
+  const path = key.slice('facebook.com/'.length)
+  return !!path && !FB_NOT_A_PAGE.has(path.split('/')[0])
 }
 
 export type StoreNudgeTrigger = 'offer_cap' | 'product_cap' | 'offers' | 'products'

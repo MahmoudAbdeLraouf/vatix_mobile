@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Input } from '@/components/ui/Input'
 import { FileUpload } from '@/components/ui/FileUpload'
+import { CategoryMultiselect } from '@/components/CategoryMultiselect'
 import { useLocale } from '@/contexts/locale'
 import { useAuth } from '@/contexts/auth'
 import { authErrorMessage } from '@/lib/auth'
@@ -16,6 +17,7 @@ import { refreshMyStoreApplication } from '@/hooks/useMyStoreApplication'
 import {
   REASON_EN,
   getMyStoreApplication,
+  isFacebookPageLink,
   resubmitStoreApplication,
   type MyStoreApplication,
 } from '@/lib/storeApplication'
@@ -43,6 +45,8 @@ export default function StoreApplicationScreen() {
   const [description, setDescription] = useState('')
   const [logo, setLogo] = useState('')
   const [cover, setCover] = useState('')
+  const [facebook, setFacebook] = useState('')
+  const [categoryIds, setCategoryIds] = useState<number[]>([])
   const [saving, setSaving] = useState(false)
   const [opening, setOpening] = useState(false)
   const [msg, setMsg] = useState<Msg>(null)
@@ -53,6 +57,8 @@ export default function StoreApplicationScreen() {
     setDescription(a.description ?? '')
     setLogo(a.logo ?? '')
     setCover(a.cover ?? '')
+    setFacebook(a.facebook ?? '')
+    setCategoryIds(a.categoryIds ?? [])
   }, [])
 
   const load = useCallback(async () => {
@@ -83,6 +89,18 @@ export default function StoreApplicationScreen() {
       setMsg({ ok: false, text: ar ? 'شعار المتجر مطلوب' : 'Store logo is required' })
       return
     }
+    if (!facebook.trim()) {
+      setMsg({ ok: false, text: ar ? 'رابط صفحة الفيسبوك مطلوب' : 'Facebook page link is required' })
+      return
+    }
+    if (!isFacebookPageLink(facebook)) {
+      setMsg({ ok: false, text: ar ? 'اكتب رابط صفحة فيسبوك صحيح' : 'Enter a valid Facebook page link' })
+      return
+    }
+    if (!categoryIds.length) {
+      setMsg({ ok: false, text: ar ? 'اختار قسم واحد على الأقل' : 'Pick at least one category' })
+      return
+    }
     setSaving(true)
     setMsg(null)
     try {
@@ -92,6 +110,8 @@ export default function StoreApplicationScreen() {
         locationId: app.locationId ?? undefined,
         logo,
         cover: cover || undefined,
+        facebook: facebook.trim(),
+        categoryIds,
       })
       fill(updated)
       refreshMyStoreApplication()
@@ -310,6 +330,25 @@ export default function StoreApplicationScreen() {
                     ? 'يُفضَّل 1200 × 300 · JPG · PNG · WebP'
                     : 'Recommended 1200 × 300 · JPG · PNG · WebP'
                 }
+              />
+
+              <Input
+                label={ar ? 'صفحة الفيسبوك *' : 'Facebook page *'}
+                value={facebook}
+                onChangeText={setFacebook}
+                placeholder="facebook.com/yourstore"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                style={{ textAlign: 'left', writingDirection: 'ltr' }}
+                leftIcon={<Ionicons name="logo-facebook" size={18} color={colors.subtle} />}
+              />
+
+              <CategoryMultiselect
+                label={ar ? 'بتبيع إيه؟ *' : 'What do you sell? *'}
+                hint={ar ? 'تقدر تختار أي عدد من الأقسام' : 'Pick as many categories as you like'}
+                value={categoryIds}
+                onChange={setCategoryIds}
               />
 
               {msg && (

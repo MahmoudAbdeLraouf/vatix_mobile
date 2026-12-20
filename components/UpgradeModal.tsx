@@ -54,6 +54,8 @@ import {
 } from '@/lib/iap-products'
 import { finalizePaymentSuccess, verifyIapPurchase } from '@/lib/payment'
 import { StoreValue } from '@/components/StoreValue'
+import { CategoryMultiselect } from '@/components/CategoryMultiselect'
+import { isFacebookPageLink } from '@/lib/storeApplication'
 import { StoreApplicationStatusCard } from '@/components/StoreApplicationStatusCard'
 import { refreshMyStoreApplication, useMyStoreApplication } from '@/hooks/useMyStoreApplication'
 import { useBroEnabled } from '@/components/bro/BroEntryCard'
@@ -181,6 +183,8 @@ export function UpgradeModal({ visible, mode, onClose, onSuccess }: Props) {
   const [description, setDescription] = useState('')
   const [logo, setLogo] = useState('')
   const [cover, setCover] = useState('')
+  const [facebook, setFacebook] = useState('')
+  const [categoryIds, setCategoryIds] = useState<number[]>([])
   // Mirrors of logo/cover so a re-render mid-flow can't drop an upload the
   // user already made on the store-info step.
   const logoRef = useRef('')
@@ -211,6 +215,8 @@ export function UpgradeModal({ visible, mode, onClose, onSuccess }: Props) {
     setDescription('')
     setLogo('')
     setCover('')
+    setFacebook('')
+    setCategoryIds([])
     setScreenshotKey('')
     setBuyerPhone('')
     setCancelSubStep('reason')
@@ -352,12 +358,9 @@ export function UpgradeModal({ visible, mode, onClose, onSuccess }: Props) {
   // When the trial is already used, go to payment instead; the store is then
   // created from buildStoreMetadata() once the payment succeeds.
   async function handleTrialSignup() {
-    if (!storeName.trim()) {
-      setErr(ar ? 'اسم المتجر مطلوب' : 'Store name is required')
-      return
-    }
-    if (!effLogo) {
-      setErr(ar ? 'شعار المتجر مطلوب' : 'Store logo is required')
+    const infoErr = storeInfoError()
+    if (infoErr) {
+      setErr(infoErr)
       return
     }
     if (trialUsed) {
@@ -374,6 +377,8 @@ export function UpgradeModal({ visible, mode, onClose, onSuccess }: Props) {
         description: description.trim() || undefined,
         logo: effLogo || undefined,
         cover: effCover || undefined,
+        facebook: facebook.trim(),
+        categoryIds,
       })
       // Approval mode: the user stays a client and gets an application to track.
       if (res && 'storeApplication' in res) {
@@ -415,16 +420,27 @@ export function UpgradeModal({ visible, mode, onClose, onSuccess }: Props) {
       description: description.trim() || undefined,
       logo: effLogo || undefined,
       cover: effCover || undefined,
+      facebook: facebook.trim(),
+      categoryIds,
     }
   }
 
+  // Store-info checks shared by the trial and every payment path. The Facebook
+  // check mirrors the backend's so an IAP purchase never carries details the
+  // server would drop after payment.
+  function storeInfoError(): string {
+    if (!storeName.trim()) return ar ? 'اسم المتجر مطلوب' : 'Store name is required'
+    if (!effLogo) return ar ? 'شعار المتجر مطلوب' : 'Store logo is required'
+    if (!facebook.trim()) return ar ? 'رابط صفحة الفيسبوك مطلوب' : 'Facebook page link is required'
+    if (!isFacebookPageLink(facebook)) return ar ? 'اكتب رابط صفحة فيسبوك صحيح' : 'Enter a valid Facebook page link'
+    if (!categoryIds.length) return ar ? 'اختار قسم واحد على الأقل' : 'Pick at least one category'
+    return ''
+  }
+
   async function handleInstapaySubmit() {
-    if (needsStoreCreation && !storeName.trim()) {
-      setErr(ar ? 'اسم المتجر مطلوب' : 'Store name is required')
-      return
-    }
-    if (needsStoreCreation && !effLogo) {
-      setErr(ar ? 'شعار المتجر مطلوب' : 'Store logo is required')
+    const infoErr = needsStoreCreation ? storeInfoError() : ''
+    if (infoErr) {
+      setErr(infoErr)
       return
     }
     if (!screenshotKey) {
@@ -454,12 +470,9 @@ export function UpgradeModal({ visible, mode, onClose, onSuccess }: Props) {
   }
 
   async function handleMobileWalletSubmit() {
-    if (needsStoreCreation && !storeName.trim()) {
-      setErr(ar ? 'اسم المتجر مطلوب' : 'Store name is required')
-      return
-    }
-    if (needsStoreCreation && !effLogo) {
-      setErr(ar ? 'شعار المتجر مطلوب' : 'Store logo is required')
+    const infoErr = needsStoreCreation ? storeInfoError() : ''
+    if (infoErr) {
+      setErr(infoErr)
       return
     }
     if (!screenshotKey) {
@@ -489,12 +502,9 @@ export function UpgradeModal({ visible, mode, onClose, onSuccess }: Props) {
   }
 
   async function handleWalletPayment() {
-    if (needsStoreCreation && !storeName.trim()) {
-      setErr(ar ? 'اسم المتجر مطلوب' : 'Store name is required')
-      return
-    }
-    if (needsStoreCreation && !effLogo) {
-      setErr(ar ? 'شعار المتجر مطلوب' : 'Store logo is required')
+    const infoErr = needsStoreCreation ? storeInfoError() : ''
+    if (infoErr) {
+      setErr(infoErr)
       return
     }
     setBusy(true)
@@ -528,12 +538,9 @@ export function UpgradeModal({ visible, mode, onClose, onSuccess }: Props) {
   //   8. refresh session + user profile.
   // User-cancels (ErrorCode.UserCancelled == "user-cancelled") return silently to pay-method.
   async function handleAppleIapPurchase() {
-    if (needsStoreCreation && !storeName.trim()) {
-      setErr(ar ? 'اسم المتجر مطلوب' : 'Store name is required')
-      return
-    }
-    if (needsStoreCreation && !effLogo) {
-      setErr(ar ? 'شعار المتجر مطلوب' : 'Store logo is required')
+    const infoErr = needsStoreCreation ? storeInfoError() : ''
+    if (infoErr) {
+      setErr(infoErr)
       return
     }
     const sku = SKU_SUBSCRIPTION_STORE
@@ -710,6 +717,10 @@ export function UpgradeModal({ visible, mode, onClose, onSuccess }: Props) {
                   onLogoChange={handleLogoChange}
                   cover={effCover}
                   onCoverChange={handleCoverChange}
+                  facebook={facebook}
+                  onFacebookChange={setFacebook}
+                  categoryIds={categoryIds}
+                  onCategoryIdsChange={setCategoryIds}
                   err={err}
                   busy={busy}
                   trialUsed={trialUsed}
@@ -898,6 +909,10 @@ function StoreInfoPanel(props: {
   onLogoChange: (v: string) => void
   cover: string
   onCoverChange: (v: string) => void
+  facebook: string
+  onFacebookChange: (v: string) => void
+  categoryIds: number[]
+  onCategoryIdsChange: (ids: number[]) => void
   err: string
   busy: boolean
   trialUsed: boolean
@@ -938,6 +953,27 @@ function StoreInfoPanel(props: {
         value={props.cover}
         onChange={props.onCoverChange}
         aspect="wide"
+      />
+
+      <Input
+        label={ar ? 'صفحة الفيسبوك *' : 'Facebook page *'}
+        value={props.facebook}
+        onChangeText={props.onFacebookChange}
+        placeholder="facebook.com/yourstore"
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+        style={{ textAlign: 'left', writingDirection: 'ltr' }}
+      />
+      <Text style={[styles.fieldHint, { textAlign: ar ? 'right' : 'left' }]}>
+        {ar ? 'رابط صفحة متجرك على فيسبوك — كل صفحة تتربط بمتجر واحد بس' : 'Your store’s Facebook page — each page can link to one store only'}
+      </Text>
+
+      <CategoryMultiselect
+        label={ar ? 'بتبيع إيه؟ *' : 'What do you sell? *'}
+        hint={ar ? 'تقدر تختار أي عدد من الأقسام' : 'Pick as many categories as you like'}
+        value={props.categoryIds}
+        onChange={props.onCategoryIdsChange}
       />
 
       <ErrorBox err={props.err} />
@@ -1722,6 +1758,13 @@ const makeStyles = (colors: ThemeColors, dark = false) => StyleSheet.create({
     fontFamily: fonts.extraBold,
     fontSize: 12.5,
     color: colors.yellowText,
+  },
+  fieldHint: {
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    color: colors.muted,
+    marginTop: -spacing.sm,
+    marginBottom: spacing.md,
   },
   valueMicro: {
     fontFamily: fonts.semiBold,
