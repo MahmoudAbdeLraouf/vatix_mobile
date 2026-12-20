@@ -5,7 +5,15 @@ import { useTheme } from '@/contexts/theme'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import type { SelectOption } from '@/components/ui/SearchableSelect'
-import { BranchFields, type BranchDraft } from '@/components/recommend/BranchFields'
+import {
+  BranchFields,
+  branchError,
+  branchFromLocation,
+  branchInput,
+  EMPTY_BRANCH,
+  type BranchDraft,
+} from '@/components/recommend/BranchFields'
+import type { LocationNode } from '@/lib/api'
 import {
   detectPlatform,
   isValidEgPhone,
@@ -27,8 +35,6 @@ const PLATFORM_BADGE: Record<PagePlatform, { glyph: string; color: string }> = {
   tiktok: { glyph: '♪', color: '#000000' },
 }
 
-const EMPTY_BRANCH: BranchDraft = { locationId: '', mapUrl: '' }
-
 export interface RecommendPrefill {
   name?: string
   locationId?: number
@@ -39,13 +45,14 @@ export interface RecommendPrefill {
 
 interface Props {
   categoryOptions: SelectOption[]
-  locationOptions: SelectOption[]
+  /** Active locations; the form builds the governorate → district pickers from them. */
+  locations: LocationNode[]
   onSubmitted: (result: RecommendResult) => void
   /** Initial values when opened from the store directory. */
   prefill?: RecommendPrefill
 }
 
-export function RecommendForm({ categoryOptions, locationOptions, onSubmitted, prefill }: Props) {
+export function RecommendForm({ categoryOptions, locations, onSubmitted, prefill }: Props) {
   const { locale } = useLocale()
   const ar = locale === 'ar'
   const { colors } = useTheme()
@@ -57,7 +64,7 @@ export function RecommendForm({ categoryOptions, locationOptions, onSubmitted, p
   const [pageUrl, setPageUrl] = useState('')
   const [phone, setPhone] = useState('')
   const [branches, setBranches] = useState<BranchDraft[]>(() =>
-    prefill?.locationId ? [{ locationId: String(prefill.locationId), mapUrl: '' }] : [EMPTY_BRANCH],
+    [prefill?.locationId ? branchFromLocation(locations, prefill.locationId) : EMPTY_BRANCH],
   )
   const [categoryIds, setCategoryIds] = useState<number[]>(() => (prefill?.categoryId ? [prefill.categoryId] : []))
   const [knowFrom, setKnowFrom] = useState<RecommendKnowFrom | null>(null)
@@ -82,7 +89,10 @@ export function RecommendForm({ categoryOptions, locationOptions, onSubmitted, p
         ? 'لينك الصفحة مش مظبوط — حط لينك فيسبوك أو إنستجرام أو تيك توك'
         : 'Invalid page link — use a Facebook, Instagram or TikTok link'
     if (tel && !isValidEgPhone(tel)) return ar ? 'رقم التليفون مش مظبوط' : 'Invalid phone number'
-    if (branches.some((b) => !b.locationId)) return ar ? 'اختار منطقة كل فرع' : 'Choose an area for each branch'
+    for (const b of branches) {
+      const err = branchError(b, locations, ar)
+      if (err) return err
+    }
     if (categoryIds.length === 0) return ar ? 'اختار المحل بيبيع إيه' : 'Choose what the store sells'
     return ''
   }
@@ -99,7 +109,7 @@ export function RecommendForm({ categoryOptions, locationOptions, onSubmitted, p
         name: name.trim(),
         pageUrl: url || undefined,
         phone: tel ? normalizeEgPhone(tel) : undefined,
-        branches: branches.map((b) => ({ locationId: Number(b.locationId), mapUrl: b.mapUrl.trim() || undefined })),
+        branches: branches.map(branchInput),
         categoryIds,
         knowFrom: knowFrom ?? undefined,
         comment: comment.trim() || undefined,
@@ -165,7 +175,7 @@ export function RecommendForm({ categoryOptions, locationOptions, onSubmitted, p
         </Text>
       </View>
 
-      <BranchFields branches={branches} onChange={setBranches} locationOptions={locationOptions} />
+      <BranchFields branches={branches} onChange={setBranches} locations={locations} />
 
       <View>
         <Text style={[styles.label, dirStyle]}>

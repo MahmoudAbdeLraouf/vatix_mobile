@@ -12,7 +12,7 @@ export type RecommendRejectReason = 'already_on_vatix' | 'own_store' | 'admin_re
 export type GiftUnavailableReason = 'disabled' | 'clients_only' | 'leads_monthly' | 'no_eligible_request'
 /** `reason` on a 400/429 from create or claim. */
 export type RecommendErrorReason =
-  | 'invalid_page' | 'invalid_phone' | 'page_or_phone' | 'invalid_location' | 'invalid_category' | 'duplicate' | 'daily_limit'
+  | 'invalid_page' | 'invalid_phone' | 'page_or_phone' | 'invalid_location' | 'district_required' | 'invalid_category' | 'duplicate' | 'daily_limit'
   | 'no_reward' | 'request_required' | 'no_eligible_request' | GiftUnavailableReason
 
 export const KNOW_FROM_OPTIONS: RecommendKnowFrom[] = ['bought', 'nearby', 'online', 'friend', 'other']
@@ -59,6 +59,8 @@ export interface RecommendStatus {
 
 export interface RecommendBranchInput {
   locationId: number
+  /** Free text when the user's district isn't listed («منطقتي مش موجودة»). */
+  otherArea?: string
   mapUrl?: string
 }
 
@@ -261,6 +263,7 @@ export function recommendErrorText(err: unknown, ar: boolean): string {
     case 'invalid_phone': return ar ? 'رقم التليفون مش مظبوط' : 'Phone number is invalid'
     case 'page_or_phone': return ar ? 'حط لينك الصفحة أو رقم التليفون' : 'Add the page link or the phone number'
     case 'invalid_location': return ar ? 'اختار منطقة الفرع' : 'Pick the branch area'
+    case 'district_required': return ar ? 'اختار الحي لكل فرع' : 'Pick the district of each branch'
     case 'invalid_category': return ar ? 'اختار المحل بيبيع إيه' : 'Pick what the store sells'
     case 'duplicate': return ar ? 'إنت رشّحت المحل ده قبل كده' : 'You already recommended this store'
     case 'daily_limit': return ar ? 'وصلت حد الترشيحات النهارده، كمّل بكرة' : "You've hit today's limit — continue tomorrow"

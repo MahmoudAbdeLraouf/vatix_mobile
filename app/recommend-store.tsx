@@ -13,7 +13,7 @@ import { GiftPicker } from '@/components/recommend/GiftPicker'
 import { RecommendForm, type RecommendPrefill } from '@/components/recommend/RecommendForm'
 import { MyRecommendations } from '@/components/recommend/MyRecommendations'
 import { ResultModal } from '@/components/recommend/ResultModal'
-import { getCategories, getLocations, getSiteSettings, localeName } from '@/lib/api'
+import { getCategories, getLocations, getSiteSettings, localeName, type LocationNode } from '@/lib/api'
 import { getRecommendStatus, type RecommendResult, type RecommendStatus } from '@/lib/recommend'
 import { fonts, radius, spacing, type ThemeColors } from '@/constants/theme'
 
@@ -59,7 +59,7 @@ export default function RecommendStoreScreen() {
   const [phase, setPhase] = useState<Phase>('loading')
   const [status, setStatus] = useState<RecommendStatus | null>(null)
   const [categoryOptions, setCategoryOptions] = useState<SelectOption[]>([])
-  const [locationOptions, setLocationOptions] = useState<SelectOption[]>([])
+  const [locations, setLocations] = useState<LocationNode[]>([])
   const [result, setResult] = useState<RecommendResult | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const [directoryOn, setDirectoryOn] = useState(false)
@@ -69,9 +69,9 @@ export default function RecommendStoreScreen() {
   // Ids the form can't show (inactive, sub-category) would submit invisibly — drop them.
   const prefill = useMemo<RecommendPrefill>(() => ({
     ...rawPrefill,
-    locationId: locationOptions.some((o) => o.value === String(rawPrefill.locationId)) ? rawPrefill.locationId : undefined,
+    locationId: locations.some((l) => l.id === rawPrefill.locationId) ? rawPrefill.locationId : undefined,
     categoryId: categoryOptions.some((o) => o.value === String(rawPrefill.categoryId)) ? rawPrefill.categoryId : undefined,
-  }), [rawPrefill, locationOptions, categoryOptions])
+  }), [rawPrefill, locations, categoryOptions])
 
   const scrollRef = useRef<ScrollView>(null)
   const giftY = useRef<number | null>(null)
@@ -89,11 +89,7 @@ export default function RecommendStoreScreen() {
           .filter((c) => c.isActive && !c.parentId)
           .map((c) => ({ value: String(c.id), label: localeName(c.translations, locale) })),
       )
-      setLocationOptions(
-        locs
-          .filter((l) => l.isActive)
-          .map((l) => ({ value: String(l.id), label: localeName(l.translations, locale) })),
-      )
+      setLocations(locs.filter((l) => l.isActive))
       setPhase('ready')
     } catch {
       setPhase('error')
@@ -227,7 +223,7 @@ export default function RecommendStoreScreen() {
         </View>
         <RecommendForm
           categoryOptions={categoryOptions}
-          locationOptions={locationOptions}
+          locations={locations}
           onSubmitted={handleSubmitted}
           prefill={prefill}
         />
