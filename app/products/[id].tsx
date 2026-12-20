@@ -43,6 +43,7 @@ import { FavoriteButton } from '@/components/FavoriteButton'
 import { MessagesBell } from '@/components/MessagesBell'
 import { GeekoHeaderButton } from '@/components/geeko/GeekoHeaderButton'
 import { BroEntryCard } from '@/components/bro/BroEntryCard'
+import { RecommendStrip } from '@/components/recommend/RecommendPromo'
 import { RevealPhone } from '@/components/RevealPhone'
 import { buildWaLink } from '@/lib/whatsapp'
 import { useChatOnlyContact } from '@/hooks/useSiteSettings'
@@ -682,6 +683,12 @@ export default function ProductDetailScreen() {
                   </View>
                 </View>
               )}
+              </View>
+            )}
+
+            {!!owner?.id && !isOwnListing && (
+              <View style={{ marginTop: 8 }}>
+                <RecommendStrip place="pdp" title={{ ar: 'تعرف محل تاني بتثق فيه؟', en: 'Know another store you trust?' }} />
               </View>
             )}
 

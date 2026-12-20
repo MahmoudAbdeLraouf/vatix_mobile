@@ -30,6 +30,7 @@ import {
 import { BroCountPills } from '@/components/bro/BroCountPills'
 import { BroMatchCard } from '@/components/bro/BroMatchCard'
 import { BroOfferCard } from '@/components/bro/BroOfferCard'
+import { RecommendRequestStrip } from '@/components/recommend/RecommendPromo'
 import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Skeleton, SkeletonCard } from '@/components/ui/Skeleton'
@@ -373,6 +374,10 @@ function RequestView({ id }: { id: number }) {
         {onBoard && !searching ? <Text style={[styles.until, dirStyle]}>{b.stripDone.replace('{date}', boardUntilDate)}</Text> : null}
 
         {pollError ? <Text style={[styles.errSmall, dirStyle]}>{b.errGeneric}</Text> : null}
+
+        {offerCount === 0 && offers.length === 0 && matches.length === 0 && status !== 'cancelled' && status !== 'found' ? (
+          <RecommendRequestStrip model={request.modelText} />
+        ) : null}
 
         {matches.length > 0 ? (
           <View style={styles.list}>

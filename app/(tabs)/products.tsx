@@ -44,6 +44,7 @@ import { useTheme } from '@/contexts/theme'
 import { SkeletonProductRow } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { BroEntryCard } from '@/components/bro/BroEntryCard'
+import { RecommendGridCard, RecommendStrip } from '@/components/recommend/RecommendPromo'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { GeekoHeaderButton } from '@/components/geeko/GeekoHeaderButton'
 
@@ -233,7 +234,15 @@ export default function ProductsScreen() {
   const activeLocation = locations.find(l => l.id === locationId)
 
   const renderProduct = useCallback(
-    ({ item }: { item: Product }) => <ProductCard product={item} variant="row" />,
+    ({ item, index }: { item: Product; index: number }) =>
+      index === 7 ? (
+        <View>
+          <ProductCard product={item} variant="row" />
+          <RecommendGridCard />
+        </View>
+      ) : (
+        <ProductCard product={item} variant="row" />
+      ),
     [],
   )
 
@@ -636,6 +645,11 @@ export default function ProductsScreen() {
                     }}
                   />
                 )}
+                {search.trim().length > 0 && !loading && settledKey === currentKey && (
+                  <View style={styles.recommendEmpty}>
+                    <RecommendStrip place="empty" title={{ ar: 'تعرف محل بيبيعها؟', en: 'Know a store that sells it?' }} />
+                  </View>
+                )}
               </>
             }
             renderItem={renderProduct}
@@ -886,6 +900,7 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
     paddingHorizontal: spacing.lg,
     flexGrow: 1,
   },
+  recommendEmpty: { marginTop: 14 },
   cell: {
     paddingBottom: spacing.md,
     backgroundColor: colors.bg,

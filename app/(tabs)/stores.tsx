@@ -21,6 +21,7 @@ import { SkeletonGrid } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { GeekoHeaderButton } from '@/components/geeko/GeekoHeaderButton'
+import { RecommendStoresGhost } from '@/components/recommend/RecommendPromo'
 
 export default function StoresScreen() {
   const { t, locale, isRtl, setLocale } = useLocale()
@@ -91,6 +92,7 @@ export default function StoresScreen() {
               <Ionicons name={isRtl ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.muted} />
             </TouchableOpacity>
           )}
+          <RecommendStoresGhost />
         </View>
       ),
     [searching, crowned, styles, dirOn, isRtl, locale, colors],

@@ -112,11 +112,18 @@ export type AnalyticsEvent =
   | { name: 'post_listing'; params: { product_id: string | number; category_id?: string | number; price?: number } }
   | { name: 'contact_seller'; params: { product_id: string | number; channel: 'phone' | 'whatsapp' | 'chat' } }
   | { name: 'bro_entry_view'; params: { variant: BroEntryVariant } }
+  | { name: 'recommend_card'; params: { action: 'view' | 'click' | 'dismiss'; place: RecommendPlace } }
+
+export type RecommendPlace = 'grid' | 'pdp' | 'request' | 'stores' | 'empty'
 
 // Firebase native SDK removed — funnel events currently no-op so we can ship
 // JS-only updates via `eas update` without a new native binary. Reintroduce a
 // backend or GA4 transport before relying on these events again.
 export async function track(_event: AnalyticsEvent) {}
+
+export function trackRecommend(action: 'view' | 'click' | 'dismiss', place: RecommendPlace) {
+  void track({ name: 'recommend_card', params: { action, place } })
+}
 
 export type TrackedPage = 'product' | 'requests' | 'price_guide' | 'price_guide_model' | 'pricing'
 
