@@ -19,7 +19,7 @@ import { fonts, radius, spacing, type ThemeColors } from '@/constants/theme'
 
 type Phase = 'loading' | 'guest' | 'disabled' | 'error' | 'ready'
 
-type PrefillParams = { name?: string; locationId?: string; categoryId?: string; comment?: string; src?: string }
+type PrefillParams = { storeId?: string; name?: string; locationId?: string; categoryId?: string; comment?: string; src?: string }
 
 const positiveId = (v?: string) => {
   const n = Number(v)
@@ -30,6 +30,7 @@ const positiveId = (v?: string) => {
 function readPrefill(p: PrefillParams): RecommendPrefill {
   const src = p.src === 'directory' || p.src === 'directory_empty' ? p.src : undefined
   return {
+    directoryStoreId: positiveId(p.storeId),
     name: p.name?.trim().slice(0, 100) || undefined,
     locationId: positiveId(p.locationId),
     categoryId: positiveId(p.categoryId),
@@ -65,7 +66,7 @@ export default function RecommendStoreScreen() {
   const [directoryOn, setDirectoryOn] = useState(false)
 
   const params = useLocalSearchParams<PrefillParams>()
-  const rawPrefill = useMemo(() => readPrefill(params), [params.name, params.locationId, params.categoryId, params.comment, params.src]) // eslint-disable-line react-hooks/exhaustive-deps
+  const rawPrefill = useMemo(() => readPrefill(params), [params.storeId, params.name, params.locationId, params.categoryId, params.comment, params.src]) // eslint-disable-line react-hooks/exhaustive-deps
   // Ids the form can't show (inactive, sub-category) would submit invisibly — drop them.
   const prefill = useMemo<RecommendPrefill>(() => ({
     ...rawPrefill,

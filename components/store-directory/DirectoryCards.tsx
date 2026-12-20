@@ -192,7 +192,7 @@ export function PendingCard({ card, filter, recommendOn, onChange }: PendingProp
         </Pressable>
         {recommendOn && (
           <Pressable
-            onPress={() => router.push(recommendRoute({ name: card.name, locationId, categoryId, src: 'directory' }))}
+            onPress={() => router.push(recommendRoute({ directoryStoreId: card.id, name: card.name, locationId, categoryId, src: 'directory' }))}
             style={({ pressed }) => [styles.btn, styles.btnOutline, pressed && styles.pressed]}
           >
             <Text style={[styles.btnText, { color: colors.heading }]}>👍 {ar ? 'رشّحه' : 'Recommend'}</Text>

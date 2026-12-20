@@ -10,6 +10,8 @@ export interface DirectoryFilter {
 
 /** `/recommend-store` with the directory prefill params `app/recommend-store.tsx` reads. */
 export function recommendRoute(p: {
+  /** Directory card id — opens the form in card mode (page link only). */
+  directoryStoreId?: number
   name?: string
   locationId?: number
   categoryId?: number
@@ -17,6 +19,7 @@ export function recommendRoute(p: {
   src: RecommendSource
 }) {
   const params: Record<string, string> = { src: p.src }
+  if (p.directoryStoreId) params.storeId = String(p.directoryStoreId)
   if (p.name?.trim()) params.name = p.name.trim()
   if (p.locationId) params.locationId = String(p.locationId)
   if (p.categoryId) params.categoryId = String(p.categoryId)

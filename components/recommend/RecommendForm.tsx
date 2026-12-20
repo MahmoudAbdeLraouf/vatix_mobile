@@ -36,6 +36,8 @@ const PLATFORM_BADGE: Record<PagePlatform, { glyph: string; color: string }> = {
 }
 
 export interface RecommendPrefill {
+  /** Opened from a directory card: only the Facebook page link is asked, matched against that store. */
+  directoryStoreId?: number
   name?: string
   locationId?: number
   categoryId?: number
@@ -71,6 +73,8 @@ export function RecommendForm({ categoryOptions, locations, onSubmitted, prefill
   const [comment, setComment] = useState(prefill?.comment ?? '')
   // Only the first submit came from the directory; later ones are plain recommendations.
   const [source, setSource] = useState<RecommendSource | undefined>(prefill?.source)
+  const [cardId, setCardId] = useState<number | undefined>(prefill?.directoryStoreId)
+  const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -82,12 +86,11 @@ export function RecommendForm({ categoryOptions, locations, onSubmitted, prefill
   const validate = (): string => {
     const url = pageUrl.trim()
     const tel = phone.trim()
-    if (name.trim().length < 2) return ar ? 'اكتب اسم المحل' : 'Enter the store name'
-    if (!url && !tel) return ar ? 'حط لينك الصفحة أو رقم التليفون' : 'Add the page link or phone number'
-    if (url && !detectPlatform(url))
-      return ar
-        ? 'لينك الصفحة مش مظبوط — حط لينك فيسبوك أو إنستجرام أو تيك توك'
-        : 'Invalid page link — use a Facebook, Instagram or TikTok link'
+    if (!cardId && name.trim().length < 2) return ar ? 'اكتب اسم المحل' : 'Enter the store name'
+    if (!url) return ar ? 'حط لينك صفحة الفيسبوك بتاعة المحل' : "Add the store's Facebook page link"
+    if (!detectPlatform(url))
+      return ar ? 'لينك الصفحة مش مظبوط — حط لينك صفحة الفيسبوك' : 'Page link is invalid — use the Facebook page link'
+    if (cardId) return ''
     if (tel && !isValidEgPhone(tel)) return ar ? 'رقم التليفون مش مظبوط' : 'Invalid phone number'
     for (const b of branches) {
       const err = branchError(b, locations, ar)
@@ -105,17 +108,22 @@ export function RecommendForm({ categoryOptions, locations, onSubmitted, prefill
     try {
       const url = pageUrl.trim()
       const tel = phone.trim()
-      const result = await submitRecommendation({
-        name: name.trim(),
-        pageUrl: url || undefined,
-        phone: tel ? normalizeEgPhone(tel) : undefined,
-        branches: branches.map(branchInput),
-        categoryIds,
-        knowFrom: knowFrom ?? undefined,
-        comment: comment.trim() || undefined,
-        source,
-      })
+      const extra = { knowFrom: knowFrom ?? undefined, comment: comment.trim() || undefined, source }
+      const result = await submitRecommendation(
+        cardId
+          ? { directoryStoreId: cardId, pageUrl: url, ...extra }
+          : {
+              name: name.trim(),
+              pageUrl: url,
+              phone: tel ? normalizeEgPhone(tel) : undefined,
+              branches: branches.map(branchInput),
+              categoryIds,
+              ...extra,
+            },
+      )
       setSource(undefined)
+      setCardId(undefined)
+      setNotice('')
       setName('')
       setPageUrl('')
       setPhone('')
@@ -125,6 +133,16 @@ export function RecommendForm({ categoryOptions, locations, onSubmitted, prefill
       setComment('')
       onSubmitted(result)
     } catch (err) {
+      // Page belongs to another store: drop card mode, keep what was typed, send it as a new store.
+      if (cardId && (err as { body?: { reason?: string } })?.body?.reason === 'page_mismatch') {
+        setCardId(undefined)
+        setNotice(
+          ar
+            ? 'ده مش نفس المحل. لو ده محل تاني، راجع البيانات تحت وابعته كمحل جديد.'
+            : "That's not the same store. If it's a different one, check the details below and send it as a new store.",
+        )
+        return
+      }
       setError(recommendErrorText(err, ar))
     } finally {
       setBusy(false)
@@ -133,18 +151,35 @@ export function RecommendForm({ categoryOptions, locations, onSubmitted, prefill
 
   return (
     <View style={styles.card}>
-      <Input
-        label={ar ? 'اسم المحل' : 'Store name'}
-        required
-        value={name}
-        onChangeText={setName}
-        placeholder={ar ? 'مثلاً: الأمل للموبايلات' : 'e.g. Al Amal Mobiles'}
-        maxLength={150}
-      />
+      {!!notice && (
+        <View style={styles.noticeBox}>
+          <Text style={[styles.noticeText, dirStyle]}>{notice}</Text>
+        </View>
+      )}
+
+      {cardId ? (
+        <View style={{ gap: 4 }}>
+          <Text style={[styles.label, dirStyle]}>{ar ? 'اسم المحل' : 'Store name'}</Text>
+          <Text style={[styles.storeName, dirStyle]}>{name}</Text>
+          <Text style={[styles.hint, dirStyle]}>
+            {ar ? 'اكتب لينك صفحة الفيسبوك بتاعة المحل للتأكيد' : "Add the store's Facebook page link to confirm"}
+          </Text>
+        </View>
+      ) : (
+        <Input
+          label={ar ? 'اسم المحل' : 'Store name'}
+          required
+          value={name}
+          onChangeText={setName}
+          placeholder={ar ? 'مثلاً: الأمل للموبايلات' : 'e.g. Al Amal Mobiles'}
+          maxLength={150}
+        />
+      )}
 
       <View>
         <Input
-          label={ar ? 'لينك صفحة المحل' : 'Store page link'}
+          label={ar ? 'لينك صفحة الفيسبوك' : 'Facebook page link'}
+          required
           value={pageUrl}
           onChangeText={setPageUrl}
           placeholder="facebook.com/…"
@@ -161,23 +196,20 @@ export function RecommendForm({ categoryOptions, locations, onSubmitted, prefill
         />
       </View>
 
-      <View style={{ gap: 4 }}>
-        <Input
-          label={ar ? 'رقم تليفون المحل' : 'Store phone'}
-          value={phone}
-          onChangeText={setPhone}
-          placeholder="01xxxxxxxxx"
-          keyboardType="phone-pad"
-          maxLength={14}
-        />
-        <Text style={[styles.hint, dirStyle]}>
-          {ar ? 'حط اللينك أو الرقم (واحد منهم على الأقل)' : 'Add the link or the number (at least one)'}
-        </Text>
-      </View>
+      {!cardId && (
+        <>
+          <Input
+            label={ar ? 'رقم تليفون المحل (اختياري)' : 'Store phone (optional)'}
+            value={phone}
+            onChangeText={setPhone}
+            placeholder="01xxxxxxxxx"
+            keyboardType="phone-pad"
+            maxLength={14}
+          />
 
-      <BranchFields branches={branches} onChange={setBranches} locations={locations} />
+          <BranchFields branches={branches} onChange={setBranches} locations={locations} />
 
-      <View>
+          <View>
         <Text style={[styles.label, dirStyle]}>
           {ar ? 'بيبيع إيه؟' : 'What does it sell?'} <Text style={{ color: colors.red }}>*</Text>
         </Text>
@@ -195,7 +227,9 @@ export function RecommendForm({ categoryOptions, locations, onSubmitted, prefill
             )
           })}
         </View>
-      </View>
+          </View>
+        </>
+      )}
 
       <View>
         <Text style={[styles.label, dirStyle]}>{ar ? 'تعرفه منين؟' : 'How do you know it?'}</Text>
@@ -264,6 +298,9 @@ const makeStyles = (colors: ThemeColors) =>
     chipTextOn: { fontFamily: fonts.bold, color: colors.heading },
     badge: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
     badgeText: { color: '#fff', fontFamily: fonts.black, fontSize: 12, lineHeight: 16 },
+    storeName: { fontFamily: fonts.bold, fontSize: 15, color: colors.text },
+    noticeBox: { backgroundColor: '#FFF7DC', borderWidth: 1, borderColor: '#F5E3A6', borderRadius: radius.sm, padding: 10 },
+    noticeText: { fontFamily: fonts.bold, fontSize: 13, color: '#7A5A00' },
     errorBox: { backgroundColor: '#FEF2F2', borderRadius: radius.sm, padding: 10 },
     errorText: { fontFamily: fonts.bold, fontSize: 13, color: '#B91C1C' },
   })

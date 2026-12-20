@@ -12,7 +12,7 @@ export type RecommendRejectReason = 'already_on_vatix' | 'own_store' | 'admin_re
 export type GiftUnavailableReason = 'disabled' | 'clients_only' | 'leads_monthly' | 'no_eligible_request'
 /** `reason` on a 400/429 from create or claim. */
 export type RecommendErrorReason =
-  | 'invalid_page' | 'invalid_phone' | 'page_or_phone' | 'invalid_location' | 'district_required' | 'invalid_category' | 'duplicate' | 'daily_limit'
+  | 'invalid_page' | 'invalid_phone' | 'page_required' | 'page_mismatch' | 'store_not_found' | 'invalid_location' | 'district_required' | 'invalid_category' | 'duplicate' | 'daily_limit'
   | 'no_reward' | 'request_required' | 'no_eligible_request' | GiftUnavailableReason
 
 export const KNOW_FROM_OPTIONS: RecommendKnowFrom[] = ['bought', 'nearby', 'online', 'friend', 'other']
@@ -65,12 +65,14 @@ export interface RecommendBranchInput {
 }
 
 export interface RecommendInput {
-  name: string
-  pageUrl?: string
+  /** Card mode: recommending an existing directory store — only the page link is sent. */
+  directoryStoreId?: number
+  name?: string
+  pageUrl: string
   phone?: string
-  branches: RecommendBranchInput[]
+  branches?: RecommendBranchInput[]
   /** Active top-level category ids; at least one, no upper limit. */
-  categoryIds: number[]
+  categoryIds?: number[]
   knowFrom?: RecommendKnowFrom
   comment?: string
   /** Where the form was opened from, for directory funnel stats. */
@@ -261,7 +263,9 @@ export function recommendErrorText(err: unknown, ar: boolean): string {
   switch (e?.body?.reason) {
     case 'invalid_page': return ar ? 'لينك الصفحة مش مظبوط — حط لينك فيسبوك أو إنستجرام أو تيك توك' : 'Page link is invalid — use a Facebook, Instagram or TikTok link'
     case 'invalid_phone': return ar ? 'رقم التليفون مش مظبوط' : 'Phone number is invalid'
-    case 'page_or_phone': return ar ? 'حط لينك الصفحة أو رقم التليفون' : 'Add the page link or the phone number'
+    case 'page_required': return ar ? 'اكتب رابط صفحة الفيسبوك بتاعة المحل' : "Add the store's Facebook page link"
+    case 'page_mismatch': return ar ? 'ده مش نفس المحل' : "That's not the same store"
+    case 'store_not_found': return ar ? 'المحل ده مش موجود' : "This store doesn't exist"
     case 'invalid_location': return ar ? 'اختار منطقة الفرع' : 'Pick the branch area'
     case 'district_required': return ar ? 'اختار الحي لكل فرع' : 'Pick the district of each branch'
     case 'invalid_category': return ar ? 'اختار المحل بيبيع إيه' : 'Pick what the store sells'
