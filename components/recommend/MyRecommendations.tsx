@@ -77,6 +77,7 @@ export function MyRecommendations({ refreshKey }: { refreshKey: number }) {
             <Text style={[styles.name, dirStyle]} numberOfLines={1}>{r.name}</Text>
             <Text style={[styles.muted, dirStyle]}>{formatRecommendDate(r.createdAt, ar)}</Text>
             {!r.counted && <Text style={[styles.muted, dirStyle]}>{rejectReasonText(r.rejectReason, ar)}</Text>}
+            {r.pageCheckStatus === 'verified' && <Text style={[styles.muted, dirStyle, { color: '#0B4FBF', fontFamily: fonts.bold }]}>{ar ? 'صفحة متأكدة ✓' : 'Page verified ✓'}</Text>}
           </View>
           <View style={[styles.pill, { backgroundColor: PILL[r.storeStatus].bg }]}>
             <Text style={[styles.pillText, { color: PILL[r.storeStatus].fg }]}>{storeStatusText(r.storeStatus, ar)}</Text>

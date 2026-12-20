@@ -22,7 +22,7 @@ export function ResultModal({ result, onClose }: { result: RecommendResult | nul
     ? ar ? 'هنراجع المحل ونكلمه قريب.' : "We'll review the store and contact it soon."
     : ar ? `فاضل ${remaining} وتاخد هديتك 🎁` : `${remaining} more to get your gift 🎁`
   if (!result.counted) {
-    emoji = 'ℹ️'
+    emoji = result.pagePending ? '⏳' : 'ℹ️'
     title = ar ? 'الترشيح وصل' : 'Recommendation received'
     body = rejectReasonText(result.rejectReason, ar)
   } else if (result.rewardUnlocked) {

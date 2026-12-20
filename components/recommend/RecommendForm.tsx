@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useLocale } from '@/contexts/locale'
 import { useTheme } from '@/contexts/theme'
@@ -20,6 +20,7 @@ import {
   KNOW_FROM_OPTIONS,
   knowFromLabel,
   normalizeEgPhone,
+  previewPage,
   recommendErrorText,
   submitRecommendation,
   type PagePlatform,
@@ -79,6 +80,18 @@ export function RecommendForm({ categoryOptions, locations, onSubmitted, prefill
   const [busy, setBusy] = useState(false)
 
   const platform = pageUrl.trim() ? detectPlatform(pageUrl.trim()) : null
+  const [pageTitle, setPageTitle] = useState<{ url: string; title: string } | null>(null)
+
+  // Look the page up shortly after the link is typed or pasted.
+  useEffect(() => {
+    const url = pageUrl.trim()
+    if (platform !== 'facebook') return
+    let cancelled = false
+    const t = setTimeout(() => {
+      previewPage(url).then((r) => { if (!cancelled && r?.ok && r.title) setPageTitle({ url, title: r.title }) }).catch(() => {})
+    }, 600)
+    return () => { cancelled = true; clearTimeout(t) }
+  }, [pageUrl, platform])
 
   const toggleCategory = (id: number) =>
     setCategoryIds((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]))
@@ -194,6 +207,7 @@ export function RecommendForm({ categoryOptions, locations, onSubmitted, prefill
             ) : undefined
           }
         />
+        {pageTitle?.url === pageUrl.trim() && <Text style={[styles.hint, dirStyle, { marginTop: 4 }]}>{ar ? `الصفحة: «${pageTitle.title}»` : `Page: «${pageTitle.title}»`}</Text>}
       </View>
 
       {!cardId && (
