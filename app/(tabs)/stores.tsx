@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useLocale } from '@/contexts/locale'
-import { getCrownedStores, getStores, type CrownedStore, Store } from '@/lib/api'
+import { getCrownedStores, getSiteSettings, getStores, type CrownedStore, Store } from '@/lib/api'
 import { StoreCard } from '@/components/StoreCard'
 import { CrownedStoreRail } from '@/components/CrownedStoreRail'
 import { MessagesBell } from '@/components/MessagesBell'
@@ -31,6 +31,7 @@ export default function StoresScreen() {
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
+  const [dirOn, setDirOn] = useState(false)
 
   const load = useCallback(() => {
     setLoading(true)
@@ -48,6 +49,13 @@ export default function StoresScreen() {
   useEffect(() => {
     load()
   }, [load])
+
+  // Optional entry — a failed settings fetch just hides the «دليل المحلات» link.
+  useEffect(() => {
+    getSiteSettings()
+      .then(s => setDirOn(!!s.storeDirectoryEnabled))
+      .catch(() => {})
+  }, [])
 
   // Memoized so FlatList's `data` prop stays referentially stable across
   // unrelated re-renders (header language toggle, notif icon presses etc.) —
@@ -67,11 +75,25 @@ export default function StoresScreen() {
   const listHeader = useMemo(
     () =>
       searching ? null : (
-        <View style={styles.railBleed}>
-          <CrownedStoreRail stores={crowned} />
+        <View style={styles.headerStack}>
+          <View style={styles.railBleed}>
+            <CrownedStoreRail stores={crowned} />
+          </View>
+          {dirOn && (
+            <TouchableOpacity
+              style={[styles.dirEntry, { flexDirection: isRtl ? 'row-reverse' : 'row' }]}
+              onPress={() => router.push('/store-directory' as never)}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.dirEntryText, { textAlign: isRtl ? 'right' : 'left' }]}>
+                {locale === 'ar' ? '⭐ محلات رشّحها الناس' : '⭐ Stores people recommend'}
+              </Text>
+              <Ionicons name={isRtl ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.muted} />
+            </TouchableOpacity>
+          )}
         </View>
       ),
-    [searching, crowned, styles],
+    [searching, crowned, styles, dirOn, isRtl, locale, colors],
   )
 
   const renderStore = useCallback(
@@ -203,6 +225,26 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   list: {
     padding: spacing.lg,
     gap: spacing.lg,
+  },
+  headerStack: {
+    gap: spacing.md,
+  },
+  dirEntry: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  dirEntryText: {
+    flex: 1,
+    fontFamily: fonts.bold,
+    fontSize: 14,
+    color: colors.text,
   },
   // Cancel the list side padding; the rail insets itself as a rounded panel.
   railBleed: {

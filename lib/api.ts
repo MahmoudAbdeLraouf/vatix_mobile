@@ -262,6 +262,7 @@ export interface UserActionFlags {
   showStoreCategoriesBrandsDialog?: boolean
   showStoreVerifyDialog?: boolean
   showPromoGiftOfferDialog?: boolean
+  showRecommendStoreDialog?: boolean
   subscriptionEndsAt?: string | null
   promoCreditsBalance?: number
 }
@@ -1098,6 +1099,12 @@ export interface SiteSettings {
   proActiveProducts?: number
   proOffersPerMonth?: number
   proLeadsPerMonth?: number
+  /** Store recommendations ("رشّح محل"). */
+  storeRecommendEnabled?: boolean
+  /** Counted recommendations per period that unlock one gift. */
+  storeRecommendRequired?: number
+  /** Public store directory ("دليل المحلات"). */
+  storeDirectoryEnabled?: boolean
 }
 
 export function getSubscriptionPlans(): Promise<PlanData[]> {

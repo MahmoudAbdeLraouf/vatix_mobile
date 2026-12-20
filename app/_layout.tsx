@@ -33,6 +33,7 @@ import { UsePromoCreditsDialogTrigger } from '@/components/UsePromoCreditsDialog
 import { CategoriesBrandsDialogTrigger } from '@/components/CategoriesBrandsDialogTrigger'
 import { StoreVerifyDialogTrigger } from '@/components/StoreVerifyDialogTrigger'
 import { PromoGiftOfferDialogTrigger } from '@/components/PromoGiftOfferDialogTrigger'
+import { RecommendStoreSheetTrigger } from '@/components/RecommendStoreSheetTrigger'
 import { StoreNudgeCard } from '@/components/StoreNudge'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { installGlobalErrorHandler } from '@/lib/globalErrorHandler'
@@ -154,6 +155,7 @@ function RootLayout() {
               <CategoriesBrandsDialogTrigger />
               <StoreVerifyDialogTrigger />
               <PromoGiftOfferDialogTrigger />
+              <RecommendStoreSheetTrigger />
               <StoreNudgeCard />
             </LoginGateProvider>
           </AuthProvider>

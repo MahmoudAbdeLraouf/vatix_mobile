@@ -26,6 +26,7 @@ import { getMyInvites, inviteCapLeft } from '@/lib/invites'
 import { getMyStoreApplication, type MyStoreApplication } from '@/lib/storeApplication'
 import { StoreAccountCard } from '@/components/StoreNudge'
 import { ProDashboardCard } from '@/components/ProDashboardCard'
+import { RecommendStoreCard } from '@/components/RecommendStoreCard'
 import type { PendingUpgradeRequest, Product, PromoInfo, StorePromotionOffer, UserProfile, WalletBalance } from '@/lib/api'
 import { markRated } from '@/lib/rate-app-engagement'
 import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
@@ -394,6 +395,7 @@ export default function MoreScreen() {
         </View>
 
         {isClient && <ProDashboardCard />}
+        <RecommendStoreCard />
         {/* Persistent convert-to-store card (or the application status once they applied) */}
         {isClient && SUBSCRIPTION_UI_ENABLED && (
           <StoreAccountCard
@@ -484,7 +486,14 @@ export default function MoreScreen() {
         <Section
           title={ar ? 'لوحة التحكم' : 'Dashboard'}
           dirStyle={dirStyle}
-          header={<PriceGuideCard ar={ar} rowDir={rowDir} colDir={colDir} dirStyle={dirStyle} />}
+          header={
+            <View style={styles.headerCards}>
+              <PriceGuideCard ar={ar} rowDir={rowDir} colDir={colDir} dirStyle={dirStyle} />
+              {siteSettings?.storeRecommendEnabled === true && (
+                <RecommendEntryCard ar={ar} rowDir={rowDir} colDir={colDir} dirStyle={dirStyle} />
+              )}
+            </View>
+          }
         >
           {!isStore && !!storeApplication && (
             <MoreRow {...rowProps} icon="document-text-outline" label={ar ? 'طلب المتجر' : 'Store application'} onPress={() => router.push('/dashboard/store-application' as never)} />
@@ -709,6 +718,40 @@ function PriceGuideCard({ ar, rowDir, colDir, dirStyle }: DirProps & { ar: boole
   )
 }
 
+// Compact entry to «رشّح محل», sits under the price guide while the feature is on.
+function RecommendEntryCard({ ar, rowDir, colDir, dirStyle }: DirProps & { ar: boolean }) {
+  const styles = useStyles()
+  const required = useSiteSettings()?.storeRecommendRequired
+  return (
+    <Pressable
+      onPress={() => router.push('/recommend-store' as never)}
+      accessibilityRole="button"
+      accessibilityLabel={ar ? 'رشّح محل' : 'Recommend a store'}
+      style={({ pressed }) => [styles.rcm, rowDir, pressed && { opacity: 0.85 }]}
+    >
+      <View style={styles.rcmIcon}>
+        <Ionicons name="gift" size={22} color={lightColors.dk} />
+      </View>
+      <View style={[styles.rcmText, colDir]}>
+        <View style={[styles.rcmTitleRow, rowDir]}>
+          <Text style={[styles.rcmTitle, dirStyle]} numberOfLines={1}>{ar ? 'رشّح محل وخد هدية' : 'Recommend a store, get a gift'}</Text>
+          <View style={styles.rcmNew}>
+            <Text style={styles.rcmNewText}>{ar ? 'جديد' : 'New'}</Text>
+          </View>
+        </View>
+        <Text style={[styles.rcmSub, dirStyle]} numberOfLines={1}>
+          {required
+            ? ar ? `${required} ترشيحات = هدية ليك 🎁` : `${required} recommendations = a gift 🎁`
+            : ar ? 'رشّح المحلات اللي بتتعامل معاها 🎁' : 'Recommend the shops you deal with 🎁'}
+        </Text>
+      </View>
+      <View style={styles.rcmGo}>
+        <Text style={styles.rcmGoText}>{ar ? 'رشّح' : 'Go'}</Text>
+      </View>
+    </Pressable>
+  )
+}
+
 function MoreRow({
   ar,
   rowDir,
@@ -882,6 +925,33 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
     overflow: 'hidden',
     ...(dark ? { borderWidth: 1, borderColor: colors.border } : shadow.ss),
   },
+  headerCards: { gap: 10 },
+  rcm: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(245,184,0,.55)',
+    backgroundColor: colors.yellowBg,
+  },
+  rcmIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.y,
+  },
+  rcmText: { flex: 1, gap: 2 },
+  rcmTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rcmTitle: { flexShrink: 1, fontFamily: fonts.black, fontSize: 14, color: colors.heading },
+  rcmNew: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: radius.full, backgroundColor: lightColors.dk },
+  rcmNewText: { fontFamily: fonts.extraBold, fontSize: 9.5, color: colors.y },
+  rcmSub: { fontFamily: fonts.bold, fontSize: 12, color: colors.yellowText },
+  rcmGo: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.full, backgroundColor: colors.y },
+  rcmGoText: { fontFamily: fonts.black, fontSize: 12.5, color: lightColors.dk },
   pg: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,

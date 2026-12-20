@@ -41,6 +41,7 @@ import {
 } from '@/lib/api'
 import { markActionSeen } from '@/lib/auth'
 import { getBroBoard, type BroBoardItem } from '@/lib/bro'
+import { getRecommendStatus } from '@/lib/recommend'
 import {
   markShown as markRateAppShown,
   recordActiveDay,
@@ -65,6 +66,7 @@ import { ErrorState } from '@/components/ui/ErrorState'
 import { Logo } from '@/components/ui/Logo'
 import { colors, darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/contexts/theme'
+import { useSiteSettings } from '@/hooks/useSiteSettings'
 
 const { width: SCREEN_W } = Dimensions.get('window')
 const GRID_GAP = 14
@@ -187,6 +189,18 @@ export default function HomeScreen() {
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginGate()
   const broEnabled = useBroEnabled()
+  const siteSettings = useSiteSettings()
+  const recommendOn = siteSettings?.storeRecommendEnabled === true
+  // Signed-in users see their own progress dots; guests get the settings quota with nothing filled.
+  const [rcStatus, setRcStatus] = useState<{ progress: number; required: number } | null>(null)
+  useEffect(() => {
+    if (!recommendOn || !user) { setRcStatus(null); return }
+    let alive = true
+    getRecommendStatus()
+      .then(st => { if (alive && st) setRcStatus({ progress: st.progress, required: st.required }) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [recommendOn, user])
   const { mode, colors } = useTheme()
   const styles = themedStyles[mode]
 
@@ -558,6 +572,62 @@ export default function HomeScreen() {
           </Section>
         )}
 
+        {/* Recommend a store — after the stores rail */}
+        {recommendOn && (() => {
+          const ar = locale === 'ar'
+          const required = rcStatus?.required ?? siteSettings?.storeRecommendRequired ?? 0
+          const done = Math.min(rcStatus?.progress ?? 0, required)
+          return (
+            <View style={styles.rcCard}>
+              <View style={styles.rcStripe} />
+              <View style={styles.rcTop}>
+                <View style={styles.rcIcon}>
+                  <Ionicons name="gift" size={26} color={lightColors.dk} />
+                </View>
+                <View style={styles.rcHeadText}>
+                  <View style={styles.rcTag}>
+                    <Text style={styles.rcTagText}>{ar ? 'هدية من Vatix' : 'A gift from Vatix'}</Text>
+                  </View>
+                  <Text style={[styles.rcTitle, pgDir]}>
+                    {required
+                      ? ar ? `رشّح ${required} محلات وخد هديتك` : `Recommend ${required} shops, get your gift`
+                      : ar ? 'رشّح محل وخد هديتك' : 'Recommend a shop, get your gift'}
+                  </Text>
+                  <Text style={[styles.rcSub, pgDir]}>
+                    {ar ? 'المحلات اللي بتثق فيها تساعد غيرك يشتري صح.' : 'The shops you trust help others buy right.'}
+                  </Text>
+                </View>
+              </View>
+              {required > 0 && (
+                <View style={styles.rcProg}>
+                  <View style={styles.rcDots}>
+                    {Array.from({ length: required }, (_, i) => (
+                      <View key={i} style={[styles.rcDot, i < done ? styles.rcDotOn : styles.rcDotOff]}>
+                        <Text style={[styles.rcDotText, i < done && styles.rcDotTextOn]}>{i < done ? '✓' : i + 1}</Text>
+                      </View>
+                    ))}
+                    <View style={[styles.rcDot, styles.rcDotGift]}>
+                      <Ionicons name="gift" size={14} color={colors.yellowText} />
+                    </View>
+                  </View>
+                  <Text style={styles.rcProgText}>{ar ? `رشّحت ${done} من ${required}` : `${done} of ${required} done`}</Text>
+                </View>
+              )}
+              <View style={styles.rcCtas}>
+                <TouchableOpacity style={styles.rcGo} activeOpacity={0.85} onPress={() => router.push('/recommend-store' as never)}>
+                  <Text style={styles.rcGoText}>{ar ? 'رشّح محل' : 'Recommend a shop'}</Text>
+                  <Ionicons name={isRtl ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.y} />
+                </TouchableOpacity>
+                {siteSettings?.storeDirectoryEnabled === true && (
+                  <TouchableOpacity activeOpacity={0.7} onPress={() => router.push('/stores/recommended' as never)}>
+                    <Text style={styles.rcLnk}>{ar ? 'المحلات المرشّحة' : 'Recommended stores'}</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          )
+        })()}
+
         {!IS_IOS && brands.length > 0 && (
           <Section title={t.brands}>
             <View style={styles.brandsGrid}>
@@ -573,7 +643,7 @@ export default function HomeScreen() {
         </Text>
       </>
     ),
-    [t, crowned, plainStores, brands, locale, styles],
+    [t, crowned, plainStores, brands, locale, isRtl, styles, colors, recommendOn, rcStatus, siteSettings, pgDir],
   )
 
   return (
@@ -829,6 +899,56 @@ const makeStyles = (colors: ThemeColors, dark: boolean) => StyleSheet.create({
   storeCardWide: {
     width: 150,
   },
+  rcCard: {
+    marginTop: 16,
+    marginHorizontal: spacing.lg,
+    padding: spacing.lg,
+    paddingTop: spacing.lg + 4,
+    borderRadius: 20,
+    backgroundColor: colors.card,
+    overflow: 'hidden',
+    gap: 14,
+    borderWidth: dark ? 1 : 0,
+    borderColor: colors.border,
+    ...shadow.sm,
+  },
+  rcStripe: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, backgroundColor: colors.y },
+  rcTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  rcIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.y,
+  },
+  rcHeadText: { flex: 1, gap: 4, alignItems: 'flex-start' },
+  rcTag: { paddingHorizontal: 9, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.yellowBg },
+  rcTagText: { fontFamily: fonts.extraBold, fontSize: 10.5, lineHeight: 16, color: colors.yellowText },
+  rcTitle: { fontFamily: fonts.black, fontSize: 16, lineHeight: 24, color: colors.heading },
+  rcSub: { fontFamily: fonts.semiBold, fontSize: 12.5, lineHeight: 20, color: colors.muted },
+  rcProg: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  rcDots: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rcDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  rcDotOn: { backgroundColor: colors.heading },
+  rcDotOff: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.muted },
+  rcDotGift: { backgroundColor: colors.yellowBg, borderWidth: 1.5, borderColor: colors.y },
+  rcDotText: { fontFamily: fonts.bold, fontSize: 12, color: colors.muted },
+  rcDotTextOn: { color: colors.card },
+  rcProgText: { fontFamily: fonts.bold, fontSize: 12, color: colors.muted },
+  rcCtas: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  rcGo: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: lightColors.dk,
+  },
+  rcGoText: { fontFamily: fonts.black, fontSize: 14, color: '#fff' },
+  rcLnk: { fontFamily: fonts.bold, fontSize: 12.5, color: colors.heading, textDecorationLine: 'underline' },
   pgBand: {
     marginTop: 28,
     marginHorizontal: spacing.lg,
