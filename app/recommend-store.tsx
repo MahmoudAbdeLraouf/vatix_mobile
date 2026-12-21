@@ -7,6 +7,7 @@ import { useLocale } from '@/contexts/locale'
 import { useAuth } from '@/contexts/auth'
 import { useTheme } from '@/contexts/theme'
 import { Button } from '@/components/ui/Button'
+import { AppTopBar } from '@/components/DashboardLayout'
 import type { SelectOption } from '@/components/ui/SearchableSelect'
 import { ProgressHero } from '@/components/recommend/ProgressHero'
 import { GiftPicker } from '@/components/recommend/GiftPicker'
@@ -235,40 +236,16 @@ export default function RecommendStoreScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
-      <View style={[styles.header, rowDir]}>
-        <Pressable onPress={goBack} hitSlop={8} style={styles.headerBtn} accessibilityLabel={ar ? 'رجوع' : 'Back'}>
-          <Ionicons name={ar ? 'chevron-forward' : 'chevron-back'} size={22} color={colors.heading} />
-        </Pressable>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {ar ? 'رشّح محل' : 'Recommend a store'}
-        </Text>
-        <View style={styles.headerBtn} />
-      </View>
-      {body}
+      <AppTopBar title={ar ? 'رشّح محل' : 'Recommend a store'} onBack={goBack} />
+      <View style={styles.body}>{body}</View>
       <ResultModal result={result} onClose={handleResultClose} />
     </SafeAreaView>
   )
 }
 
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.card,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  headerBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: {
-    flex: 1,
-    textAlign: 'center',
-    fontFamily: fonts.bold,
-    fontSize: 16,
-    color: colors.heading,
-  },
+  safe: { flex: 1, backgroundColor: colors.hero },
+  body: { flex: 1, backgroundColor: colors.bg },
   scroll: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
   loader: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   message: {

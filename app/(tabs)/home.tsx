@@ -619,7 +619,7 @@ export default function HomeScreen() {
                   <Ionicons name={isRtl ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.y} />
                 </TouchableOpacity>
                 {siteSettings?.storeDirectoryEnabled === true && (
-                  <TouchableOpacity activeOpacity={0.7} onPress={() => router.push('/stores/recommended' as never)}>
+                  <TouchableOpacity activeOpacity={0.7} onPress={() => router.push('/store-directory' as never)}>
                     <Text style={styles.rcLnk}>{ar ? 'المحلات المرشّحة' : 'Recommended stores'}</Text>
                   </TouchableOpacity>
                 )}

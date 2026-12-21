@@ -19,6 +19,7 @@ import { useLocale } from '@/contexts/locale'
 import { useAuth } from '@/contexts/auth'
 import { useTheme } from '@/contexts/theme'
 import { ErrorState } from '@/components/ui/ErrorState'
+import { AppTopBar } from '@/components/DashboardLayout'
 import { SearchableSelect, type SelectOption } from '@/components/ui/SearchableSelect'
 import { JoinedCard, PendingCard } from '@/components/store-directory/DirectoryCards'
 import { RecommendBanner, RecommendInlineCard, RecommendPill } from '@/components/store-directory/RecommendCta'
@@ -166,36 +167,28 @@ export default function StoreDirectoryScreen() {
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/stores' as never))
 
-  const header = (
-    <View style={[styles.header, rowDir]}>
-      <Pressable onPress={goBack} hitSlop={8} style={styles.headerBtn} accessibilityLabel={ar ? 'رجوع' : 'Back'}>
-        <Ionicons name={ar ? 'chevron-forward' : 'chevron-back'} size={22} color={colors.heading} />
-      </Pressable>
-      <Text style={styles.headerTitle} numberOfLines={1}>
-        {ar ? 'محلات رشّحها الناس' : 'Stores people recommend'}
-      </Text>
-      <View style={styles.headerBtn} />
-    </View>
-  )
+  const header = <AppTopBar title={ar ? 'محلات رشّحها الناس' : 'Stores people recommend'} onBack={goBack} />
 
   if (phase !== 'ready') {
     return (
       <SafeAreaView edges={['top']} style={styles.safe}>
         {header}
-        {phase === 'loading' ? (
-          <View style={styles.loader}><ActivityIndicator color={colors.y} /></View>
-        ) : phase === 'error' ? (
-          <ErrorState kind="network" onRetry={loadMeta} />
-        ) : (
-          <View style={styles.message}>
-            <Text style={[styles.messageTitle, styles.center]}>
-              {ar ? 'دليل المحلات مش متاح دلوقتي' : 'The store directory isn’t available right now'}
-            </Text>
-            <Pressable onPress={() => router.replace('/(tabs)/stores' as never)} hitSlop={6}>
-              <Text style={styles.link}>{ar ? 'كل محلات فاتكس' : 'All Vatix stores'}</Text>
-            </Pressable>
-          </View>
-        )}
+        <View style={styles.body}>
+          {phase === 'loading' ? (
+            <View style={styles.loader}><ActivityIndicator color={colors.y} /></View>
+          ) : phase === 'error' ? (
+            <ErrorState kind="network" onRetry={loadMeta} />
+          ) : (
+            <View style={styles.message}>
+              <Text style={[styles.messageTitle, styles.center]}>
+                {ar ? 'دليل المحلات مش متاح دلوقتي' : 'The store directory isn’t available right now'}
+              </Text>
+              <Pressable onPress={() => router.replace('/(tabs)/stores' as never)} hitSlop={6}>
+                <Text style={styles.link}>{ar ? 'كل محلات فاتكس' : 'All Vatix stores'}</Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
       </SafeAreaView>
     )
   }
@@ -272,48 +265,40 @@ export default function StoreDirectoryScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
       {header}
-      <FlatList
-        data={listLoading || listError ? [] : items}
-        keyExtractor={(c) => String(c.id)}
-        renderItem={({ item, index }) => (
-          <View style={styles.item}>
-            {item.isOnVatix && item.store ? (
-              <JoinedCard card={item} />
-            ) : (
-              <PendingCard card={item} filter={filter} recommendOn={recommendOn} onChange={(p) => patchCard(item.id, p)} />
-            )}
-            {showCta && index === inlineAt && <RecommendInlineCard {...cta} />}
-          </View>
-        )}
-        ListHeaderComponent={listHeader}
-        ListEmptyComponent={listEmpty}
-        ListFooterComponent={listFooter}
-        onEndReached={loadMore}
-        onEndReachedThreshold={0.5}
-        onScroll={onScroll}
-        scrollEventThrottle={100}
-        onViewableItemsChanged={onViewable}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.list}
-      />
-      {showPill && <RecommendPill {...cta} />}
+      <View style={styles.body}>
+        <FlatList
+          data={listLoading || listError ? [] : items}
+          keyExtractor={(c) => String(c.id)}
+          renderItem={({ item, index }) => (
+            <View style={styles.item}>
+              {item.isOnVatix && item.store ? (
+                <JoinedCard card={item} />
+              ) : (
+                <PendingCard card={item} filter={filter} recommendOn={recommendOn} onChange={(p) => patchCard(item.id, p)} />
+              )}
+              {showCta && index === inlineAt && <RecommendInlineCard {...cta} />}
+            </View>
+          )}
+          ListHeaderComponent={listHeader}
+          ListEmptyComponent={listEmpty}
+          ListFooterComponent={listFooter}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.5}
+          onScroll={onScroll}
+          scrollEventThrottle={100}
+          onViewableItemsChanged={onViewable}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.list}
+        />
+        {showPill && <RecommendPill {...cta} />}
+      </View>
     </SafeAreaView>
   )
 }
 
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.card,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  headerBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { flex: 1, textAlign: 'center', fontFamily: fonts.bold, fontSize: 16, color: colors.heading },
+  safe: { flex: 1, backgroundColor: colors.hero },
+  body: { flex: 1, backgroundColor: colors.bg },
   loader: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   loaderInline: { paddingVertical: spacing.lg, alignItems: 'center' },
   message: {

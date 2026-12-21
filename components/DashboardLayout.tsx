@@ -31,22 +31,13 @@ interface Props {
 }
 
 export function DashboardLayout({ title, children, scroll = true, contentPadding = true, bottomBar, bodyColor }: Props) {
-  const { user, isAuthenticated, loading } = useAuth()
-  const { t, isRtl, locale, setLocale } = useLocale()
-  const dirText = {
-    writingDirection: isRtl ? ('rtl' as const) : ('ltr' as const),
-    textAlign: isRtl ? ('right' as const) : ('left' as const),
-  }
+  const { isAuthenticated, loading } = useAuth()
+  const { isRtl } = useLocale()
   const dirContainer = isRtl ? { direction: 'rtl' as const } : null
   const insets = useSafeAreaInsets()
   const { colors, isDark } = useTheme()
   const styles = useMemo(() => makeStyles(colors, isDark), [colors, isDark])
   const bodyBg = bodyColor ? { backgroundColor: bodyColor } : null
-
-  // Sub-pages are reached from the More tab, so fall back there on a cold deep link.
-  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/dashboard'))
-
-  const displayName = user?.displayName || t.profile
 
   if (loading) return null
   if (!isAuthenticated) return <Redirect href="/(auth)/login" />
@@ -73,12 +64,52 @@ export function DashboardLayout({ title, children, scroll = true, contentPadding
 
   return (
     <SafeAreaView style={[styles.safe, dirContainer]} edges={['top']}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.hero} />
+      <AppTopBar title={title} />
 
+      <KeyboardAvoidingView
+        style={[styles.body, bodyBg]}
+        behavior="padding"
+        // Scrolling bodies handle the keyboard via automaticallyAdjustKeyboardInsets;
+        // running both would pad twice. Android relies on softwareKeyboardLayoutMode "pan".
+        enabled={Platform.OS === 'ios' && !scroll}
+        // The KAV's own y already includes the top inset + topbar (it sits
+        // inside the SafeAreaView at screen top), so no extra offset.
+      >
+        {Body}
+      </KeyboardAvoidingView>
+
+      {bottomBar}
+    </SafeAreaView>
+  )
+}
+
+/**
+ * The navy Vatix top bar (back, logo + title, messages, language, notifications,
+ * avatar). Safe for guests: the bells stay idle and the avatar opens login.
+ */
+export function AppTopBar({ title, onBack }: { title?: string; onBack?: () => void }) {
+  const { user } = useAuth()
+  const { t, isRtl, locale, setLocale } = useLocale()
+  const dirText = {
+    writingDirection: isRtl ? ('rtl' as const) : ('ltr' as const),
+    textAlign: isRtl ? ('right' as const) : ('left' as const),
+  }
+  const dirContainer = isRtl ? { direction: 'rtl' as const } : null
+  const { colors, isDark } = useTheme()
+  const styles = useMemo(() => makeStyles(colors, isDark), [colors, isDark])
+
+  // Sub-pages are reached from the More tab, so fall back there on a cold deep link.
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/dashboard'))
+
+  const displayName = user?.displayName || t.profile
+
+  return (
+    <>
+      <StatusBar barStyle="light-content" backgroundColor={colors.hero} />
       {/* TOPBAR */}
       <View style={[styles.topbar, dirContainer]}>
         <Pressable
-          onPress={goBack}
+          onPress={onBack ?? goBack}
           hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel={t.back}
@@ -109,7 +140,7 @@ export function DashboardLayout({ title, children, scroll = true, contentPadding
           </Pressable>
           <NotificationBell color={colors.white} />
           <Pressable
-            onPress={() => router.push('/dashboard/profile')}
+            onPress={() => router.push(user ? '/dashboard/profile' : '/(auth)/login')}
             hitSlop={6}
             style={styles.avatarBtn}
             accessibilityRole="button"
@@ -119,21 +150,7 @@ export function DashboardLayout({ title, children, scroll = true, contentPadding
           </Pressable>
         </View>
       </View>
-
-      <KeyboardAvoidingView
-        style={[styles.body, bodyBg]}
-        behavior="padding"
-        // Scrolling bodies handle the keyboard via automaticallyAdjustKeyboardInsets;
-        // running both would pad twice. Android relies on softwareKeyboardLayoutMode "pan".
-        enabled={Platform.OS === 'ios' && !scroll}
-        // The KAV's own y already includes the top inset + topbar (it sits
-        // inside the SafeAreaView at screen top), so no extra offset.
-      >
-        {Body}
-      </KeyboardAvoidingView>
-
-      {bottomBar}
-    </SafeAreaView>
+    </>
   )
 }
 
