@@ -1,7 +1,7 @@
 // Store recommendations ("رشّح محل") API client. Types mirror vatix_backend/src/store-recommendations.
 // Users recommend real electronics shops; reaching the period quota unlocks one gift.
 
-import { authFetch, authRawRequest, authUploadForm, getToken } from './auth'
+import { authFetch, authRawRequest, getToken } from './auth'
 import { apiFetch } from './api'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -72,8 +72,6 @@ export interface RecommendInput {
   name?: string
   pageUrl: string
   phone?: string
-  /** URL returned by `uploadRecommendLogo` (optional, full form only). */
-  logoUrl?: string
   branches?: RecommendBranchInput[]
   /** Active top-level category ids; at least one, no upper limit. */
   categoryIds?: number[]
@@ -333,13 +331,4 @@ export function storeStatusText(s: RecommendStoreStatus, ar: boolean): string {
 
 export function formatRecommendDate(iso: string, ar: boolean): string {
   return new Date(iso).toLocaleDateString(ar ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' })
-}
-
-/** Uploads the optional store logo; returns its public URL, or null on failure. */
-export async function uploadRecommendLogo(uri: string, mimeType: string): Promise<string | null> {
-  const form = new FormData()
-  // React Native FormData accepts { uri, name, type } file objects.
-  form.append('file', { uri, name: uri.split('/').pop() ?? 'logo.jpg', type: mimeType } as unknown as Blob)
-  const res = await authUploadForm('/store-recommendations/logo', form)
-  return res.status >= 200 && res.status < 300 && typeof res.body?.url === 'string' ? res.body.url : null
 }

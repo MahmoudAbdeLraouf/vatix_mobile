@@ -4,7 +4,6 @@ import { useLocale } from '@/contexts/locale'
 import { useTheme } from '@/contexts/theme'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { FileUpload } from '@/components/ui/FileUpload'
 import type { SelectOption } from '@/components/ui/SearchableSelect'
 import {
   BranchFields,
@@ -24,7 +23,6 @@ import {
   previewPage,
   recommendErrorText,
   submitRecommendation,
-  uploadRecommendLogo,
   type PagePlatform,
   type RecommendKnowFrom,
   type RecommendResult,
@@ -68,7 +66,6 @@ export function RecommendForm({ categoryOptions, locations, onSubmitted, prefill
   const [name, setName] = useState(prefill?.name ?? '')
   const [pageUrl, setPageUrl] = useState('')
   const [phone, setPhone] = useState('')
-  const [logoUrl, setLogoUrl] = useState('')
   const [branches, setBranches] = useState<BranchDraft[]>(() =>
     [prefill?.locationId ? branchFromLocation(locations, prefill.locationId) : EMPTY_BRANCH],
   )
@@ -132,7 +129,6 @@ export function RecommendForm({ categoryOptions, locations, onSubmitted, prefill
               name: name.trim(),
               pageUrl: url,
               phone: tel ? normalizeEgPhone(tel) : undefined,
-              logoUrl: logoUrl || undefined,
               branches: branches.map(branchInput),
               categoryIds,
               ...extra,
@@ -144,7 +140,6 @@ export function RecommendForm({ categoryOptions, locations, onSubmitted, prefill
       setName('')
       setPageUrl('')
       setPhone('')
-      setLogoUrl('')
       setBranches([EMPTY_BRANCH])
       setCategoryIds([])
       setKnowFrom(null)
@@ -224,13 +219,6 @@ export function RecommendForm({ categoryOptions, locations, onSubmitted, prefill
             placeholder="01xxxxxxxxx"
             keyboardType="phone-pad"
             maxLength={14}
-          />
-
-          <FileUpload
-            label={ar ? 'لوجو المحل (اختياري)' : 'Store logo (optional)'}
-            value={logoUrl}
-            onChange={setLogoUrl}
-            upload={uploadRecommendLogo}
           />
 
           <BranchFields branches={branches} onChange={setBranches} locations={locations} />
