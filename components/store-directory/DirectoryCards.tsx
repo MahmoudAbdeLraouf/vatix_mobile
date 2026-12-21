@@ -162,7 +162,7 @@ export function PendingCard({ card, filter, recommendOn, onChange }: PendingProp
 
   return (
     <View style={styles.card}>
-      <Head card={card} name={card.name} logo={null} joined={false} />
+      <Head card={card} name={card.name} logo={imgUrl(card.logo, { w: 120 })} joined={false} />
       <View style={[styles.pills, rowDir]}>
         <Pill bg={colors.yellowBg} fg={colors.heading} label={`⭐ ${ar ? `${card.recommendCount} رشّحوه` : `${card.recommendCount} recommended`}`} />
         {card.interestCount > 0 && (

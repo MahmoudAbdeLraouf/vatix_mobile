@@ -27,9 +27,11 @@ interface Props {
   hint?: string
   aspect?: 'square' | 'wide' // 'square' → 64×64, 'wide' → 140×64
   style?: ViewStyle
+  /** Custom uploader returning the public URL (defaults to authUploadFile). */
+  upload?: (uri: string, mimeType: string) => Promise<string | null>
 }
 
-export function FileUpload({ label, value, onChange, hint, aspect = 'square', style }: Props) {
+export function FileUpload({ label, value, onChange, hint, aspect = 'square', style, upload = authUploadFile }: Props) {
   const { locale, t } = useLocale()
   const ar = locale === 'ar'
   const [uploading, setUploading] = useState(false)
@@ -68,7 +70,7 @@ export function FileUpload({ label, value, onChange, hint, aspect = 'square', st
     setUploading(true)
     setError('')
     try {
-      const url = await authUploadFile(asset.uri, asset.mimeType ?? 'image/jpeg')
+      const url = await upload(asset.uri, asset.mimeType ?? 'image/jpeg')
       if (!url) {
         setError(t.uploadFailed)
         return
