@@ -22,6 +22,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { GeekoHeaderButton } from '@/components/geeko/GeekoHeaderButton'
 import { RecommendStoresGhost } from '@/components/recommend/RecommendPromo'
+import { BrowseView } from '@/components/stores-browse/BrowseView'
 
 export default function StoresScreen() {
   const { t, locale, isRtl, setLocale } = useLocale()
@@ -128,6 +129,7 @@ export default function StoresScreen() {
             <GeekoHeaderButton entry="stores_header" style={styles.notifBtn} />
           </View>
         </View>
+        {!dirOn && (
         <View style={styles.searchBar}>
           <Ionicons name="search-outline" size={18} color={colors.muted} />
           <TextInput
@@ -138,10 +140,13 @@ export default function StoresScreen() {
             placeholderTextColor={colors.subtle}
           />
         </View>
+        )}
       </View>
 
       <View style={styles.content}>
-        {loading ? (
+        {dirOn ? (
+          <BrowseView />
+        ) : loading ? (
           <View style={styles.list}>
             <SkeletonGrid count={6} />
           </View>

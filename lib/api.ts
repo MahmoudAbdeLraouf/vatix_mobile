@@ -1105,6 +1105,7 @@ export interface SiteSettings {
   storeRecommendRequired?: number
   /** Public store directory ("دليل المحلات"). */
   storeDirectoryEnabled?: boolean
+  storeDirectoryMixEvery?: number
 }
 
 export function getSubscriptionPlans(): Promise<PlanData[]> {

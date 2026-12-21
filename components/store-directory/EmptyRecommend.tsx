@@ -12,10 +12,12 @@ interface Props {
   areaName: string | null
   categoryName: string | null
   recommendOn: boolean
+  /** Shown as «شيل الفلتر» while a search/area/category is set. */
+  onClearFilter: () => void
 }
 
 /** Empty result: hands the filter + search off to the recommend form as a prefill. */
-export function EmptyRecommend({ filter, areaName, categoryName, recommendOn }: Props) {
+export function EmptyRecommend({ filter, areaName, categoryName, recommendOn, onClearFilter }: Props) {
   const { locale } = useLocale()
   const ar = locale === 'ar'
   const { colors } = useTheme()
@@ -32,11 +34,18 @@ export function EmptyRecommend({ filter, areaName, categoryName, recommendOn }: 
     ? `لسه محدش رشّح محل${categoryName ? ` ${categoryName}` : ''}${areaName ? ` في ${areaName}` : ''}`
     : `No one has recommended a store${where.length ? ` (${where.join(', ')})` : ''} yet`
   const goStores = () => router.push('/(tabs)/stores' as never)
+  const filtered = !!(filter.q.trim() || filter.locationId || filter.categoryId)
+  const clearLink = filtered ? (
+    <Pressable onPress={onClearFilter} hitSlop={6} style={styles.link}>
+      <Text style={styles.linkText}>{ar ? 'شيل الفلتر' : 'Clear filter'}</Text>
+    </Pressable>
+  ) : null
 
   if (!recommendOn) {
     return (
       <View style={styles.card}>
         <Text style={[styles.title, dirStyle]}>{title}</Text>
+        {clearLink}
         <Pressable onPress={goStores} hitSlop={6} style={styles.link}>
           <Text style={styles.linkText}>{ar ? 'شوف المحلات القريبة منك' : 'See stores near you'}</Text>
         </Pressable>
@@ -104,10 +113,11 @@ export function EmptyRecommend({ filter, areaName, categoryName, recommendOn }: 
         />
       </View>
 
-      <Button label={ar ? '👍 كمّل الترشيح' : '👍 Continue'} variant="y" size="lg" fullWidth onPress={submit} />
+      <Button label={ar ? '＋ رشّح أول محل' : '＋ Recommend the first store'} variant="y" size="lg" fullWidth onPress={submit} />
       <Text style={[styles.note, styles.center]}>
         {ar ? 'الرقم واللينك والفروع التانية في الخطوة الجاية' : 'Phone, link and other branches come next'}
       </Text>
+      {clearLink}
       <Pressable onPress={goStores} hitSlop={6} style={styles.link}>
         <Text style={styles.linkText}>{ar ? 'شوف المحلات القريبة منك' : 'See stores near you'}</Text>
       </Pressable>

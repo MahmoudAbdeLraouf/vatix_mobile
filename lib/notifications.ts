@@ -124,6 +124,8 @@ function routeFromData(data: NotificationDataRoute | undefined): string | null {
   if (data.route && typeof data.route === 'string') {
     // Backend notification links use the website path; mobile's route is hyphenated.
     if (data.route === '/dashboard/myads') return '/dashboard/my-ads'
+    const directory = data.route.match(/^\/stores\/recommended\/(\d+)(\/claim)?/)
+    if (directory) return `/store-directory/${directory[1]}${directory[2] ?? ''}`
     return mobileBroRoute(data.route)
   }
   if (data.broRequestId != null) return `/bro/requests/${data.broRequestId}`

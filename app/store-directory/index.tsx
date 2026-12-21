@@ -14,14 +14,14 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useLocale } from '@/contexts/locale'
 import { useAuth } from '@/contexts/auth'
 import { useTheme } from '@/contexts/theme'
-import { ErrorState } from '@/components/ui/ErrorState'
 import { AppTopBar } from '@/components/DashboardLayout'
 import { SearchableSelect, type SelectOption } from '@/components/ui/SearchableSelect'
-import { JoinedCard, PendingCard } from '@/components/store-directory/DirectoryCards'
+import { JoinedCard, PendingCard, SkeletonCard } from '@/components/store-directory/DirectoryCards'
+import { InterestSheet, useAutoInterest, useDirectoryInterest } from '@/components/store-directory/InterestSheet'
 import { RecommendBanner, RecommendInlineCard, RecommendPill } from '@/components/store-directory/RecommendCta'
 import { EmptyRecommend } from '@/components/store-directory/EmptyRecommend'
 import type { DirectoryFilter } from '@/components/store-directory/shared'
@@ -44,6 +44,7 @@ export default function StoreDirectoryScreen() {
   const { colors } = useTheme()
   const { isAuthenticated, loading: authLoading } = useAuth()
   const styles = useMemo(() => makeStyles(colors), [colors])
+  const { interest: interestParam } = useLocalSearchParams<{ interest?: string }>()
   const dirStyle = { textAlign: 'auto' as const, writingDirection: ar ? ('rtl' as const) : ('ltr' as const) }
   const rowDir = ar ? { direction: 'ltr' as const, flexDirection: 'row-reverse' as const } : null
 
@@ -59,6 +60,7 @@ export default function StoreDirectoryScreen() {
 
   const [items, setItems] = useState<DirectoryCard[]>([])
   const [total, setTotal] = useState(0)
+  const [hotCount, setHotCount] = useState(0)
   const [page, setPage] = useState(1)
   const [listLoading, setListLoading] = useState(true)
   const [listError, setListError] = useState(false)
@@ -111,6 +113,7 @@ export default function StoreDirectoryScreen() {
       )
       if (id !== requestId.current) return
       setTotal(res.total)
+      if (p === 1) setHotCount(res.hotCount)
       setPage(p)
       setItems((prev) => {
         if (p === 1) return res.items
@@ -137,8 +140,17 @@ export default function StoreDirectoryScreen() {
     fetchPage(page + 1)
   }
 
-  const patchCard = (id: number, patch: Partial<DirectoryCard>) =>
-    setItems((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)))
+  const patchCard = useCallback((id: number, patch: Partial<DirectoryCard>) =>
+    setItems((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c))), [])
+
+  const interest = useDirectoryInterest({
+    patchCard,
+    redirectFor: (card) => `/store-directory?interest=${card.id}`,
+    ar,
+  })
+  // Back from login: run the interest for the card it was started on, once it's in the list.
+  const autoCard = interestParam ? items.find((c) => c.id === Number(interestParam)) ?? null : null
+  useAutoInterest(interestParam, autoCard, interest.run)
 
   const submitSearch = () => setFilter((f) => ({ ...f, q: query.trim() }))
   const setArea = (v: string) => setFilter((f) => ({ ...f, locationId: v ? Number(v) : undefined }))
@@ -177,7 +189,14 @@ export default function StoreDirectoryScreen() {
           {phase === 'loading' ? (
             <View style={styles.loader}><ActivityIndicator color={colors.y} /></View>
           ) : phase === 'error' ? (
-            <ErrorState kind="network" onRetry={loadMeta} />
+            <View style={styles.message}>
+              <Text style={[styles.messageTitle, styles.center]}>
+                {ar ? 'معرفناش نجيب المحلات دلوقتي' : 'We couldn’t load the stores right now'}
+              </Text>
+              <Pressable onPress={loadMeta} style={({ pressed }) => [styles.retry, pressed && { opacity: 0.85 }]}>
+                <Text style={styles.retryText}>{ar ? '↻ جرّب تاني' : '↻ Try again'}</Text>
+              </Pressable>
+            </View>
           ) : (
             <View style={styles.message}>
               <Text style={[styles.messageTitle, styles.center]}>
@@ -195,9 +214,11 @@ export default function StoreDirectoryScreen() {
 
   const countLine = [
     ar ? `${total} محل` : `${total} ${total === 1 ? 'store' : 'stores'}`,
+    hotCount > 0 ? (ar ? `${hotCount} عليهم طلب جامد` : `${hotCount} in high demand`) : null,
     categoryName,
     areaName,
   ].filter(Boolean).join(' · ')
+  const clearFilter = () => { setQuery(''); setFilter({ q: '' }) }
 
   const chip = (key: string, label: string, active: boolean, onPress: () => void) => (
     <Pressable key={key} onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
@@ -247,11 +268,18 @@ export default function StoreDirectoryScreen() {
   )
 
   const listEmpty = listLoading ? (
-    <View style={styles.loaderInline}><ActivityIndicator color={colors.y} /></View>
+    <View style={styles.item}>{[0, 1, 2, 3].map((i) => <SkeletonCard key={i} />)}</View>
   ) : listError ? (
-    <ErrorState kind="network" onRetry={() => fetchPage(1)} />
+    <View style={styles.message}>
+      <Text style={[styles.messageTitle, styles.center]}>
+        {ar ? 'معرفناش نجيب المحلات دلوقتي' : 'We couldn’t load the stores right now'}
+      </Text>
+      <Pressable onPress={() => fetchPage(1)} style={({ pressed }) => [styles.retry, pressed && { opacity: 0.85 }]}>
+        <Text style={styles.retryText}>{ar ? '↻ جرّب تاني' : '↻ Try again'}</Text>
+      </Pressable>
+    </View>
   ) : (
-    <EmptyRecommend filter={filter} areaName={areaName} categoryName={categoryName} recommendOn={recommendOn} />
+    <EmptyRecommend filter={filter} areaName={areaName} categoryName={categoryName} recommendOn={recommendOn} onClearFilter={clearFilter} />
   )
 
   const listFooter = moreLoading ? (
@@ -274,7 +302,14 @@ export default function StoreDirectoryScreen() {
               {item.isOnVatix && item.store ? (
                 <JoinedCard card={item} />
               ) : (
-                <PendingCard card={item} filter={filter} recommendOn={recommendOn} onChange={(p) => patchCard(item.id, p)} />
+                <PendingCard
+                  card={item}
+                  filter={filter}
+                  recommendOn={recommendOn}
+                  busy={!!interest.busy[item.id]}
+                  error={interest.errors[item.id] ?? null}
+                  onInterest={interest.run}
+                />
               )}
               {showCta && index === inlineAt && <RecommendInlineCard {...cta} />}
             </View>
@@ -292,6 +327,7 @@ export default function StoreDirectoryScreen() {
         />
         {showPill && <RecommendPill {...cta} />}
       </View>
+      <InterestSheet state={interest.sheet} onClose={interest.closeSheet} />
     </SafeAreaView>
   )
 }
@@ -345,5 +381,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   count: { fontFamily: fonts.bold, fontSize: 13, color: colors.muted },
   item: { gap: 12 },
   moreError: { paddingVertical: spacing.md },
+  retry: { minHeight: 44, paddingHorizontal: 20, borderRadius: 12, backgroundColor: colors.y, alignItems: 'center', justifyContent: 'center' },
+  retryText: { fontFamily: fonts.extraBold, fontSize: 14, color: colors.dk },
   moreErrorText: { fontFamily: fonts.bold, fontSize: 13, color: colors.red },
 })

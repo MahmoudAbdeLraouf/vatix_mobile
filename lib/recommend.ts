@@ -83,6 +83,20 @@ export interface RecommendInput {
 
 export type RecommendSource = 'directory' | 'directory_empty'
 
+export type DirectoryHeat = 'cold' | 'warm' | 'hot'
+
+export interface DirectoryProductThumb { id: number; image: string | null; price: number }
+
+export interface DirectoryLinkedStore {
+  userId: number
+  slug: string | null
+  name: string | null
+  logo: string | null
+  productCount: number
+  /** Up to 3 newest active products (J1 thumbnails). */
+  latestProducts: DirectoryProductThumb[]
+}
+
 /** Public «دليل المحلات» card — a recommended store, joined or still waiting. */
 export interface DirectoryCard {
   id: number
@@ -97,9 +111,56 @@ export interface DirectoryCard {
   comment: string | null
   moreComments: number
   isOnVatix: boolean
-  store: { userId: number; slug: string | null; name: string | null; logo: string | null; productCount: number } | null
-  /** Whether the current user asked to be told when it joins (false for guests). */
+  store: DirectoryLinkedStore | null
+  /** Current user tapped «عايز أشوف منتجاته» (false for guests). */
   interested: boolean
+  /** Current user already recommended this shop. */
+  recommended: boolean
+  /** Computed by the backend from the milestone settings — never derive it here. */
+  heat: DirectoryHeat
+  /** Meter target; null once past the last milestone (meter shows full). */
+  nextMilestone: number | null
+  /** Imported from an expired Vatix store. */
+  isFormer: boolean
+  isPromoted: boolean
+  storeVerified: boolean
+  joinedAt: string | null
+  interestAtJoin: number | null
+  isNew: boolean
+}
+
+export interface DirectoryComment { firstName: string | null; text: string }
+
+export interface DirectoryDetail extends DirectoryCard {
+  commentItems: DirectoryComment[]
+}
+
+export interface DirectoryPage extends Paginated<DirectoryCard> {
+  /** Rows matching the same filters with heat 'hot'. */
+  hotCount: number
+  milestones: number[]
+}
+
+export interface DirectoryInterestResult {
+  interested: boolean
+  interestCount: number
+  /** This user's position («تمام، إنت رقم N!»); null on an old backend. */
+  rank: number | null
+  heat: DirectoryHeat
+  nextMilestone: number | null
+}
+
+export interface DirectoryClaim {
+  id: number
+  name: string
+  logo: string | null
+  interestCount: number
+  recommendCount: number
+  viewCount30d: number | null
+  isFormer: boolean
+  isOnVatix: boolean
+  /** Masked login phone (`010•••••234`), former stores only. */
+  loginPhoneHint: string | null
 }
 
 export interface DirectoryQuery {
@@ -190,18 +251,226 @@ export function directoryQueryString(p: DirectoryQuery): string {
   return parts.join('&')
 }
 
-/** Public list; signed-in users get their `interested` flags filled in. Throws on failure. */
-export async function getStoreDirectory(p: DirectoryQuery, locale: string): Promise<Paginated<DirectoryCard>> {
-  const path = `/store-directory?${directoryQueryString(p)}`
+export const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d)
+export const numOrNull = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const HEATS: DirectoryHeat[] = ['cold', 'warm', 'hot']
+
+/** Fills v2 fields an older backend doesn't send, so a new OTA never crashes on the old API. */
+export function normalizeDirectoryCard(raw: any): DirectoryCard {
+  const store = raw?.store
+    ? {
+        userId: num(raw.store.userId),
+        slug: raw.store.slug ?? null,
+        name: raw.store.name ?? null,
+        logo: raw.store.logo ?? null,
+        productCount: num(raw.store.productCount),
+        latestProducts: Array.isArray(raw.store.latestProducts)
+          ? raw.store.latestProducts.slice(0, 3).map((p: any) => ({ id: num(p?.id), image: p?.image ?? null, price: num(p?.price) }))
+          : [],
+      }
+    : null
+  return {
+    id: num(raw?.id),
+    name: String(raw?.name ?? ''),
+    logo: raw?.logo ?? null,
+    areas: Array.isArray(raw?.areas) ? raw.areas : [],
+    categories: Array.isArray(raw?.categories) ? raw.categories : [],
+    recommendCount: num(raw?.recommendCount),
+    interestCount: num(raw?.interestCount),
+    comment: raw?.comment ?? null,
+    moreComments: num(raw?.moreComments),
+    isOnVatix: !!raw?.isOnVatix,
+    store,
+    interested: !!raw?.interested,
+    recommended: !!raw?.recommended,
+    heat: HEATS.includes(raw?.heat) ? raw.heat : 'cold',
+    nextMilestone: numOrNull(raw?.nextMilestone),
+    isFormer: !!raw?.isFormer,
+    isPromoted: !!raw?.isPromoted,
+    storeVerified: !!raw?.storeVerified,
+    joinedAt: raw?.joinedAt ?? null,
+    interestAtJoin: numOrNull(raw?.interestAtJoin),
+    isNew: !!raw?.isNew,
+  }
+}
+
+export async function directoryGet<T>(path: string, locale: string): Promise<T> {
   const headers = { 'Accept-Language': locale }
-  if (!(await getToken())) return apiFetch<Paginated<DirectoryCard>>(path, { headers })
-  const res = await authFetch<Paginated<DirectoryCard>>(path, { headers })
+  if (!(await getToken())) return apiFetch<T>(path, { headers })
+  const res = await authFetch<T>(path, { headers })
   if (!res) throw new Error('Empty directory response')
   return res
 }
 
-export function markDirectoryInterest(id: number) {
-  return recommendPost<{ interested: boolean; interestCount: number }>(`/store-directory/${id}/interest`, {})
+/** Public list; signed-in users get their `interested` flags filled in. Throws on failure. */
+export async function getStoreDirectory(p: DirectoryQuery, locale: string): Promise<DirectoryPage> {
+  const res = await directoryGet<any>(`/store-directory?${directoryQueryString(p)}`, locale)
+  const items = Array.isArray(res?.items) ? res.items.map(normalizeDirectoryCard) : []
+  return {
+    items,
+    total: num(res?.total, items.length),
+    page: num(res?.page, p.page ?? 1),
+    limit: num(res?.limit, p.limit ?? DIRECTORY_PAGE_SIZE),
+    hotCount: num(res?.hotCount),
+    milestones: Array.isArray(res?.milestones) ? res.milestones.filter((m: unknown) => typeof m === 'number') : [],
+  }
+}
+
+// ─── Browse (stores tab: joined stores + pending directory cards) ───────────
+
+/** A Vatix store in the browse list. `id` is the store's userId (store page + chat recipient). */
+export interface BrowseStore {
+  id: number
+  slug: string | null
+  name: string
+  logo: string | null
+  cover: string | null
+  isPromoted: boolean
+  storeVerified: boolean
+  productCount: number
+  latestProducts: DirectoryProductThumb[]
+  areas: { locationId: number; name: string | null }[]
+  categories: { id: number; name: string | null }[]
+  isNew: boolean
+  interestAtJoin: number | null
+}
+
+export type BrowseItem = { kind: 'store'; store: BrowseStore } | { kind: 'pending'; card: DirectoryCard }
+export type BrowseInclude = 'joined' | 'pending' | 'all'
+
+export interface BrowsePage extends Paginated<BrowseItem> {
+  joinedTotal: number
+  pendingTotal: number
+  milestones: number[]
+}
+
+export interface BrowseQuery { q: string; categoryIds: number[]; locationIds: number[] }
+
+export interface BrowseFacets {
+  categories: { id: number; count: number }[]
+  locations: { id: number; count: number }[]
+}
+
+export const BROWSE_PAGE_SIZE = 24
+
+export function browseQueryString(query: BrowseQuery, include?: BrowseInclude, page = 1, limit: number | null = BROWSE_PAGE_SIZE): string {
+  const parts: string[] = []
+  const q = query.q.trim()
+  if (q) parts.push(`q=${encodeURIComponent(q)}`)
+  if (query.categoryIds.length) parts.push(`categoryIds=${query.categoryIds.join(',')}`)
+  if (query.locationIds.length) parts.push(`locationIds=${query.locationIds.join(',')}`)
+  if (include) parts.push(`include=${include}`)
+  if (page > 1) parts.push(`page=${page}`)
+  if (limit) parts.push(`limit=${limit}`)
+  return parts.join('&')
+}
+
+function normalizeBrowseStore(raw: any): BrowseStore {
+  return {
+    id: num(Number(raw?.id)),
+    slug: raw?.slug ?? null,
+    name: String(raw?.name ?? ''),
+    logo: raw?.logo ?? null,
+    cover: raw?.cover ?? null,
+    isPromoted: !!raw?.isPromoted,
+    storeVerified: !!raw?.storeVerified,
+    productCount: num(raw?.productCount),
+    latestProducts: Array.isArray(raw?.latestProducts)
+      ? raw.latestProducts.slice(0, 3).map((p: any) => ({ id: num(p?.id), image: p?.image ?? null, price: num(Number(p?.price)) }))
+      : [],
+    areas: Array.isArray(raw?.areas) ? raw.areas : [],
+    categories: Array.isArray(raw?.categories) ? raw.categories : [],
+    isNew: !!raw?.isNew,
+    interestAtJoin: numOrNull(raw?.interestAtJoin),
+  }
+}
+
+/** One page of one kind (or both). Signed-in users get `interested` flags on pending cards. Throws on failure. */
+export async function getBrowse(query: BrowseQuery, include: BrowseInclude, page: number, locale: string): Promise<BrowsePage> {
+  const res = await directoryGet<any>(`/stores/browse?${browseQueryString(query, include, page)}`, locale)
+  const items: BrowseItem[] = []
+  for (const i of Array.isArray(res?.items) ? res.items : []) {
+    if (i?.kind === 'store' && i.store) items.push({ kind: 'store', store: normalizeBrowseStore(i.store) })
+    else if (i?.kind === 'pending' && i.card) items.push({ kind: 'pending', card: normalizeDirectoryCard(i.card) })
+  }
+  return {
+    items,
+    total: num(res?.total, items.length),
+    page: num(res?.page, page),
+    limit: num(res?.limit, BROWSE_PAGE_SIZE),
+    joinedTotal: num(res?.joinedTotal, items.filter((i) => i.kind === 'store').length),
+    pendingTotal: num(res?.pendingTotal, items.filter((i) => i.kind === 'pending').length),
+    milestones: Array.isArray(res?.milestones) ? res.milestones.filter((m: unknown) => typeof m === 'number') : [],
+  }
+}
+
+/** Option counts for the filters. Optional — null hides the counts. */
+export async function getBrowseFacets(query: BrowseQuery, locale: string): Promise<BrowseFacets | null> {
+  try {
+    const res = await apiFetch<Partial<BrowseFacets>>(`/stores/browse/facets?${browseQueryString(query, undefined, 1, null)}`, {
+      headers: { 'Accept-Language': locale },
+    })
+    return {
+      categories: Array.isArray(res?.categories) ? res.categories : [],
+      locations: Array.isArray(res?.locations) ? res.locations : [],
+    }
+  } catch {
+    return null
+  }
+}
+
+/** One `b` after every `every` items of `a`; leftovers of either go at the end. */
+export function interleave<A, B>(a: A[], b: B[], every: number): (A | B)[] {
+  const step = Math.max(1, Math.floor(every) || 1)
+  const out: (A | B)[] = []
+  let j = 0
+  a.forEach((x, i) => {
+    out.push(x)
+    if ((i + 1) % step === 0 && j < b.length) out.push(b[j++])
+  })
+  return out.concat(b.slice(j))
+}
+
+/** One shop with its public comments (first names only). Old backend → `comments: string[]` only. */
+export async function getDirectoryStore(id: number, locale: string): Promise<DirectoryDetail> {
+  const res = await directoryGet<any>(`/store-directory/${id}`, locale)
+  const items: DirectoryComment[] = Array.isArray(res?.commentItems)
+    ? res.commentItems.filter((c: any) => typeof c?.text === 'string').map((c: any) => ({ firstName: c.firstName ?? null, text: c.text }))
+    : Array.isArray(res?.comments)
+      ? res.comments.filter((c: unknown) => typeof c === 'string').map((text: string) => ({ firstName: null, text }))
+      : []
+  return { ...normalizeDirectoryCard(res), commentItems: items }
+}
+
+export async function getDirectoryClaim(id: number): Promise<DirectoryClaim> {
+  const res = await apiFetch<any>(`/store-directory/${id}/claim`)
+  return {
+    id: num(res?.id, id),
+    name: String(res?.name ?? ''),
+    logo: res?.logo ?? null,
+    interestCount: num(res?.interestCount),
+    recommendCount: num(res?.recommendCount),
+    viewCount30d: numOrNull(res?.viewCount30d),
+    isFormer: !!res?.isFormer,
+    isOnVatix: !!res?.isOnVatix,
+    loginPhoneHint: typeof res?.loginPhoneHint === 'string' ? res.loginPhoneHint : null,
+  }
+}
+
+export async function markDirectoryInterest(id: number): Promise<DirectoryInterestResult> {
+  const res = await recommendPost<any>(`/store-directory/${id}/interest`, {})
+  return {
+    interested: res?.interested !== false,
+    interestCount: num(res?.interestCount),
+    rank: numOrNull(res?.rank),
+    heat: HEATS.includes(res?.heat) ? res.heat : 'cold',
+    nextMilestone: numOrNull(res?.nextMilestone),
+  }
+}
+
+/** «ده مش محلي» on the claim screen — flags the row for admin review. */
+export function markNotMine(id: number) {
+  return recommendPost<{ ok: boolean }>(`/store-directory/${id}/not-mine`, {})
 }
 
 // authPost drops the error body; create/claim errors carry `reason`, so keep it on the thrown error.
