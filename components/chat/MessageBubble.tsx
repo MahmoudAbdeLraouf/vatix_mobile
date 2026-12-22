@@ -63,7 +63,7 @@ export const MessageBubble = memo(function MessageBubble({ message: m, mine, onR
 
   let body: React.ReactNode
   const fmt = (n: number) => n.toLocaleString(ar ? 'ar-EG' : 'en-US')
-  if (m.locked) {
+  if (m.locked && !m.preview) {
     // Locked lead: the server sends no content (an offer hides its amount). Show blurred filler and a lock label.
     const offer = m.type === 'offer'
     body = (

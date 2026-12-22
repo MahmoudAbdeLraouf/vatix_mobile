@@ -4,7 +4,7 @@ import * as Sentry from '@sentry/react-native'
 import { AUTH_ERR, authFetch, authPatch, authPost, authRawRequest, getToken, normalizeUserType } from '@/lib/auth'
 import { getOrCreateVisitorId, visitorIdHeader } from '@/lib/visitor-id'
 import type { BroMessageMeta } from '@/lib/bro'
-import type { ChatMessage, LeadInfo, QuickReply } from '@/lib/chat/types'
+import type { ChatMessage, LeadInfo, QuickReply, UrgentInfo } from '@/lib/chat/types'
 
 const BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3005'
 const MINIO_PUBLIC = process.env.EXPO_PUBLIC_MINIO_URL ?? 'http://localhost:9000'
@@ -1203,6 +1203,13 @@ export async function unlockLead(conversationId: number): Promise<UnlockLeadResu
   const code = typeof res.body?.code === 'string' ? res.body.code : res.body?.message?.code
   const message = typeof res.body?.message === 'string' ? res.body.message : null
   return { ok: false, noCredits: res.status === 402 || code === 'LEAD_NO_CREDITS', message }
+}
+
+/** Buyer asks Geeko to nudge a seller who hasn't replied yet (single-use). 409 = already sent. */
+export async function requestUrgent(conversationId: number): Promise<{ ok: boolean; already: boolean; urgent: UrgentInfo | null }> {
+  const res = await authRawRequest(`/conversations/${conversationId}/urgent`, { method: 'POST' })
+  if (res.status >= 200 && res.status < 300) return { ok: true, already: false, urgent: res.body?.urgent ?? null }
+  return { ok: false, already: res.status === 409, urgent: null }
 }
 
 /** Lowest offer the server accepts on a listing (60% of the price, rounded up). */

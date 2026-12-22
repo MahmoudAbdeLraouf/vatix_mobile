@@ -22,7 +22,7 @@ import { ErrorState } from '@/components/ui/ErrorState'
 import { useLocale } from '@/contexts/locale'
 import { useAuth } from '@/contexts/auth'
 import { useShowProPick } from '@/hooks/useProStatus'
-import { getLeadsMe, getSiteSettings, imgUrl, unlockLead, type SiteSettings } from '@/lib/api'
+import { getLeadsMe, getSiteSettings, imgUrl, requestUrgent, unlockLead, type SiteSettings } from '@/lib/api'
 import { authFetch, authPatch, authPost } from '@/lib/auth'
 import { BroAvatar, BroBadge } from '@/components/bro/BroAvatar'
 import { MessageBubble } from '@/components/chat/MessageBubble'
@@ -146,6 +146,9 @@ export default function ConversationScreen() {
   const [keyboardOpen, setKeyboardOpen] = useState(false)
   // Paid leads: unlock in flight, and the one-line result shown after an unlock.
   const [unlocking, setUnlocking] = useState(false)
+  const [urgentBusy, setUrgentBusy] = useState(false)
+  const [urgentNotice, setUrgentNotice] = useState<string | null>(null)
+  const [urgentDueAt, setUrgentDueAt] = useState<number | null>(null)
   const [leadNotice, setLeadNotice] = useState<{ text: string; error: boolean } | null>(null)
 
   const listRef = useRef<FlatList<Row>>(null)
@@ -602,6 +605,35 @@ export default function ConversationScreen() {
     }
   }, [conversationId, unlocking, load, openBuyLeads, t])
 
+  // ── Buyer "I'm in a hurry": Geeko nudges a seller who hasn't replied ─────
+  const urgent = conversation?.urgent ?? null
+  const urgentAt = urgent?.availableAt ? new Date(urgent.availableAt).getTime() : null
+  useEffect(() => {
+    if (!urgentAt || urgent?.requested) return
+    const wait = Math.max(0, urgentAt - Date.now())
+    const id = setTimeout(() => setUrgentDueAt(urgentAt), Math.min(wait + 500, 2_147_000_000))
+    return () => clearTimeout(id)
+  }, [urgentAt, urgent?.requested])
+  const lastMsg = messages[messages.length - 1]
+  const showUrgent = !!me && !loading && !!urgent && !urgent.requested && urgentAt !== null
+    && urgentDueAt === urgentAt && (!lastMsg || lastMsg.senderId === me)
+  const onUrgent = useCallback(async () => {
+    if (!conversationId || urgentBusy) return
+    setUrgentBusy(true)
+    try {
+      const res = await requestUrgent(conversationId)
+      if (res.ok || res.already) {
+        const next = res.urgent ?? { available: false, availableAt: null, requested: true }
+        setConversation((c) => (c ? { ...c, urgent: next } : c))
+        setUrgentNotice(t.chat.urgentSent)
+      } else setUrgentNotice(t.chat.urgentFailed)
+    } catch {
+      setUrgentNotice(t.chat.urgentFailed)
+    } finally {
+      setUrgentBusy(false)
+    }
+  }, [conversationId, urgentBusy, t])
+
   // The "opened free / with a credit" line fades out on its own.
   useEffect(() => {
     if (!leadNotice || leadNotice.error) return
@@ -922,6 +954,18 @@ export default function ConversationScreen() {
           <ImageTray tray={tray} onSend={sendImages} />
         ) : (
           <>
+            {showUrgent ? (
+              <Pressable
+                onPress={() => { void onUrgent() }}
+                disabled={urgentBusy}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.unlockBtn, styles.urgentBtn, (pressed || urgentBusy) && styles.pressedDim]}
+              >
+                {urgentBusy ? <ActivityIndicator color={colors.dk} size="small" /> : null}
+                <Text style={[styles.unlockBtnText, styles.urgentBtnText]}>{urgentBusy ? t.chat.urgentSending : t.chat.urgentButton}</Text>
+              </Pressable>
+            ) : null}
+            {urgentNotice ? <Text style={styles.broFormHint}>{urgentNotice}</Text> : null}
             {showChips ? <QuickReplies items={quickReplies} onPick={sendText} /> : null}
             <Composer
               ref={composerRef}
@@ -979,6 +1023,8 @@ const makeStyles = (colors: ThemeColors, dark = false) =>
   },
   unlockBtnText: { fontFamily: fonts.bold, fontSize: 15, color: colors.dk },
   pressedDim: { opacity: 0.7 },
+  urgentBtn: { marginHorizontal: spacing.md, marginBottom: spacing.xs, paddingVertical: 10 },
+  urgentBtnText: { fontSize: 14 },
   proLink: { color: '#B4380B', paddingTop: 0 },
   buyPackLink: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.yd, textDecorationLine: 'underline', paddingVertical: 4 },
   center: {

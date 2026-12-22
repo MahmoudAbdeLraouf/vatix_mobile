@@ -36,6 +36,8 @@ export type ChatMessage = {
   } | null
   /** Buyer message the seller hasn't unlocked yet: content is a server placeholder, attachments stripped. */
   locked?: boolean
+  /** With `locked`: real buyer content shown as a lead preview (contacts masked, no attachments). */
+  preview?: boolean
   /** ISO string over JSON. */
   createdAt: string
 }
@@ -122,7 +124,11 @@ export type ChatConversation = {
   product: ChatProductSummary | null
   otherUser: ChatOtherUser
   lead?: LeadInfo | null
+  /** Buyer-only "I'm in a hurry" nudge state; null when not offered. */
+  urgent?: UrgentInfo | null
 }
+
+export type UrgentInfo = { available: boolean; availableAt: string | null; requested: boolean }
 
 export type QuickReply = { ar: string; en: string }
 

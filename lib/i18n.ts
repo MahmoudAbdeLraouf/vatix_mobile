@@ -708,6 +708,10 @@ export interface Translations {
     recording: string
     micDenied: string
     notSent: string
+    urgentButton: string
+    urgentSending: string
+    urgentSent: string
+    urgentFailed: string
     typing: string
     recordingVoice: string
     online: string
@@ -2603,6 +2607,10 @@ export const translations: Record<Locale, Translations> = {
       recording: 'جاري التسجيل…',
       micDenied: 'اسمح للتطبيق باستخدام الميكروفون',
       notSent: 'لم تُرسل — اضغط لإعادة المحاولة',
+      urgentButton: '⚡ خلي جيكو يكلّم البياع، أنا مستعجل',
+      urgentSending: 'بنبعت…',
+      urgentSent: 'جيكو بعت للبياع إنك مستعجل ✓',
+      urgentFailed: 'مقدرناش نبعت دلوقتي، جرّب تاني',
       typing: 'يكتب…',
       recordingVoice: 'بيسجل رسالة صوتية…',
       online: 'متصل الآن',
@@ -4343,6 +4351,10 @@ export const translations: Record<Locale, Translations> = {
       recording: 'Recording…',
       micDenied: 'Allow the app to use the microphone',
       notSent: 'Not sent — tap to retry',
+      urgentButton: "⚡ Have Geeko nudge the seller, I'm in a hurry",
+      urgentSending: 'Sending…',
+      urgentSent: 'Geeko told the seller you’re in a hurry ✓',
+      urgentFailed: "Couldn't send right now, try again",
       typing: 'typing…',
       recordingVoice: 'recording a voice message…',
       online: 'Online now',
