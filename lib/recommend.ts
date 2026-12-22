@@ -15,7 +15,7 @@ export type GiftUnavailableReason = 'disabled' | 'clients_only' | 'leads_monthly
 /** `reason` on a 400/429 from create or claim. */
 export type RecommendErrorReason =
   | 'invalid_page' | 'invalid_phone' | 'page_required' | 'page_mismatch' | 'not_electronics' | 'store_not_found' | 'invalid_location' | 'district_required' | 'invalid_category' | 'duplicate' | 'daily_limit'
-  | 'no_reward' | 'request_required' | 'no_eligible_request' | GiftUnavailableReason
+  | 'no_reward' | 'request_required' | 'no_eligible_request' | 'own_store' | GiftUnavailableReason
 
 export const KNOW_FROM_OPTIONS: RecommendKnowFrom[] = ['bought', 'nearby', 'online', 'friend', 'other']
 export const MAX_RECOMMEND_BRANCHES = 5
@@ -333,6 +333,8 @@ export interface BrowseStore {
   categories: { id: number; name: string | null }[]
   isNew: boolean
   interestAtJoin: number | null
+  /** Users who recommended this store (summed over its directory rows). */
+  recommendCount: number
 }
 
 export type BrowseItem = { kind: 'store'; store: BrowseStore } | { kind: 'pending'; card: DirectoryCard }
@@ -382,6 +384,7 @@ function normalizeBrowseStore(raw: any): BrowseStore {
     categories: Array.isArray(raw?.categories) ? raw.categories : [],
     isNew: !!raw?.isNew,
     interestAtJoin: numOrNull(raw?.interestAtJoin),
+    recommendCount: num(raw?.recommendCount),
   }
 }
 
@@ -466,6 +469,32 @@ export async function markDirectoryInterest(id: number): Promise<DirectoryIntere
     heat: HEATS.includes(res?.heat) ? res.heat : 'cold',
     nextMilestone: numOrNull(res?.nextMilestone),
   }
+}
+
+// ─── Recommend a store already on Vatix ──────────────────────────────────────
+
+export type VatixStoreRecommendSource = 'store_page' | 'product_page' | 'chat'
+
+export interface VatixStoreRecommendSummary {
+  /** storeRecommendEnabled — hide everything when false. */
+  enabled: boolean
+  count: number
+  recommendedByMe: boolean
+  /** Viewer owns the store: show the count, no button. */
+  isOwn: boolean
+}
+
+function normalizeVatixSummary(r: any): VatixStoreRecommendSummary {
+  return { enabled: !!r?.enabled, count: num(r?.count), recommendedByMe: !!r?.recommendedByMe, isOwn: !!r?.isOwn }
+}
+
+/** Public; signed-in users get `recommendedByMe` / `isOwn` filled in. */
+export async function getVatixStoreRecommendations(storeUserId: number, locale: string): Promise<VatixStoreRecommendSummary> {
+  return normalizeVatixSummary(await directoryGet<any>(`/store-recommendations/vatix-stores/${storeUserId}`, locale))
+}
+
+export async function recommendVatixStore(storeUserId: number, source: VatixStoreRecommendSource): Promise<VatixStoreRecommendSummary> {
+  return normalizeVatixSummary(await recommendPost<any>(`/store-recommendations/vatix-stores/${storeUserId}`, { source }))
 }
 
 /** «ده مش محلي» on the claim screen — flags the row for admin review. */
@@ -556,6 +585,7 @@ export function recommendErrorText(err: unknown, ar: boolean): string {
     case 'invalid_location': return ar ? 'اختار منطقة الفرع' : 'Pick the branch area'
     case 'district_required': return ar ? 'اختار الحي لكل فرع' : 'Pick the district of each branch'
     case 'invalid_category': return ar ? 'اختار المحل بيبيع إيه' : 'Pick what the store sells'
+    case 'own_store': return ar ? 'مينفعش ترشّح محلك' : "You can't recommend your own store"
     case 'duplicate': return ar ? 'إنت رشّحت المحل ده قبل كده' : 'You already recommended this store'
     case 'daily_limit': return ar ? 'وصلت حد الترشيحات النهارده، كمّل بكرة' : "You've hit today's limit — continue tomorrow"
     case 'no_reward': return ar ? 'مفيش هدية متاحة دلوقتي' : 'No gift available right now'

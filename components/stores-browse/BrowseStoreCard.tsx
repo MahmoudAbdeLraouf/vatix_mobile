@@ -75,6 +75,9 @@ export const BrowseStoreCard = memo(function BrowseStoreCard({ store, width }: {
         {store.productCount > 0 && (
           <Pill bg={colors.g100} fg={colors.g700} label={ar ? `📦 ${store.productCount} منتج` : `📦 ${store.productCount} products`} />
         )}
+        {store.recommendCount > 0 && (
+          <Pill bg={colors.yl} fg={colors.yt} label={ar ? `👍 رشّحه ${store.recommendCount}` : `👍 ${store.recommendCount} recommended`} />
+        )}
       </View>
       {thanks ? (
         <View style={styles.joinBox}>

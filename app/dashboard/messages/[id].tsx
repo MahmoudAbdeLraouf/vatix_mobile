@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons'
 import * as StoreReview from 'expo-store-review'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DashboardLayout } from '@/components/DashboardLayout'
+import { RecommendVatixStore } from '@/components/RecommendVatixStore'
 import { ProBolt } from '@/components/ProBolt'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { useLocale } from '@/contexts/locale'
@@ -808,6 +809,9 @@ export default function ConversationScreen() {
               </Text>
             )}
           </View>
+          {otherIsStore && !otherIsBro && otherId > 0 && (
+            <RecommendVatixStore storeId={otherId} source="chat" variant="compact" style={{ marginStart: 'auto' }} />
+          )}
         </View>
 
         {/* Product context card */}

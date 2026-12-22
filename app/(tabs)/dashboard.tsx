@@ -27,6 +27,7 @@ import { getMyStoreApplication, type MyStoreApplication } from '@/lib/storeAppli
 import { StoreAccountCard } from '@/components/StoreNudge'
 import { ProDashboardCard } from '@/components/ProDashboardCard'
 import { RecommendStoreCard } from '@/components/RecommendStoreCard'
+import { RecommendVatixStore } from '@/components/RecommendVatixStore'
 import type { PendingUpgradeRequest, Product, PromoInfo, StorePromotionOffer, UserProfile, WalletBalance } from '@/lib/api'
 import { markRated } from '@/lib/rate-app-engagement'
 import { darkColors, fonts, lightColors, radius, shadow, spacing, type ThemeColors } from '@/constants/theme'
@@ -453,6 +454,7 @@ export default function MoreScreen() {
         </View>
 
         {isStore && <SalesRecordCard />}
+        {isStore && !!user?.id && <RecommendVatixStore storeId={user.id} source="store_page" />}
 
         {/* Notices */}
         {PAID_UI_ENABLED && pendingInstapay && (

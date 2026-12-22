@@ -37,6 +37,7 @@ import { authErrorMessage, authPost, logShare } from '@/lib/auth'
 import { trackStorePhoneClick, trackStoreView, trackStoreWhatsappClick } from '@/lib/analytics'
 import { bumpEngagement } from '@/lib/rate-app-engagement'
 import { FollowButton } from '@/components/FollowButton'
+import { RecommendVatixStore } from '@/components/RecommendVatixStore'
 import { VerifiedBadge } from '@/components/VerifiedBadge'
 import { BobbingCrown, CrownedPill, SpinningFoil, useScreenFocused } from '@/components/CrownedStoreRail'
 import { SalesRecordPill } from '@/components/SalesRecordPill'
@@ -537,6 +538,12 @@ export default function StoreDetailScreen() {
               </View>
             </View>
           </View>
+
+          <RecommendVatixStore
+            storeId={storeId}
+            source="store_page"
+            style={{ marginHorizontal: spacing.lg, marginBottom: spacing.md }}
+          />
 
           {/* Description with expand/collapse */}
           {!!storeProfile.description && (

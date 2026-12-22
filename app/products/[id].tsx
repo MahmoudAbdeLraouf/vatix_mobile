@@ -44,6 +44,7 @@ import { MessagesBell } from '@/components/MessagesBell'
 import { GeekoHeaderButton } from '@/components/geeko/GeekoHeaderButton'
 import { BroEntryCard } from '@/components/bro/BroEntryCard'
 import { RecommendStrip } from '@/components/recommend/RecommendPromo'
+import { RecommendVatixStore } from '@/components/RecommendVatixStore'
 import { RevealPhone } from '@/components/RevealPhone'
 import { buildWaLink } from '@/lib/whatsapp'
 import { useChatOnlyContact } from '@/hooks/useSiteSettings'
@@ -684,6 +685,10 @@ export default function ProductDetailScreen() {
                 </View>
               )}
               </View>
+            )}
+
+            {isStore && !!owner?.id && !isOwnListing && (
+              <RecommendVatixStore storeId={owner.id} source="product_page" style={{ marginTop: 8 }} />
             )}
 
             {!!owner?.id && !isOwnListing && (
